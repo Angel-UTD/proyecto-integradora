@@ -13,5 +13,13 @@ class empleados:
         self._area = area
         self._especialidad = especialidad
 
-    
+    @property
+    def num_empleados(self):
+        return self._num_empleados
+    @property
+    def nombre(self):
+        return self._nombre
+    @property
+    def apellido1(self):
+        return self._apellido1
  
