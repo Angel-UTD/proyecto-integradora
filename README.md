@@ -23,3 +23,26 @@ ese muestra lo que tiene que llevar el archivo de .env, para saber cómo crear e
 
 ### .gitignore
 Evita que el archivo '.env' (con las contraseñas) se suba a GitHub. No lo borres ni lo edites sin avisar al equipo.
+
+# Instalacion del concector de mysql.
+## 1. Instalar lo que necesita Linux para crear entornos virtuales (pide tu contraseña)
+sudo apt update
+sudo apt install python3.14-venv -y
+
+## 2. Entrar a la carpeta del proyecto
+cd ~/proyecto-integradora
+
+## 3. Crear y activar el entorno virtual
+python3 -m venv venv
+source venv/bin/activate
+
+## 4. Instalar el conector de MySQL
+pip install mysql-connector-python
+
+## 5. Comprobar que quedó instalado (debe imprimir 26.10.0)
+python -c "import mysql.connector; print(mysql.connector.__version__)"
+
+# Instalacion de dotenv
+source venv/bin/activate
+pip install python-dotenv mysql-connector-python
+#copea esos codigos 
