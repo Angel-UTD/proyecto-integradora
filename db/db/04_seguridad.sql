@@ -1,49 +1,55 @@
 -- Ejecutar como administrador de MySQL.
 
-CREATE USER IF NOT EXISTS 'asistencia_app'@'localhost'
-IDENTIFIED BY 'Cambiar_Clave_Segura_2026!';
+USE asistencia_db;
 
--- Permisos para Personal.
-GRANT SELECT, INSERT, UPDATE
-ON asistencia_db.Personal
-TO 'asistencia_app'@'localhost';
-
--- Permisos para Rostros.
-GRANT SELECT, INSERT, UPDATE
-ON asistencia_db.Rostros
-TO 'asistencia_app'@'localhost';
-
--- Permisos para Checados.
-GRANT SELECT, INSERT, UPDATE, DELETE
-ON asistencia_db.Checados
-TO 'asistencia_app'@'localhost';
-
--- Permisos para Usuarios.
-GRANT SELECT, INSERT
-ON asistencia_db.Usuarios
-TO 'asistencia_app'@'localhost';
-
--- Permisos para Modificaciones.
-GRANT SELECT, INSERT
-ON asistencia_db.Modificaciones
-TO 'asistencia_app'@'localhost';
-
-FLUSH PRIVILEGES;
-
--- Verificar permisos.
-SHOW GRANTS FOR 'asistencia_app'@'localhost';
+SELECT
+    Personal.numero_empleado,
+    Personal.nombre1,
+    Personal.nombre2,
+    Personal.apellido1,
+    Personal.apellido2,
+    Checados.fecha,
+    MIN(CASE WHEN Checados.tipo = 'entrada'
+        THEN Checados.hora END) AS hora_entrada,
+    MAX(CASE WHEN Checados.tipo = 'salida'
+        THEN Checados.hora END) AS hora_salida,
+    CASE
+        WHEN MAX(CASE WHEN Checados.tipo = 'salida'
+            THEN Checados.hora END) IS NULL
+        THEN 'Sin salida'
+        ELSE 'Completo'
+    END AS estado_asistencia
+FROM Personal
+INNER JOIN Checados
+    ON Personal.numero_empleado = Checados.numero_empleado
+WHERE Checados.estado = 'vigente'
+GROUP BY
+    Personal.numero_empleado,
+    Personal.nombre1,
+    Personal.nombre2,
+    Personal.apellido1,
+    Personal.apellido2,
+    Checados.fecha;
 
 
--- EJEMPLO DE CONSULTA VULNERABLE:
--- No utilizar concatenación de texto recibido del usuario.
---
--- SELECT * FROM Personal
--- WHERE correo = ' " + correo + " ';
 
-
--- EJEMPLO DE CONSULTA SEGURA EN PYTHON:
---
--- cursor.execute(
---     "SELECT numero_empleado, nombre FROM Personal WHERE correo = %s",
---     (correo,)
--- )
+SELECT
+    Checados.id_checados,
+    Personal.numero_empleado,
+    Personal.nombre1,
+    Personal.nombre2,
+    Personal.apellido1,
+    Personal.apellido2,
+    Checados.fecha,
+    Checados.hora,
+    Checados.tipo,
+    CASE
+        WHEN Checados.registro_facial IS NOT NULL
+        THEN 'Registro facial disponible'
+        ELSE 'Sin registro facial'
+    END AS registro_facial
+FROM Personal
+INNER JOIN Checados
+    ON Personal.numero_empleado = Checados.numero_empleado
+WHERE Checados.estado = 'vigente'
+ORDER BY Checados.fecha DESC, Checados.hora DESC;
