@@ -1,56 +1,100 @@
 -- 03_consultas.sql
-USE bd_asistencias;
+USE bd_asistencia;
 
--- Q1. Historial con nombre del empleado (JOIN de las dos tablas existentes).
-SELECT c.id_checados, p.numero_empleado,
-       CONCAT_WS(' ',p.nombre,p.apellido1,p.apellido2) AS empleado,
-       c.fecha,c.hora,c.tipo
-FROM Checados AS c
-INNER JOIN Personal AS p ON p.numero_empleado=c.numero_empleado
-ORDER BY c.fecha DESC,c.hora DESC;
+-- Q1 | CU-04
+-- Consultar checadas por empleado y periodo.
 
--- Q2. Conteo de entradas por empleado (GROUP BY / HAVING).
-SELECT p.numero_empleado,
-       CONCAT_WS(' ',p.nombre,p.apellido1,p.apellido2) AS empleado,
-       COUNT(*) AS total_entradas
-FROM Personal AS p
-INNER JOIN Checados AS c ON c.numero_empleado=p.numero_empleado
-WHERE c.tipo='entrada'
-GROUP BY p.numero_empleado,p.nombre,p.apellido1,p.apellido2
-HAVING COUNT(*) > 1;
+SELECT
+    p.numero_empleado,
+    p.nombre,
+    p.apellido1,
+    c.fecha,
+    c.hora,
+    c.tipo
+FROM Personal p
+INNER JOIN Checados c
+ON p.numero_empleado = c.numero_empleado
+WHERE c.fecha BETWEEN '2026-10-01' AND '2026-10-31'
+AND c.estado = 'vigente';
 
--- Q3. Empleados sin registros de checado (subconsulta).
-SELECT p.numero_empleado,
-       CONCAT_WS(' ',p.nombre,p.apellido1,p.apellido2) AS empleado
-FROM Personal AS p
-WHERE NOT EXISTS (
-    SELECT 1 FROM Checados AS c
-    WHERE c.numero_empleado=p.numero_empleado
+
+-- Q2 | CU-04
+-- Empleados con tres o más checadas.
+
+SELECT
+    p.numero_empleado,
+    p.nombre,
+    COUNT(c.id_checado) AS total_checadas
+FROM Personal p
+INNER JOIN Checados c
+ON p.numero_empleado = c.numero_empleado
+WHERE c.estado = 'vigente'
+GROUP BY p.numero_empleado, p.nombre
+HAVING COUNT(c.id_checado) >= 3;
+
+
+-- Q3 | CU-06
+-- Empleados activos sin checadas.
+
+SELECT
+    p.numero_empleado,
+    p.nombre,
+    p.apellido1
+FROM Personal p
+WHERE p.estatus = 'activo'
+AND NOT EXISTS (
+    SELECT 1
+    FROM Checados c
+    WHERE c.numero_empleado = p.numero_empleado
+    AND c.estado = 'vigente'
 );
 
--- Q4. Vista de historial de asistencia.
-CREATE OR REPLACE VIEW vw_historial_checados AS
-SELECT c.id_checados,c.fecha,c.hora,c.tipo,
-       p.numero_empleado,
-       CONCAT_WS(' ',p.nombre,p.apellido1,p.apellido2) AS empleado,
-       p.tipo AS categoria_empleado, p.area
-FROM Checados AS c
-INNER JOIN Personal AS p ON p.numero_empleado=c.numero_empleado;
 
-SELECT * FROM vw_historial_checados
-ORDER BY fecha DESC,hora DESC;
+-- Q4 | CU-05
+-- Reporte de asistencia y horas trabajadas.
 
--- Q5. Primer y último registro por empleado y fecha.
-SELECT p.numero_empleado,
-       CONCAT_WS(' ',p.nombre,p.apellido1,p.apellido2) AS empleado,
-       c.fecha,
-       MIN(c.hora) AS primer_checado,
-       MAX(c.hora) AS ultimo_checado,
-       COUNT(*) AS cantidad_registros
-FROM Personal AS p
-INNER JOIN Checados AS c ON c.numero_empleado=p.numero_empleado
-GROUP BY p.numero_empleado,p.nombre,p.apellido1,p.apellido2,c.fecha
-ORDER BY c.fecha DESC,empleado;
+SELECT
+    p.numero_empleado,
+    p.nombre,
+    c.fecha,
+    MIN(CASE WHEN c.tipo='entrada' THEN c.hora END) AS entrada,
+    MAX(CASE WHEN c.tipo='salida' THEN c.hora END) AS salida,
+    CASE
+        WHEN MAX(CASE WHEN c.tipo='salida' THEN c.hora END) IS NULL
+        THEN 0
+        ELSE ROUND(
+            TIME_TO_SEC(
+                TIMEDIFF(
+                    MAX(CASE WHEN c.tipo='salida' THEN c.hora END),
+                    MIN(CASE WHEN c.tipo='entrada' THEN c.hora END)
+                )
+            ) / 3600, 2
+        )
+    END AS horas_trabajadas
+FROM Personal p
+INNER JOIN Checados c
+ON p.numero_empleado = c.numero_empleado
+WHERE c.estado = 'vigente'
+GROUP BY p.numero_empleado, p.nombre, c.fecha;
 
--- Nota de rúbrica: las consultas usan las dos entidades que aparecen en el informe técnico.
--- No se fabrica un JOIN de tres tablas porque A08 aún debe confirmar una tercera entidad.
+
+-- Q5 | CU-02
+-- Consultar modificaciones y usuario responsable.
+
+SELECT
+    c.id_checado,
+    p.numero_empleado,
+    p.nombre,
+    c.fecha,
+    c.hora,
+    m.accion,
+    m.motivo,
+    u.usuario AS usuario_responsable,
+    m.fecha_modificacion
+FROM Personal p
+INNER JOIN Checados c
+ON p.numero_empleado = c.numero_empleado
+INNER JOIN Modificaciones m
+ON c.id_checado = m.id_checado
+INNER JOIN Usuarios u
+ON m.id_usuario = u.id_usuario;
