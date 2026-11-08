@@ -1,56 +1,64 @@
+import cv2
+from customtkinter import *
+
 class Checador:
-    def _init_(self, fecha, hora, tipo, numero_empleado, registro_facial):
-        self.__fecha=fecha
-        self.__hora=hora
-        self.__tipo=tipo
-        self.__numero_empleado=numero_empleado
-        self.__registro_facial=registro_facial
-
-    def registrar_entrada(self):
+    def __init__(self):
         pass
 
-    def registrar_salida(self):
+    def checar(self):
         pass
+    # def _init_(self, fecha, hora, tipo, numero_empleado, registro_facial):
+    #     self.__fecha=fecha
+    #     self.__hora=hora
+    #     self.__tipo=tipo
+    #     self.__numero_empleado=numero_empleado
+    #     self.__registro_facial=registro_facial
 
-    def tiempo_instancia(self):
-        pass
+    # def registrar_entrada(self):
+    #     pass
 
-    @property
-    def fecha(self):
-        return self.__fecha
+    # def registrar_salida(self):
+    #     pass
 
-    @fecha.setter
-    def fecha(self, fecha):
-        self.__fecha=fecha
+    # def tiempo_instancia(self):
+    #     pass
 
-    @property
-    def hora(self):
-        return self.__hora
+    # @property
+    # def fecha(self):
+    #     return self.__fecha
 
-    @hora.setter
-    def hora(self,hora):
-        self.__hora=hora
+    # @fecha.setter
+    # def fecha(self, fecha):
+    #     self.__fecha=fecha
 
-    @property
-    def tipo(self):
-        return self.__tipo
+    # @property
+    # def hora(self):
+    #     return self.__hora
 
-    @tipo.setter
-    def tipo(self,tipo):
-        self.__tipo = tipo
+    # @hora.setter
+    # def hora(self,hora):
+    #     self.__hora=hora
 
-    @property
-    def numero_empleado(self):
-        return self.__numero_empleado
+    # @property
+    # def tipo(self):
+    #     return self.__tipo
 
-    @numero_empleado.setter
-    def numero_empleado(self, numero_empleado):
-        self.__numero_empleado = numero_empleado
+    # @tipo.setter
+    # def tipo(self,tipo):
+    #     self.__tipo = tipo
 
-    @property
-    def registro_facial(self):
-        return self.__registro_facial
+    # @property
+    # def numero_empleado(self):
+    #     return self.__numero_empleado
 
-    @registro_facial.setter
-    def registro_facial(self, registro_facial):
-        self.__registro_facial = registro_facial
+    # @numero_empleado.setter
+    # def numero_empleado(self, numero_empleado):
+    #     self.__numero_empleado = numero_empleado
+
+    # @property
+    # def registro_facial(self):
+    #     return self.__registro_facial
+
+    # @registro_facial.setter
+    # def registro_facial(self, registro_facial):
+    #     self.__registro_facial = registro_facial
