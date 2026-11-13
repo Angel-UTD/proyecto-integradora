@@ -7,12 +7,12 @@ class Checador:
 
     def checar(self):
         pass
-    # def _init_(self, fecha, hora, tipo, numero_empleado, registro_facial):
-    #     self.__fecha=fecha
-    #     self.__hora=hora
-    #     self.__tipo=tipo
-    #     self.__numero_empleado=numero_empleado
-    #     self.__registro_facial=registro_facial
+    def _init_(self, fecha, hora, tipo, numero_empleado, registro_facial):
+         self.__fecha=fecha
+         self.__hora=hora
+         self.__tipo=tipo
+         self.__numero_empleado=numero_empleado
+         self.__registro_facial=registro_facial
 
     # def registrar_entrada(self):
     #     pass
