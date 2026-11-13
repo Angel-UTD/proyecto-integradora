@@ -14,8 +14,8 @@ class Checador:
          self.__numero_empleado=numero_empleado
          self.__registro_facial=registro_facial
 
-    # def registrar_entrada(self):
-    #     pass
+    def registrar_entrada(self):
+        pass
 
     # def registrar_salida(self):
     #     pass
