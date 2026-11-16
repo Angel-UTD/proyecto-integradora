@@ -133,7 +133,14 @@ class RegistrarPersonal(BasePage):
         except Exception as e:
             self.msg.configure(text=f"Error: {e}", text_color=COLORES["pill_rojo_texto"])
     def capturar_rostro(self):
-        self.msg.configure(text="Captura de rostro: disponible con cámara/OpenCV (ver botón en módulo).", text_color=COLORES["texto_secundario"])
+        num = self.val("numero_empleado").strip() or "temp"
+        nombre = (self.val("nombre1") + " " + self.val("apellido1")).strip() or "Empleado"
+        try:
+            import opencv_face
+            ok, msg = opencv_face.capture_faces(num, nombre)
+            self.msg.configure(text=msg, text_color="#059669" if ok else COLORES["pill_rojo_texto"])
+        except Exception as e:
+            self.msg.configure(text=f"No se pudo abrir cámara/OpenCV: {e}", text_color=COLORES["pill_rojo_texto"])
 
 class RegistrarChecado(BasePage):
     def __init__(self, master, app):
@@ -241,7 +248,18 @@ class RegistrarChecado(BasePage):
         except Exception as e:
             self.msg.configure(text=f"Error: {e}", text_color=COLORES["pill_rojo_texto"])
     def registrar_camara(self):
-        self.msg.configure(text="Cámara/OpenCV: usa el registro manual o instala dependencias de cámara (fase 2).", text_color=COLORES["texto_secundario"])
+        try:
+            import opencv_face
+            ok, res = opencv_face.recognize_face()
+            if ok and isinstance(res, dict):
+                self.emp_num.delete(0,'end'); self.emp_num.insert(0, str(res.get('numero_empleado','')))
+                self.emp_nom.delete(0,'end'); self.emp_nom.insert(0, res.get('nombre',''))
+                self.set_now()
+                self.msg.configure(text="Rostro reconocido: verifica Entrada/Salida y confirma.", text_color="#059669")
+            else:
+                self.msg.configure(text=str(res), text_color=COLORES["pill_rojo_texto"])
+        except Exception as e:
+            self.msg.configure(text=f"No se pudo usar la cámara/OpenCV: {e}", text_color=COLORES["pill_rojo_texto"])
 
 class TablaPage(BasePage):
     """Página genérica con tabla para consultar/historial/actualizar/eliminar."""
@@ -303,3 +321,5 @@ class TablaPage(BasePage):
                 data_store.save_personal(data, num); self.edit_frame.destroy(); self.edit_frame=None; self.refresh()
             boton_primario(f, "Guardar cambios", command=save, width=140).pack(side="left", padx=6)
         except Exception: pass
+
+
