@@ -20,6 +20,33 @@ def _save_labels(labels):
     with open(LABELS_PATH, "w", encoding="utf-8") as f:
         json.dump(labels, f, ensure_ascii=False, indent=2)
 
+
+def _load_face_cascade(cv2):
+    paths = []
+    try:
+        paths.append(os.path.join(cv2.data.haarcascades, "haarcascade_frontalface_default.xml"))
+    except Exception:
+        pass
+    base = os.path.dirname(os.path.abspath(__file__))
+    paths.append(os.path.join(base, "assets", "haarcascade_frontalface_default.xml"))
+    paths.append(os.path.join(base, "haarcascade_frontalface_default.xml"))
+    for p in paths:
+        try:
+            if p and os.path.exists(p):
+                c = cv2.CascadeClassifier(p)
+                if not c.empty():
+                    return c
+        except Exception:
+            pass
+    # ultimo intento: nombre directo
+    try:
+        c = cv2.CascadeClassifier("haarcascade_frontalface_default.xml")
+        if not c.empty():
+            return c
+    except Exception:
+        pass
+    return None
+
 def _draw_panel(frame, lines, ok=False):
     h, w = frame.shape[:2]
     overlay = frame.copy()
@@ -96,10 +123,9 @@ def capture_faces(employee_id, name, num_samples=25):
         return False, f"OpenCV/Numpy no disponible: {e}. Instala: pip install opencv-python numpy opencv-contrib-python"
     globals()['cv2'] = cv2
     _ensure()
-    cascade_path = os.path.join(cv2.data.haarcascades, "haarcascade_frontalface_default.xml")
-    face_cascade = cv2.CascadeClassifier(cascade_path)
-    if face_cascade.empty():
-        return False, "No se pudo cargar el detector de rostros (cascade). Reinstala opencv-python."
+    face_cascade = _load_face_cascade(cv2)
+    if face_cascade is None or face_cascade.empty():
+        return False, "No se pudo cargar el detector de rostros. Verifica la instalacion de OpenCV."
     cap = _open_cam()
     if cap is None:
         return False, "No se pudo abrir la cámara. Revisa: 1) permisos de Cámara en Windows, 2) cierra apps que la usen (Teams/Zoom/navegador), 3) quita cubierta de cámara, 4) prueba conectar otra cámara."
@@ -239,10 +265,9 @@ def recognize_face():
         labels = _load_labels()
     except Exception as e:
         return False, f"No se pudo cargar el modelo: {e}. Vuelve a capturar el rostro."
-    cascade_path = os.path.join(cv2.data.haarcascades, "haarcascade_frontalface_default.xml")
-    face_cascade = cv2.CascadeClassifier(cascade_path)
-    if face_cascade.empty():
-        return False, "No se pudo cargar el detector de rostros (cascade). Reinstala opencv-python."
+    face_cascade = _load_face_cascade(cv2)
+    if face_cascade is None or face_cascade.empty():
+        return False, "No se pudo cargar el detector de rostros. Verifica la instalacion de OpenCV."
     cap = _open_cam()
     if cap is None:
         return False, "No se pudo abrir la cámara. Revisa: 1) permisos de Cámara en Windows, 2) cierra apps que la usen (Teams/Zoom/navegador), 3) quita cubierta de cámara, 4) prueba conectar otra cámara."
@@ -339,4 +364,7 @@ def recognize_face():
     if result:
         return True, result
     return False, "No se reconoció. Vuelve a capturar el rostro (mismo Nº de empleado), con buena luz y sin moverte, e intenta de nuevo."
+
+
+
 
