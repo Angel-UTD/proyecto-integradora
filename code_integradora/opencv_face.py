@@ -45,22 +45,17 @@ def _try_open(cv2, idx, backend):
     cap = None
     try:
         cap = cv2.VideoCapture(idx, backend) if backend is not None else cv2.VideoCapture(idx)
-        if not cap or not cap.isOpened():
-            if cap: cap.release()
-            return None
-        # warmup - algunos drivers tardan
-        t0 = time.time()
-        got = None
-        while time.time() - t0 < 2.0:
-            ret, frame = cap.read()
-            if ret and frame is not None:
-                got = frame
-                if _valid_frame(frame):
-                    return cap
-            time.sleep(0.03)
-        if got is not None:
-            return cap  # devolver aunque parezca oscuro, puede mejorar
-        cap.release()
+        if cap is not None and cap.isOpened():
+            # warmup corto pero devolver si esta abierta (el loop principal reintenta lectura)
+            for _ in range(5):
+                try:
+                    cap.read()
+                except Exception:
+                    pass
+                time.sleep(0.02)
+            return cap
+        if cap:
+            cap.release()
     except Exception:
         try:
             if cap: cap.release()
@@ -70,20 +65,26 @@ def _try_open(cv2, idx, backend):
 
 def _open_cam():
     import cv2
-    # intentar combinaciones amplias
-    backends = []
-    for name in ("CAP_DSHOW", "CAP_MSMF", "CAP_ANY"):
-        b = getattr(cv2, name, None)
-        if b is not None:
-            backends.append(b)
-    backends.append(None)
-    tried = []
-    for idx in (0, 1, 2, -1):
-        for backend in backends:
-            tried.append((idx, backend))
-            cap = _try_open(cv2, idx, backend)
-            if cap is not None:
-                return cap
+    # orden probado: DSHOW suele ir mejor en Windows, luego MSMF, luego default
+    attempts = []
+    dshow = getattr(cv2, 'CAP_DSHOW', None)
+    msmf = getattr(cv2, 'CAP_MSMF', None)
+    for idx in (0, 1, 2):
+        attempts.append((idx, dshow))
+        attempts.append((idx, msmf))
+        attempts.append((idx, None))
+    for idx, backend in attempts:
+        cap = _try_open(cv2, idx, backend)
+        if cap is not None:
+            return cap
+    # ultimo intento simple
+    try:
+        cap = cv2.VideoCapture(0)
+        if cap is not None and cap.isOpened():
+            return cap
+        if cap: cap.release()
+    except Exception:
+        pass
     return None
 
 def capture_faces(employee_id, name, num_samples=25):
@@ -338,3 +339,4 @@ def recognize_face():
     if result:
         return True, result
     return False, "No se reconoció. Vuelve a capturar el rostro (mismo Nº de empleado), con buena luz y sin moverte, e intenta de nuevo."
+
