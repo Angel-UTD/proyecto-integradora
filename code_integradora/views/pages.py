@@ -1,5 +1,6 @@
 ﻿import customtkinter as ctk
 import os
+import threading
 from datetime import datetime
 import locale
 from views.theme import COLORES, FUENTES
@@ -358,6 +359,8 @@ class TablaPage(BasePage):
                 data_store.update_checado(cid, data); self.edit_frame.destroy(); self.edit_frame=None; self.refresh()
             boton_primario(f, "Guardar checado", command=save, width=140).pack(side="left", padx=6)
         except Exception: pass
+
+
 
 
 
