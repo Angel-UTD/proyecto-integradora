@@ -1,20 +1,22 @@
 class Empleados:
-    def _init_(self, numero_empleado, nombre, apellido1, apellido2, 
-                 correo, cp, calle, colonia, estatus, 
-                 telefono,tipo,area,especialidad):
-        self._numero_empleado=numero_empleado
-        self._nombre=nombre
-        self._apellido1=apellido1
-        self._apellido2=apellido2
-        self._correo=correo
-        self._cp=cp
-        self._calle=calle
-        self._colonia=colonia
-        self._estatus=estatus
-        self._telefono=telefono
-        self._tipo=tipo
-        self._area=area
-        self._especialidad=especialidad
+    def __init__(self, numero_empleado, nombre1, nombre2, apellido1, apellido2,
+                 correo, CP, calle, colonia, estatus, telefono, tipo, area,
+                 especialidad, fecha_ingreso):
+        self._numero_empleado = numero_empleado
+        self._nombre1 = nombre1
+        self._nombre2 = nombre2
+        self._apellido1 = apellido1
+        self._apellido2 = apellido2
+        self._correo = correo
+        self._CP = CP
+        self._calle = calle
+        self._colonia = colonia
+        self._estatus = estatus
+        self._telefono = telefono
+        self._tipo = tipo
+        self._area = area
+        self._especialidad = especialidad
+        self._fecha_ingreso = fecha_ingreso
 
     def agregar(self):
         pass
