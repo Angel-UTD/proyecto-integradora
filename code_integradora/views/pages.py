@@ -97,6 +97,8 @@ class RegistrarPersonal(BasePage):
             etiqueta(g,label,bold=True).grid(row=r*2,column=c,sticky="w",padx=8,pady=(6,0),columnspan=colspan)
             if widget=="combo":
                 w = ctk.CTkComboBox(g, values=values or [], height=38, border_color=COLORES["borde_input"])
+                if values:
+                    w.set(values[0])
             else:
                 w = entrada(g, placeholder=placeholder)
             w.grid(row=r*2+1,column=c,sticky="ew",padx=8,pady=(0,6),columnspan=colspan)
@@ -353,6 +355,7 @@ class TablaPage(BasePage):
                 data_store.update_checado(cid, data); self.edit_frame.destroy(); self.edit_frame=None; self.refresh()
             boton_primario(f, "Guardar checado", command=save, width=140).pack(side="left", padx=6)
         except Exception: pass
+
 
 
 
