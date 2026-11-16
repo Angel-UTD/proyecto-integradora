@@ -147,8 +147,11 @@ class RegistrarPersonal(BasePage):
         except Exception as e:
             self.msg.configure(text=f"Error: {e}", text_color=COLORES["pill_rojo_texto"])
     def capturar_rostro(self):
-        num = self.val("numero_empleado").strip() or "temp"
+        num = self.val("numero_empleado").strip()
         nombre = (self.val("nombre1") + " " + self.val("apellido1")).strip() or "Empleado"
+        if not num:
+            self.msg.configure(text="Ingresa o guarda el número de empleado antes de capturar el rostro.", text_color=COLORES["pill_rojo_texto"])
+            return
         try:
             import opencv_face
             ok, msg = opencv_face.capture_faces(num, nombre)
@@ -355,6 +358,7 @@ class TablaPage(BasePage):
                 data_store.update_checado(cid, data); self.edit_frame.destroy(); self.edit_frame=None; self.refresh()
             boton_primario(f, "Guardar checado", command=save, width=140).pack(side="left", padx=6)
         except Exception: pass
+
 
 
 

@@ -135,7 +135,17 @@ def recognize_face():
                 emp_key = rev.get(str(idx)) or rev.get(idx)
                 info = labels.get(str(emp_key), {})
                 name = info.get("name", str(emp_key))
-                result = {"numero_empleado": str(emp_key), "nombre": name}
+                emp_num = str(emp_key)
+                try:
+                    import data_store
+                    p = data_store.get_personal(emp_num)
+                    if p:
+                        nombre_db = f"{p.get('nombre1','')} {p.get('apellido1','')}".strip()
+                        if nombre_db:
+                            name = nombre_db
+                except Exception:
+                    pass
+                result = {"numero_empleado": emp_num, "nombre": name}
                 cv2.putText(frame,f"OK: {name}",(x,y-10),cv2.FONT_HERSHEY_SIMPLEX,0.8,(0,180,0),2)
             else:
                 cv2.putText(frame,"No reconocido",(x,y-10),cv2.FONT_HERSHEY_SIMPLEX,0.8,(0,0,255),2)
@@ -148,3 +158,4 @@ def recognize_face():
     cap.release(); cv2.destroyAllWindows()
     if result: return True, result
     return False, "No se reconoció ningún rostro (usa registro manual)."
+
