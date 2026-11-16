@@ -1,4 +1,5 @@
 ﻿import customtkinter as ctk
+import os
 from datetime import datetime
 import locale
 from views.theme import COLORES, FUENTES
@@ -31,13 +32,24 @@ class MenuPrincipal(BasePage):
         top = ctk.CTkFrame(self, fg_color=COLORES["rojo"], height=56, corner_radius=0)
         top.pack(fill="x", side="top")
         top.pack_propagate(False)
-        ctk.CTkLabel(top, text="Sistema CADI  |  Control de asistencia", font=("Segoe UI",14,"bold"), text_color="white").pack(side="left", padx=20)
-        boton_primario(top, text="↪  Cerrar sesión", command=app.logout, width=150, height=34).pack(side="right", padx=16, pady=10)
+        left = ctk.CTkFrame(top, fg_color="transparent")
+        left.pack(side="left", padx=16, pady=6)
+        try:
+            from PIL import Image
+            logo_path = os.path.join(os.path.dirname(os.path.dirname(__file__)), "assets", "logo.png")
+            if os.path.exists(logo_path):
+                img = Image.open(logo_path)
+                self._top_logo = ctk.CTkImage(light_image=img, dark_image=img, size=(34,34))
+                ctk.CTkLabel(left, image=self._top_logo, text="").pack(side="left", padx=(0,8))
+        except Exception:
+            pass
+        ctk.CTkLabel(left, text="Control de asistencia", font=("Segoe UI",14,"bold"), text_color="white").pack(side="left")
+        boton_primario(top, text="↪  Cerrar sesión", command=app.logout, width=160, height=34).pack(side="right", padx=16, pady=10)
 
         center = ctk.CTkFrame(self, fg_color=COLORES["fondo"])
         center.pack(expand=True, fill="both")
-        ctk.CTkLabel(center, text="Bienvenido", font=FUENTES["titulo"], text_color=COLORES["texto"]).pack(pady=(30,0))
-        ctk.CTkLabel(center, text="Selecciona el módulo con el que deseas trabajar", font=FUENTES["subtitulo"], text_color=COLORES["texto_secundario"]).pack(pady=(0,20))
+        ctk.CTkLabel(center, text="Bienvenido", font=FUENTES["titulo"], text_color=COLORES["texto"]).pack(pady=(40,0))
+        ctk.CTkLabel(center, text="Selecciona el módulo con el que deseas trabajar", font=FUENTES["subtitulo"], text_color=COLORES["texto_secundario"]).pack(pady=(4,20))
 
         cards = ctk.CTkFrame(center, fg_color="transparent")
         cards.pack()
@@ -341,6 +353,8 @@ class TablaPage(BasePage):
                 data_store.update_checado(cid, data); self.edit_frame.destroy(); self.edit_frame=None; self.refresh()
             boton_primario(f, "Guardar checado", command=save, width=140).pack(side="left", padx=6)
         except Exception: pass
+
+
 
 
 
