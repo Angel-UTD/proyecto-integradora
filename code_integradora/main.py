@@ -34,7 +34,7 @@ class App(ctk.CTk):
         self.current_user = None
         wrap = ctk.CTkFrame(self.container, fg_color=COLORES["fondo"])
         wrap.pack(expand=True)
-        card = tarjeta(wrap, width=460, height=420)
+        card = tarjeta(wrap, width=480, height=560)
         card.pack(padx=20, pady=20)
         card.pack_propagate(False)
         inner = ctk.CTkFrame(card, fg_color="transparent")
@@ -122,6 +122,7 @@ class App(ctk.CTk):
 if __name__ == "__main__":
     app = App()
     app.mainloop()
+
 
 
 
