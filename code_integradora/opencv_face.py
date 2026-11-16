@@ -23,16 +23,27 @@ def _save_labels(labels):
 def _draw_panel(frame, lines, ok=False):
     h, w = frame.shape[:2]
     overlay = frame.copy()
-    cv2.rectangle(overlay, (10, 10), (w-10, 40 + 28*len(lines)), (30,30,30), -1)
+    cv2.rectangle(overlay, (10, 10), (w-10, 40 + 30*len(lines)), (30,30,30), -1)
     cv2.addWeighted(overlay, 0.55, frame, 0.45, 0, frame)
-    color = (80, 220, 120) if ok else (255, 255, 255)
-    y = 38
+    y = 40
     for i, line in enumerate(lines):
-        c = (80, 220, 120) if (ok and i==0) else color
+        c = (80, 220, 120) if (ok and i==0) else (255, 255, 255)
         cv2.putText(frame, line, (24, y), cv2.FONT_HERSHEY_SIMPLEX, 0.7, c, 2, cv2.LINE_AA)
-        y += 28
+        y += 30
 
-def capture_faces(employee_id, name, num_samples=20):
+def _open_cam():
+    for backend in (cv2.CAP_DSHOW, cv2.CAP_MSMF, cv2.CAP_ANY):
+        try:
+            cap = cv2.VideoCapture(0, backend)
+            if cap.isOpened():
+                return cap
+            cap.release()
+        except Exception:
+            pass
+    cap = cv2.VideoCapture(0)
+    return cap if cap.isOpened() else None
+
+def capture_faces(employee_id, name, num_samples=25):
     """Captura muestras de rostro para un empleado. Devuelve (ok, mensaje)."""
     try:
         import cv2
@@ -43,22 +54,22 @@ def capture_faces(employee_id, name, num_samples=20):
     _ensure()
     cascade_path = os.path.join(cv2.data.haarcascades, "haarcascade_frontalface_default.xml")
     face_cascade = cv2.CascadeClassifier(cascade_path)
-    cap = cv2.VideoCapture(0, cv2.CAP_DSHOW)
-    if not cap.isOpened():
-        cap = cv2.VideoCapture(0)
-    if not cap.isOpened():
+    cap = _open_cam()
+    if cap is None:
         return False, "No se pudo abrir la cámara."
-    cap.set(cv2.CAP_PROP_FRAME_WIDTH, 640)
-    cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 480)
+    cap.set(cv2.CAP_PROP_FRAME_WIDTH, 1280)
+    cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 720)
     win = "Capturar rostro - Sistema CADI"
     cv2.namedWindow(win, cv2.WINDOW_NORMAL)
-    cv2.resizeWindow(win, 820, 620)
-    try:
-        cv2.setWindowProperty(win, cv2.WND_PROP_TOPMOST, 1)
-    except Exception:
-        pass
+    cv2.resizeWindow(win, 900, 680)
+    try: cv2.setWindowProperty(win, cv2.WND_PROP_TOPMOST, 1)
+    except Exception: pass
     emp_dir = os.path.join(DATA_DIR, str(employee_id))
     os.makedirs(emp_dir, exist_ok=True)
+    # limpiar muestras previas para reentrenar limpio
+    for fn in os.listdir(emp_dir):
+        try: os.remove(os.path.join(emp_dir, fn))
+        except Exception: pass
     count = 0
     last_save = datetime.now()
     msg = "Cancelado."
@@ -69,27 +80,28 @@ def capture_faces(employee_id, name, num_samples=20):
         frame = cv2.flip(frame, 1)
         display = frame.copy()
         gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
-        faces = face_cascade.detectMultiScale(gray, 1.2, 5, minSize=(120,120))
+        gray = cv2.equalizeHist(gray)
+        faces = face_cascade.detectMultiScale(gray, 1.1, 4, minSize=(100,100))
         status = "Coloca tu rostro frente a la camara"
         ok_face = False
-        for (x,y,w,h) in faces[:1]:
+        if len(faces) > 0:
+            # tomar el rostro mas grande
+            x,y,w,h = max(faces, key=lambda f: f[2]*f[3])
             cv2.rectangle(display,(x,y),(x+w,y+h),(0,200,0),3)
             status = "Rostro detectado: NO TE MUEVAS"
             ok_face = True
-            # guardar cada cierto tiempo para variedad pero asegurar captura
-            if (datetime.now()-last_save).total_seconds() > 0.25 and count < num_samples:
+            if (datetime.now()-last_save).total_seconds() > 0.2 and count < num_samples:
                 count += 1
                 face_img = gray[y:y+h, x:x+w]
                 face_img = cv2.resize(face_img, (200,200))
                 cv2.imwrite(os.path.join(emp_dir, f"{count}.png"), face_img)
                 last_save = datetime.now()
             cv2.putText(display, f"Muestra {count}/{num_samples}", (x, max(30,y-12)), cv2.FONT_HERSHEY_SIMPLEX, 0.8,(0,200,0),2)
-            break
-        _draw_panel(display, [f"Escaneando: {name} (No. {employee_id})", status, f"Progreso: {count}/{num_samples}", "Presiona 'q' para cancelar"], ok=ok_face)
+        _draw_panel(display, [f"Escaneando: {name} (No. {employee_id})", status, f"Progreso: {count}/{num_samples} - espera a completar", "Presiona 'q' para cancelar"], ok=ok_face)
         cv2.imshow(win, display)
         key = cv2.waitKey(1) & 0xFF
         if key == ord('q'):
-            msg = "Captura cancelada por el usuario."; break
+            msg = "Captura cancelada."; break
         if count >= num_samples:
             msg = f"Se guardaron {count} muestras para {name}."; break
     cap.release(); cv2.destroyAllWindows()
@@ -101,7 +113,7 @@ def capture_faces(employee_id, name, num_samples=20):
     try:
         train_model()
     except Exception as e:
-        return True, f"Se guardaron {count} muestras, pero no se pudo entrenar: {e}"
+        return True, f"Se guardaron {count} muestras, pero error al entrenar: {e}"
     return True, msg
 
 def train_model():
@@ -126,10 +138,11 @@ def train_model():
                 img = cv2.imread(os.path.join(emp_dir, fn), cv2.IMREAD_GRAYSCALE)
                 if img is None: continue
                 img = cv2.resize(img, (200,200))
+                img = cv2.equalizeHist(img)
                 faces.append(img); ids.append(idx)
     if not faces:
         raise RuntimeError("No hay muestras para entrenar.")
-    recognizer = cv2.face.LBPHFaceRecognizer_create()
+    recognizer = cv2.face.LBPHFaceRecognizer_create(radius=1, neighbors=8, grid_x=8, grid_y=8)
     recognizer.train(faces, np.array(ids))
     recognizer.write(MODEL_PATH)
     with open(os.path.join(DATA_DIR, "id_map.json"), "w", encoding="utf-8") as f:
@@ -145,7 +158,7 @@ def recognize_face():
         return False, f"OpenCV/Numpy no disponible: {e}"
     globals()['cv2'] = cv2
     if not os.path.exists(MODEL_PATH) or not hasattr(cv2, 'face'):
-        return False, "Modelo no disponible. Primero captura rostros del empleado."
+        return False, "Modelo no disponible. Primero captura rostros del empleado (Personal > Registrar)."
     try:
         recognizer = cv2.face.LBPHFaceRecognizer_create()
         recognizer.read(MODEL_PATH)
@@ -156,42 +169,46 @@ def recognize_face():
         return False, f"No se pudo cargar el modelo: {e}"
     cascade_path = os.path.join(cv2.data.haarcascades, "haarcascade_frontalface_default.xml")
     face_cascade = cv2.CascadeClassifier(cascade_path)
-    cap = cv2.VideoCapture(0, cv2.CAP_DSHOW)
-    if not cap.isOpened():
-        cap = cv2.VideoCapture(0)
-    if not cap.isOpened():
+    cap = _open_cam()
+    if cap is None:
         return False, "No se pudo abrir la cámara."
-    cap.set(cv2.CAP_PROP_FRAME_WIDTH, 640)
-    cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 480)
+    cap.set(cv2.CAP_PROP_FRAME_WIDTH, 1280)
+    cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 720)
     win = "Registrar con camara - Sistema CADI"
     cv2.namedWindow(win, cv2.WINDOW_NORMAL)
-    cv2.resizeWindow(win, 820, 620)
-    try:
-        cv2.setWindowProperty(win, cv2.WND_PROP_TOPMOST, 1)
-    except Exception:
-        pass
+    cv2.resizeWindow(win, 900, 680)
+    try: cv2.setWindowProperty(win, cv2.WND_PROP_TOPMOST, 1)
+    except Exception: pass
     result = None
     start = datetime.now()
     last_status = "Buscando rostro..."
-    while (datetime.now()-start).seconds < 20:
+    stable = {"key": None, "count": 0}
+    THRESH = 95.0
+    while (datetime.now()-start).seconds < 25:
         ret, frame = cap.read()
         if not ret: break
         frame = cv2.flip(frame, 1)
         display = frame.copy()
         gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
-        faces = face_cascade.detectMultiScale(gray, 1.2, 5, minSize=(120,120))
+        gray = cv2.equalizeHist(gray)
+        faces = face_cascade.detectMultiScale(gray, 1.1, 4, minSize=(100,100))
         matched = False
         if len(faces)==0:
-            last_status = "No se detecta rostro. Acercate a la camara."
-        for (x,y,w,h) in faces[:1]:
+            last_status = "No se detecta rostro. Acercate y mira a la camara."
+            stable = {"key": None, "count": 0}
+        else:
+            x,y,w,h = max(faces, key=lambda f: f[2]*f[3])
             face = cv2.resize(gray[y:y+h, x:x+w], (200,200))
             try:
                 idx, conf = recognizer.predict(face)
             except Exception:
                 idx, conf = -1, 999
-            # LBPH: menor confianza = mejor coincidencia
-            if conf < 85:
-                emp_key = rev.get(str(idx)) or rev.get(str(idx))
+            if conf < THRESH:
+                emp_key = rev.get(str(idx)) or rev.get(idx)
+                if stable["key"] == emp_key:
+                    stable["count"] += 1
+                else:
+                    stable = {"key": emp_key, "count": 1}
                 info = labels.get(str(emp_key), {})
                 name = info.get("name", str(emp_key))
                 emp_num = str(emp_key)
@@ -204,22 +221,24 @@ def recognize_face():
                             name = nombre_db
                 except Exception:
                     pass
-                result = {"numero_empleado": emp_num, "nombre": name}
+                progress = min(stable["count"], 5)
                 cv2.rectangle(display,(x,y),(x+w,y+h),(0,200,0),3)
-                cv2.putText(display, f"IDENTIFICADO: {name}", (x, max(30,y-12)), cv2.FONT_HERSHEY_SIMPLEX, 0.8,(0,200,0),2)
-                last_status = "Identificado. No te muevas..."
-                matched = True
+                cv2.putText(display, f"{name} ({progress}/5)", (x, max(30,y-12)), cv2.FONT_HERSHEY_SIMPLEX, 0.8,(0,200,0),2)
+                last_status = f"Verificando identidad... NO TE MUEVAS ({progress}/5)"
+                if stable["count"] >= 5:
+                    result = {"numero_empleado": emp_num, "nombre": name}
+                    last_status = f"IDENTIFICADO: {name}"
+                    matched = True
             else:
+                stable = {"key": None, "count": 0}
                 cv2.rectangle(display,(x,y),(x+w,y+h),(0,165,255),3)
-                last_status = "Rostro detectado, verificando... NO TE MUEVAS"
+                last_status = f"Rostro detectado (conf {conf:.0f}) - NO TE MUEVAS, verificando..."
                 cv2.putText(display, "Verificando...", (x, max(30,y-12)), cv2.FONT_HERSHEY_SIMPLEX, 0.8,(0,165,255),2)
-            break
-        _draw_panel(display, ["Escaneando asistencia", last_status, "Mantente frente a la camara y no te muevas", "Presiona 'q' para cancelar"], ok=matched)
+        _draw_panel(display, ["Escaneando asistencia", last_status, "Mantente frente a la camara, buena luz y sin moverte", "Presiona 'q' para cancelar"], ok=matched)
         cv2.imshow(win, display)
         key = cv2.waitKey(1) & 0xFF
         if matched:
-            # mostrar confirmacion un momento
-            for _ in range(15):
+            for _ in range(20):
                 cv2.imshow(win, display); cv2.waitKey(60)
             break
         if key == ord('q'):
@@ -227,4 +246,4 @@ def recognize_face():
     cap.release(); cv2.destroyAllWindows()
     if result:
         return True, result
-    return False, "No se reconoció ningún rostro. Asegúrate de haber capturado tu rostro y mantente quieto frente a la cámara."
+    return False, "No se reconoció. Captura de nuevo el rostro del empleado (mismo número), con buena luz y sin moverte, luego intenta otra vez."
