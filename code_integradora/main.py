@@ -39,10 +39,21 @@ class App(ctk.CTk):
         card.pack_propagate(False)
         inner = ctk.CTkFrame(card, fg_color="transparent")
         inner.pack(fill="both", expand=True, padx=28, pady=24)
-        ctk.CTkLabel(inner, text="Sistema CADI", font=("Segoe UI",13,"bold"), text_color=COLORES["texto"]).pack(anchor="w")
-        ctk.CTkLabel(inner, text="Iniciar sesión", font=("Segoe UI",26,"bold"), text_color=COLORES["texto"]).pack(anchor="w", pady=(8,0))
+        # logo arriba a la izquierda
+        try:
+            from PIL import Image
+            logo_path = os.path.join(os.path.dirname(__file__), "assets", "logo.png")
+            if os.path.exists(logo_path):
+                img = Image.open(logo_path)
+                self._login_logo = ctk.CTkImage(light_image=img, dark_image=img, size=(44,44))
+                ctk.CTkLabel(inner, image=self._login_logo, text="").pack(anchor="w")
+            else:
+                ctk.CTkLabel(inner, text="Sistema CADI", font=("Segoe UI",13,"bold"), text_color=COLORES["texto"]).pack(anchor="w")
+        except Exception:
+            ctk.CTkLabel(inner, text="Sistema CADI", font=("Segoe UI",13,"bold"), text_color=COLORES["texto"]).pack(anchor="w")
+        ctk.CTkLabel(inner, text="Iniciar sesión", font=("Segoe UI",26,"bold"), text_color=COLORES["texto"]).pack(anchor="w", pady=(10,0))
         ctk.CTkLabel(inner, text="Ingresa tu número de empleado y contraseña para continuar.",
-                     font=FUENTES["subtitulo"], text_color=COLORES["texto_secundario"], wraplength=380, justify="left").pack(anchor="w", pady=(0,16))
+                     font=FUENTES["subtitulo"], text_color=COLORES["texto_secundario"], wraplength=380, justify="left").pack(anchor="w", pady=(2,16))
         etiqueta(inner, "👤  Número de empleado", bold=True).pack(anchor="w")
         self.login_user = entrada(inner, placeholder="Ej. 0001")
         self.login_user.pack(fill="x", pady=(2,10))
@@ -111,3 +122,4 @@ class App(ctk.CTk):
 if __name__ == "__main__":
     app = App()
     app.mainloop()
+
