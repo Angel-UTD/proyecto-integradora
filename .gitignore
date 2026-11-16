@@ -1,5 +1,11 @@
-.env
+﻿.env
 __pycache__/
 *.pyc 
 venv/
 .venv/
+
+# Datos locales sensibles / OpenCV (no subir a git)
+code_integradora/data/
+*.db
+*.sqlite
+*.sqlite3
