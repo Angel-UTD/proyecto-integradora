@@ -7,15 +7,17 @@ def tarjeta(parent, **kwargs):
                         border_color=COLORES["borde_tarjeta"], corner_radius=12, **kwargs)
 
 def boton_primario(parent, text, command=None, **kwargs):
-    return ctk.CTkButton(parent, text=text, command=command,
-                         fg_color=COLORES["amarillo"], hover_color=COLORES["amarillo_hover"],
-                         text_color="#000000", font=FUENTES["boton"], corner_radius=8, height=40, **kwargs)
+    params = dict(fg_color=COLORES["amarillo"], hover_color=COLORES["amarillo_hover"],
+                  text_color="#000000", font=FUENTES["boton"], corner_radius=8, height=40)
+    params.update(kwargs)
+    return ctk.CTkButton(parent, text=text, command=command, **params)
 
 def boton_secundario(parent, text, command=None, **kwargs):
-    return ctk.CTkButton(parent, text=text, command=command,
-                         fg_color=COLORES["blanco"], hover_color="#F3F4F6",
-                         text_color=COLORES["texto"], border_width=1, border_color=COLORES["borde_input"],
-                         font=FUENTES["boton"], corner_radius=8, height=40, **kwargs)
+    params = dict(fg_color=COLORES["blanco"], hover_color="#F3F4F6",
+                  text_color=COLORES["texto"], border_width=1, border_color=COLORES["borde_input"],
+                  font=FUENTES["boton"], corner_radius=8, height=40)
+    params.update(kwargs)
+    return ctk.CTkButton(parent, text=text, command=command, **params)
 
 def entrada(parent, placeholder="", show=None, **kwargs):
     return ctk.CTkEntry(parent, placeholder_text=placeholder, show=show,
@@ -35,3 +37,4 @@ def titulo_pagina(parent, titulo, subtitulo):
 def pill(parent, text, bg, fg):
     return ctk.CTkLabel(parent, text=f"  {text}  ", fg_color=bg, text_color=fg,
                         corner_radius=12, font=("Segoe UI", 10, "bold"))
+
