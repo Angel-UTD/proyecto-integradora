@@ -18,15 +18,6 @@ class Empleados:
         self._especialidad = especialidad
         self._fecha_ingreso = fecha_ingreso
 
-    def agregar(self):
-        pass
-    def consultar(self):
-        return ()
-    def modificar(self):
-        pass
-    def eliminar(self):
-        pass
-
     @property
     def numero_empleado(self):
         return self._numero_empleado
@@ -36,10 +27,18 @@ class Empleados:
         self._numero_empleado=numero_empleado
 
     @property
-    def nombre(self):
+    def nombre1(self):
         return self._nombre
 
-    @nombre.setter
+    @nombre1.setter
+    def nombre(self, nombre):
+        self._nombre=nombre
+
+    @property
+    def nombre2(self):
+        return self._nombre
+
+    @nombre2.setter
     def nombre(self, nombre):
         self._nombre=nombre
 
@@ -58,6 +57,14 @@ class Empleados:
     @apellido2.setter
     def apellido2(self, apellido2):
         self._apellido2=apellido2
+
+    @property
+    def correo(self):
+        return self._correo
+
+    @correo.setter
+    def correo(self, correo):
+        self._correo = correo
 
     @property
     def cp(self):
@@ -121,5 +128,15 @@ class Empleados:
 
     @especialidad.setter
     def especialidad(self, especialidad):
-        self._especialidad = especialidad    
+        self._especialidad = especialidad 
+
+    @property
+    def fecha_ingreso(self):
+        return self._fecha_ingreso
+
+    @fecha_ingreso.setter
+    def fecha_ingreso(self, fecha_ingreso):
+        self._fecha_ingreso = fecha_ingreso
+
+    
 
