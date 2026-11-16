@@ -12,7 +12,19 @@ class BarraLateral(ctk.CTkFrame):
 
         card = ctk.CTkFrame(self, fg_color=COLORES["blanco"], corner_radius=10)
         card.pack(fill="x", padx=10, pady=(12, 10))
-        ctk.CTkLabel(card, text="Sistema CADI", font=("Segoe UI", 12, "bold"), text_color=COLORES["texto"]).pack(padx=8, pady=(8,0), anchor="w")
+        row = ctk.CTkFrame(card, fg_color="transparent")
+        row.pack(fill="x", padx=8, pady=(8,4))
+        try:
+            import os
+            from PIL import Image
+            logo_path = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), "assets", "logo.png")
+            if os.path.exists(logo_path):
+                img = Image.open(logo_path)
+                self._logo = ctk.CTkImage(light_image=img, dark_image=img, size=(28,28))
+                ctk.CTkLabel(row, image=self._logo, text="").pack(side="left", padx=(0,6))
+        except Exception:
+            pass
+        ctk.CTkLabel(row, text="Sistema CADI", font=("Segoe UI", 12, "bold"), text_color=COLORES["texto"]).pack(side="left", anchor="w")
         ctk.CTkLabel(card, text="Control de asistencia", font=("Segoe UI", 9), text_color=COLORES["texto_secundario"]).pack(padx=8, anchor="w")
         ctk.CTkLabel(card, text="Secundaria", font=("Segoe UI", 9), text_color=COLORES["texto_secundario"]).pack(padx=8, pady=(0,8), anchor="w")
 
@@ -48,3 +60,4 @@ class BarraLateral(ctk.CTkFrame):
                 b.configure(fg_color=COLORES["activo_menu"], text_color=COLORES["texto"])
             else:
                 b.configure(fg_color=COLORES["blanco"], text_color=COLORES["texto"])
+
