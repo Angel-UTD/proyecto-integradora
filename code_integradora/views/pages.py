@@ -275,8 +275,11 @@ class TablaPage(BasePage):
         boton_primario(top, "Buscar", command=self.refresh, width=100).pack(side="left", padx=8)
         if modo in ("actualizar","eliminar","c_act","c_del"):
             self.sel_entry = entrada(top, placeholder="ID/No. a modificar/eliminar", width=220); self.sel_entry.pack(side="left", padx=8)
-            if "c_" in str(modo) or modo=="eliminar_checado":
-                boton_primario(top, "Eliminar seleccionado", command=self.eliminar, width=170).pack(side="left")
+            if modo == "c_del":
+                boton_primario(top, "Eliminar checado", command=self.eliminar, width=170).pack(side="left")
+            elif modo == "c_act":
+                boton_primario(top, "Cargar checado", command=self.cargar_checado, width=150).pack(side="left")
+                boton_primario(top, "Eliminar", command=self.eliminar, width=100).pack(side="left", padx=4)
             elif modo=="actualizar":
                 boton_primario(top, "Cargar para editar", command=self.cargar, width=150).pack(side="left")
         self.table = ctk.CTkTextbox(card, fg_color="white", border_width=1, border_color=COLORES["borde_input"], font=("Consolas", 11))
@@ -313,13 +316,32 @@ class TablaPage(BasePage):
             if not p or self.edit_frame: return
             self.edit_frame = tarjeta(self); self.edit_frame.pack(fill="x", padx=24, pady=(0,12))
             f=ctk.CTkFrame(self.edit_frame, fg_color="transparent"); f.pack(fill="x", padx=12, pady=12)
-            self.e_nombre=entrada(f); self.e_nombre.insert(0,p.get('nombre1','')); self.e_nombre.pack(side="left", padx=4)
-            self.e_ap1=entrada(f); self.e_ap1.insert(0,p.get('apellido1','')); self.e_ap1.pack(side="left", padx=4)
-            self.e_area=entrada(f); self.e_area.insert(0,p.get('area','')); self.e_area.pack(side="left", padx=4)
+            self.e_nombre=entrada(f, placeholder="Nombre(s)"); self.e_nombre.insert(0,p.get('nombre1','')); self.e_nombre.pack(side="left", padx=4)
+            self.e_ap1=entrada(f, placeholder="Apellido paterno"); self.e_ap1.insert(0,p.get('apellido1','')); self.e_ap1.pack(side="left", padx=4)
+            self.e_area=entrada(f, placeholder="Área"); self.e_area.insert(0,p.get('area','')); self.e_area.pack(side="left", padx=4)
+            self.e_puesto=entrada(f, placeholder="Puesto"); self.e_puesto.insert(0,p.get('puesto','')); self.e_puesto.pack(side="left", padx=4)
             def save():
-                data=dict(p); data['nombre1']=self.e_nombre.get(); data['apellido1']=self.e_ap1.get(); data['area']=self.e_area.get()
+                data=dict(p); data['nombre1']=self.e_nombre.get(); data['apellido1']=self.e_ap1.get(); data['area']=self.e_area.get(); data['puesto']=self.e_puesto.get()
                 data_store.save_personal(data, num); self.edit_frame.destroy(); self.edit_frame=None; self.refresh()
             boton_primario(f, "Guardar cambios", command=save, width=140).pack(side="left", padx=6)
         except Exception: pass
+
+    def cargar_checado(self):
+        try:
+            cid=int(self.sel_entry.get().strip()); r=data_store.get_checado(cid)
+            if not r or self.edit_frame: return
+            self.edit_frame = tarjeta(self); self.edit_frame.pack(fill="x", padx=24, pady=(0,12))
+            f=ctk.CTkFrame(self.edit_frame, fg_color="transparent"); f.pack(fill="x", padx=12, pady=12)
+            self.e_fecha=entrada(f, placeholder="Fecha"); self.e_fecha.insert(0,str(r.get('fecha',''))); self.e_fecha.pack(side="left", padx=4)
+            self.e_hora=entrada(f, placeholder="Hora"); self.e_hora.insert(0,str(r.get('hora',''))); self.e_hora.pack(side="left", padx=4)
+            self.e_tipo=ctk.CTkComboBox(f, values=["Entrada","Salida"], width=120); self.e_tipo.set(r.get('tipo','Entrada')); self.e_tipo.pack(side="left", padx=4)
+            self.e_obs=entrada(f, placeholder="Observación", width=260); self.e_obs.insert(0,str(r.get('observacion',''))); self.e_obs.pack(side="left", padx=4)
+            def save():
+                data={'fecha':self.e_fecha.get(),'hora':self.e_hora.get(),'tipo':self.e_tipo.get(),'observacion':self.e_obs.get()}
+                data_store.update_checado(cid, data); self.edit_frame.destroy(); self.edit_frame=None; self.refresh()
+            boton_primario(f, "Guardar checado", command=save, width=140).pack(side="left", padx=6)
+        except Exception: pass
+
+
 
 
