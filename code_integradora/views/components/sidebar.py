@@ -61,3 +61,4 @@ class BarraLateral(ctk.CTkFrame):
             else:
                 b.configure(fg_color=COLORES["blanco"], text_color=COLORES["texto"])
 
+
