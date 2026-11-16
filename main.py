@@ -1,6 +1,7 @@
 ﻿"""
 Punto de entrada principal del proyecto (Sistema CADI - Checador).
 Ejecutar desde la raíz del repositorio:
+Hola chicos aqui se ejecuta todo :C
     python main.py
 """
 import os
