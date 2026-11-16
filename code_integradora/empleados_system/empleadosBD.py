@@ -21,8 +21,35 @@ class Empleados:
 
     def agregar(self):
         try:
-            cursor.execute("INSERT INTO personal VALUES (NULL, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)", (self._numero_empleado, self._nombre1, self._nombre2, self._apellido1, self._apellido2, self._correo, self._CP, self._calle, self._calle, self._colonia, self._estatus, self._telefono, self._tipo, self._area, self._especialidad, self._fecha_ingreso))
+            cursor.execute("INSERT INTO personal VALUES (NULL, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)", (self._nombre1, self._nombre2, self._apellido1, self._apellido2, self._correo, self._CP, self._calle, self._colonia, self._estatus, self._telefono, self._tipo, self._area, self._especialidad, self._fecha_ingreso))
             conexion.commit()
             return True
         except:
             return False
+
+    @staticmethod
+    def consultar():
+        try:
+            cursor.execute("select * from personal")
+            return cursor.fetchall()
+        except:
+            return []
+
+    @staticmethod
+    def eliminar(id):
+        try:
+            cursor.execute("delete from personal where numero_empleado = %s", (id,))
+            conexion.commit()
+            return True
+        except:
+            return False
+
+    def actualizar(self, id):
+        try:
+            cursor.execute("update personal set nombre1 = %s, nombre2 = %s, apellido1 = %s, apellido2 = %s, correo = %s, CP = %s, calle = %s, colonia = %s, estatus = %s, telefono = %s, tipo = %s, area = %s, especialidad = %s, fecha_ingreso = %s where numero_empleado = %s", (self._nombre1, self._nombre2, self._apellido1, self._apellido2, self._correo, self._CP, self._calle, self._colonia, self._estatus, self._telefono, self._tipo, self._area, self._especialidad, self._fecha_ingreso, id))
+            conexion.commit()
+            return True
+        except:
+            return False
+
+    
