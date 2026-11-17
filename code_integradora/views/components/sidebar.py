@@ -17,8 +17,9 @@ class BarraLateral(ctk.CTkFrame):
         try:
             import os
             from PIL import Image
-            logo_path = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), "assets", "logo.png")
-            if os.path.exists(logo_path):
+            assets = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), "assets")
+            logo_path = next((os.path.join(assets, n) for n in ("logo.jpg","logo.jpeg","logo.png") if os.path.exists(os.path.join(assets, n))), None)
+            if logo_path:
                 img = Image.open(logo_path)
                 self._logo = ctk.CTkImage(light_image=img, dark_image=img, size=(28,28))
                 ctk.CTkLabel(row, image=self._logo, text="").pack(side="left", padx=(0,6))
