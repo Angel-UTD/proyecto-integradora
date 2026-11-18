@@ -31,20 +31,68 @@ def init_db():
     conn.commit(); conn.close()
 
 # --- MySQL helpers (opcional) ---
+_MYSQL_READY = False
+
+def _mysql_ensure_schema(cn):
+    """Crea las tablas si la base todavia no existe (usado en la primera conexion)."""
+    cur = cn.cursor()
+    cur.execute("""CREATE TABLE IF NOT EXISTS Personal(
+        numero_empleado INT AUTO_INCREMENT PRIMARY KEY,
+        nombre1 VARCHAR(50) NOT NULL,
+        nombre2 VARCHAR(50),
+        apellido1 VARCHAR(50) NOT NULL,
+        apellido2 VARCHAR(50) NOT NULL,
+        CP VARCHAR(10),
+        calle VARCHAR(50),
+        colonia VARCHAR(50),
+        estatus ENUM('activo', 'inactivo') NOT NULL DEFAULT 'activo',
+        telefono VARCHAR(20) NOT NULL,
+        correo VARCHAR(100) NOT NULL UNIQUE,
+        tipo ENUM('docente', 'administrativo') NOT NULL,
+        area VARCHAR(50) NOT NULL,
+        especialidad VARCHAR(50)
+    )""")
+    cur.execute("""CREATE TABLE IF NOT EXISTS Checados(
+        id_checados INT AUTO_INCREMENT PRIMARY KEY,
+        fecha DATE NOT NULL,
+        hora TIME NOT NULL,
+        tipo ENUM('entrada', 'salida') NOT NULL,
+        numero_empleado INT NOT NULL,
+        registro_facial LONGBLOB,
+        observacion VARCHAR(200),
+        estado ENUM('vigente', 'eliminado') NOT NULL DEFAULT 'vigente',
+        FOREIGN KEY (numero_empleado) REFERENCES Personal(numero_empleado)
+    )""")
+    cur.close()
+    cn.commit()
+
 def _mysql():
+    global _MYSQL_READY
     try:
         import mysql.connector
         from dotenv import load_dotenv
         base = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
         load_dotenv(os.path.join(base, ".env"))
-        cn = mysql.connector.connect(
-            host=os.getenv('DB_HOST', '127.0.0.1'),
-            port=os.getenv('DB_PORT', '3307'),
-            user=os.getenv('DB_USER', 'root'),
-            password=os.getenv('MYSQL_ROOT_PASSWORD'),
-            database=os.getenv('MYSQL_DATABASE'),
-            connection_timeout=2,
-        )
+        host = os.getenv('DB_HOST', '127.0.0.1')
+        port = int(os.getenv('DB_PORT', '3306') or 3306)
+        user = os.getenv('DB_USER', 'root')
+        password = os.getenv('MYSQL_ROOT_PASSWORD', '')
+        dbname = os.getenv('MYSQL_DATABASE', 'control_asistencias')
+        safe_db = dbname.replace('`', '``')
+
+        # Primero sin base: asi se puede crear si todavia no existe.
+        cn = mysql.connector.connect(host=host, port=port, user=user,
+                                     password=password, connection_timeout=2)
+        cur = cn.cursor()
+        cur.execute(f"CREATE DATABASE IF NOT EXISTS `{safe_db}`")
+        cur.close(); cn.commit(); cn.close()
+
+        cn = mysql.connector.connect(host=host, port=port, user=user,
+                                     password=password, database=dbname,
+                                     connection_timeout=2)
+        if not _MYSQL_READY:
+            _mysql_ensure_schema(cn)
+            _MYSQL_READY = True
         return cn
     except Exception:
         return None
@@ -80,7 +128,7 @@ def _ui_to_mysql_personal(data):
         'colonia': data.get('colonia') or None,
         'estatus': estatus,
         'telefono': data.get('telefono') or '',
-        'correo': data.get('correo') or f"emp{int(datetime.now().timestamp())}@local",
+        'correo': (data.get('correo') or '').strip() or f"emp{int(datetime.now().timestamp() * 1000)}@local",
         'tipo': tipo,
         'area': data.get('area') or data.get('puesto') or 'General',
         'especialidad': data.get('fecha_ingreso') or data.get('estatus') or None,
@@ -95,12 +143,25 @@ def _mysql_to_ui_personal(r):
         'apellido1': d.get('apellido1',''), 'apellido2': d.get('apellido2') or '',
         'correo': d.get('correo',''), 'cp': d.get('CP') or d.get('cp') or '',
         'calle': d.get('calle') or '', 'colonia': d.get('colonia') or '',
-        'estatus': d.get('especialidad') or d.get('estatus') or '',
+        'estatus': 'Matutino' if d.get('estatus') == 'activo' else 'Vespertino',
         'telefono': d.get('telefono',''),
         'puesto': d.get('tipo',''), 'area': d.get('area',''),
         'fecha_ingreso': d.get('especialidad') or '',
         'password': '1234',
     }
+
+def _numero_val(data, numero=None):
+    """Devuelve el numero capturado, o None cuando se debe autogenerar."""
+    raw = numero if numero is not None else data.get('numero_empleado')
+    if raw is None:
+        return None
+    raw = str(raw).strip()
+    if not raw:
+        return None
+    try:
+        return int(raw)
+    except (TypeError, ValueError):
+        return raw
 
 # --- API ---
 def list_personal(q=""):
@@ -139,17 +200,35 @@ def get_personal(num):
     r=c.fetchone(); conn.close(); return dict(r) if r else None
 
 def save_personal(data, numero=None):
+    """Registra un empleado respetando el numero capturado en el formulario."""
+    num = _numero_val(data, numero)
     cn = _mysql()
     if cn:
         try:
-            m=_ui_to_mysql_personal(data)
-            if numero:
-                _mysql_query(cn, "UPDATE Personal SET nombre1=%s,nombre2=%s,apellido1=%s,apellido2=%s,CP=%s,calle=%s,colonia=%s,estatus=%s,telefono=%s,correo=%s,tipo=%s,area=%s,especialidad=%s WHERE numero_empleado=%s",
-                             (m['nombre1'],m['nombre2'],m['apellido1'],m['apellido2'],m['CP'],m['calle'],m['colonia'],m['estatus'],m['telefono'],m['correo'],m['tipo'],m['area'],m['especialidad'],numero), commit=True)
-                nid=numero
+            m = _ui_to_mysql_personal(data)
+            cols = ("nombre1,nombre2,apellido1,apellido2,CP,calle,colonia,estatus,"
+                    "telefono,correo,tipo,area,especialidad")
+            vals = (m['nombre1'], m['nombre2'], m['apellido1'], m['apellido2'], m['CP'],
+                    m['calle'], m['colonia'], m['estatus'], m['telefono'], m['correo'],
+                    m['tipo'], m['area'], m['especialidad'])
+            existe = None
+            if num is not None:
+                existe = _mysql_query(cn, "SELECT 1 FROM Personal WHERE numero_empleado=%s",
+                                      (num,), fetch=True, one=True)
+            if existe:
+                sets = ",".join(c + "=%s" for c in cols.split(","))
+                _mysql_query(cn, f"UPDATE Personal SET {sets} WHERE numero_empleado=%s",
+                             vals + (num,), commit=True)
+                nid = num
+            elif num is not None:
+                marks = ",".join(["%s"] * len(vals))
+                _mysql_query(cn, f"INSERT INTO Personal(numero_empleado,{cols}) VALUES(%s,{marks})",
+                             (num,) + vals, commit=True)
+                nid = num
             else:
-                nid=_mysql_query(cn, "INSERT INTO Personal(nombre1,nombre2,apellido1,apellido2,CP,calle,colonia,estatus,telefono,correo,tipo,area,especialidad) VALUES(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
-                             (m['nombre1'],m['nombre2'],m['apellido1'],m['apellido2'],m['CP'],m['calle'],m['colonia'],m['estatus'],m['telefono'],m['correo'],m['tipo'],m['area'],m['especialidad']), commit=True)
+                marks = ",".join(["%s"] * len(vals))
+                nid = _mysql_query(cn, f"INSERT INTO Personal({cols}) VALUES({marks})",
+                                   vals, commit=True)
             cn.close()
             try: _save_personal_local(data, nid)
             except Exception: pass
@@ -157,26 +236,32 @@ def save_personal(data, numero=None):
         except Exception:
             try: cn.close()
             except Exception: pass
-    return _save_personal_local(data, numero)
+    return _save_personal_local(data, num)
 
 def _save_personal_local(data, numero=None):
-    conn=get_conn(); c=conn.cursor()
-    fields=["nombre1","nombre2","apellido1","apellido2","correo","cp","calle","colonia","estatus","telefono","puesto","area","fecha_ingreso"]
-    vals=[data.get(f,"") for f in fields]
-    if numero:
-        c.execute("SELECT 1 FROM Personal WHERE numero_empleado=?", (numero,))
-        if c.fetchone():
-            sets=",".join([f"{f}=?" for f in fields])
-            c.execute(f"UPDATE Personal SET {sets} WHERE numero_empleado=?", vals+[numero])
+    num = _numero_val(data, numero)
+    conn=get_conn()
+    try:
+        c=conn.cursor()
+        fields=["nombre1","nombre2","apellido1","apellido2","correo","cp","calle","colonia","estatus","telefono","puesto","area","fecha_ingreso"]
+        vals=[data.get(f,"") for f in fields]
+        if num is not None:
+            c.execute("SELECT 1 FROM Personal WHERE numero_empleado=?", (num,))
+            if c.fetchone():
+                sets=",".join([f"{f}=?" for f in fields])
+                c.execute(f"UPDATE Personal SET {sets} WHERE numero_empleado=?", vals+[num])
+            else:
+                cols="numero_empleado,"+",".join(fields); qs="?,"+",".join(["?"]*len(fields))
+                c.execute(f"INSERT INTO Personal({cols}) VALUES({qs})", [num]+vals)
+            nid=num
         else:
-            cols="numero_empleado,"+",".join(fields); qs="?,"+",".join(["?"]*len(fields))
-            c.execute(f"INSERT INTO Personal({cols}) VALUES({qs})", [numero]+vals)
-        nid=numero
-    else:
-        cols=",".join(fields); qs=",".join(["?"]*len(fields))
-        c.execute(f"INSERT INTO Personal({cols}) VALUES({qs})", vals)
-        nid=c.lastrowid
-    conn.commit(); conn.close(); return nid
+            cols=",".join(fields); qs=",".join(["?"]*len(fields))
+            c.execute(f"INSERT INTO Personal({cols}) VALUES({qs})", vals)
+            nid=c.lastrowid
+        conn.commit()
+        return nid
+    finally:
+        conn.close()
 
 def _norm_fecha(f):
     if not f: return datetime.now().strftime('%Y-%m-%d')
@@ -202,11 +287,24 @@ def add_checado(data):
                              (_norm_fecha(data.get('fecha')), _norm_hora(data.get('hora')), tipo, data.get('numero_empleado'), data.get('observacion','')), commit=True)
             cn.close()
             try:
-                conn=get_conn(); c=conn.cursor()
-                c.execute("INSERT INTO Checados(id,numero_empleado,nombre,fecha,hora,tipo,observacion,estado) VALUES(?,?,?,?,?,?,?,?)",
-                          (nid,data.get('numero_empleado'),data.get('nombre'),data.get('fecha'),data.get('hora'),data.get('tipo'),data.get('observacion',''),'vigente'))
-                conn.commit(); conn.close()
-            except Exception: pass
+                conn=get_conn()
+                try:
+                    c=conn.cursor()
+                    fecha=_norm_fecha(data.get('fecha')); hora=_norm_hora(data.get('hora'))
+                    vals=(data.get('numero_empleado'),data.get('nombre'),fecha,hora,tipo,
+                          data.get('observacion',''),'vigente')
+                    try:
+                        c.execute("INSERT INTO Checados(id,numero_empleado,nombre,fecha,hora,tipo,observacion,estado) VALUES(?,?,?,?,?,?,?,?)",
+                                  (nid,) + vals)
+                    except Exception:
+                        # El id de MySQL puede chocar con un id local existente.
+                        c.execute("INSERT INTO Checados(numero_empleado,nombre,fecha,hora,tipo,observacion,estado) VALUES(?,?,?,?,?,?,?)",
+                                  vals)
+                    conn.commit()
+                finally:
+                    conn.close()
+            except Exception:
+                pass
             return nid
         except Exception:
             try: cn.close()

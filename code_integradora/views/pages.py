@@ -143,6 +143,9 @@ class RegistrarPersonal(BasePage):
         data={k:self.val(k) for k in self.vars}
         if not data.get("nombre1") or not data.get("apellido1"):
             self.msg.configure(text="Completa al menos nombre y apellido paterno.", text_color=COLORES["pill_rojo_texto"]); return
+        num=str(data.get("numero_empleado") or "").strip()
+        if num and not num.isdigit():
+            self.msg.configure(text="El número de empleado debe ser numérico.", text_color=COLORES["pill_rojo_texto"]); return
         try:
             nid = data_store.save_personal(data)
             self.msg.configure(text=f"Empleado guardado (No. {nid}).", text_color="#059669")
