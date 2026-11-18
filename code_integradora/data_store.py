@@ -29,6 +29,8 @@ def init_db():
         c.execute("INSERT INTO Personal(nombre1,apellido1,estatus,puesto,area,password) VALUES(?,?,?,?,?,?)",
                   ("Admin","Sistema","Matutino","Administrativo","General","admin"))
     conn.commit(); conn.close()
+    try: _sync_sqlite_to_mysql()
+    except Exception: pass
 
 # --- MySQL helpers (opcional) ---
 _MYSQL_READY = False
@@ -277,6 +279,116 @@ def _norm_hora(h):
         try: return datetime.strptime(s, fmt).strftime('%H:%M:%S')
         except Exception: pass
     return str(h)
+
+def _sync_sqlite_to_mysql():
+    """Pasa el historico local a MySQL sin borrar ni sobrescribir lo que ya este ahi."""
+    cn = _mysql()
+    if not cn:
+        return
+    try:
+        # El historico tiene correos repetidos; MySQL no los acepta con UNIQUE.
+        try:
+            _mysql_query(cn, "ALTER TABLE Personal DROP INDEX correo", commit=True)
+        except Exception:
+            pass
+
+        s = get_conn()
+        try:
+            pcols = ("nombre1,nombre2,apellido1,apellido2,CP,calle,colonia,estatus,"
+                     "telefono,correo,tipo,area,especialidad")
+            for fila in s.execute("SELECT * FROM Personal ORDER BY numero_empleado"):
+                d = dict(fila)
+                num = d.get('numero_empleado')
+                if num is None:
+                    continue
+                existe = _mysql_query(cn, "SELECT 1 FROM Personal WHERE numero_empleado=%s",
+                                      (num,), fetch=True, one=True)
+                if existe:
+                    continue
+                m = _ui_to_mysql_personal(d)
+                vals = (m['nombre1'], m['nombre2'], m['apellido1'], m['apellido2'], m['CP'],
+                        m['calle'], m['colonia'], m['estatus'], m['telefono'], m['correo'],
+                        m['tipo'], m['area'], m['especialidad'])
+                marks = ",".join(["%s"] * len(vals))
+                _mysql_query(cn, f"INSERT INTO Personal(numero_empleado,{pcols}) VALUES(%s,{marks})",
+                             (num,) + vals, commit=True)
+
+            # Comparar por contenido, no solo por ID: asi un ID ocupado no se
+            # vuelve a insertar cada vez que se abre la aplicacion.
+            existentes = set()
+            filas_mysql = _mysql_query(
+                cn, "SELECT numero_empleado,fecha,hora,tipo,observacion,estado FROM Checados",
+                fetch=True) or []
+            for r in filas_mysql:
+                try: num_my = int(r['numero_empleado'])
+                except Exception: num_my = r['numero_empleado']
+                existentes.add((
+                    num_my,
+                    _norm_fecha(r['fecha']),
+                    _norm_hora(r['hora']),
+                    'entrada' if str(r['tipo']).lower().startswith('e') else 'salida',
+                    r['observacion'] or '',
+                    r['estado'],
+                ))
+
+            for fila in s.execute("SELECT * FROM Checados ORDER BY id"):
+                d = dict(fila)
+                cid = d.get('id'); num = d.get('numero_empleado')
+                if cid is None or num is None:
+                    continue
+                try: num_i = int(num)
+                except Exception: num_i = num
+                tipo = 'entrada' if str(d.get('tipo', '')).lower().startswith('e') else 'salida'
+                fecha = _norm_fecha(d.get('fecha'))
+                hora = _norm_hora(d.get('hora'))
+                observacion = d.get('observacion', '') or ''
+                estado = d.get('estado') or 'vigente'
+                firma = (num_i, fecha, hora, tipo, observacion, estado)
+                if firma in existentes:
+                    continue
+                emp = _mysql_query(cn, "SELECT 1 FROM Personal WHERE numero_empleado=%s",
+                                   (num,), fetch=True, one=True)
+                if not emp:
+                    m = _ui_to_mysql_personal({
+                        'numero_empleado': num, 'nombre1': d.get('nombre') or 'Empleado',
+                        'apellido1': '', 'correo': '', 'puesto': 'Docente'})
+                    _mysql_query(
+                        cn, "INSERT INTO Personal(numero_empleado,nombre1,apellido1,apellido2,"
+                            "correo,telefono,tipo,area) VALUES(%s,%s,%s,%s,%s,%s,%s,%s)",
+                        (num, m['nombre1'], m['apellido1'], m['apellido2'], m['correo'],
+                         m['telefono'], m['tipo'], m['area']), commit=True)
+                ocupado = _mysql_query(cn, "SELECT 1 FROM Checados WHERE id_checados=%s",
+                                       (cid,), fetch=True, one=True)
+                if ocupado:
+                    _mysql_query(
+                        cn, "INSERT INTO Checados(fecha,hora,tipo,numero_empleado,observacion,estado) "
+                            "VALUES(%s,%s,%s,%s,%s,%s)",
+                        (fecha, hora, tipo, num, observacion, estado), commit=True)
+                else:
+                    _mysql_query(
+                        cn, "INSERT INTO Checados(id_checados,fecha,hora,tipo,numero_empleado,observacion,estado) "
+                            "VALUES(%s,%s,%s,%s,%s,%s,%s)",
+                        (cid, fecha, hora, tipo, num, observacion, estado), commit=True)
+                existentes.add(firma)
+
+            # Contadores de SQLite al maximo real (no al ultimo ID de prueba).
+            s.execute("UPDATE sqlite_sequence SET seq=(SELECT COALESCE(MAX(numero_empleado),0) "
+                      "FROM Personal) WHERE name='Personal'")
+            s.execute("UPDATE sqlite_sequence SET seq=(SELECT COALESCE(MAX(id),0) "
+                      "FROM Checados) WHERE name='Checados'")
+            s.commit()
+        finally:
+            s.close()
+
+        r = _mysql_query(cn, "SELECT COALESCE(MAX(numero_empleado),0)+1 AS n FROM Personal",
+                         fetch=True, one=True)
+        _mysql_query(cn, f"ALTER TABLE Personal AUTO_INCREMENT={int(r['n'])}", commit=True)
+        r = _mysql_query(cn, "SELECT COALESCE(MAX(id_checados),0)+1 AS n FROM Checados",
+                         fetch=True, one=True)
+        _mysql_query(cn, f"ALTER TABLE Checados AUTO_INCREMENT={int(r['n'])}", commit=True)
+    finally:
+        try: cn.close()
+        except Exception: pass
 
 def add_checado(data):
     cn = _mysql()
