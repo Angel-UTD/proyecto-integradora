@@ -75,6 +75,7 @@ class TablaVisual(ctk.CTkFrame):
             bg = COLORES["pill_entrada"] if es_entrada else COLORES["pill_salida"]
             return ctk.CTkLabel(contenedor, text=f"  {texto}  ", width=ancho,
                                 height=22, corner_radius=11, fg_color=bg,
+                                border_width=1, border_color="#262626",
                                 text_color="#262626", font=("Segoe UI", 10, "bold"))
         font = FUENTES["label_bold"] if indice == 0 else FUENTES["texto"]
         return ctk.CTkLabel(contenedor, text=texto, width=ancho, anchor="w",

@@ -27,11 +27,17 @@ def icono(nombre, size=16, color="#262626"):
         cx, cy, r = s * 0.42, s * 0.42, s * 0.22
         d.ellipse([cx - r, cy - r, cx + r, cy + r], outline=color, width=w)
         d.line([cx + r * 0.7, cy + r * 0.7, s * 0.86, s * 0.86], fill=color, width=w + 1)
-    elif nombre == "calendario":
+    elif nombre.startswith("calendario"):
         d.rectangle([m, s * 0.26, s - m, s - m], outline=color, width=w)
         d.line([m, s * 0.44, s - m, s * 0.44], fill=color, width=w)
         for x in (s * 0.35, s * 0.65):
             d.line([x, m * 0.75, x, s * 0.4], fill=color, width=w)
+        if nombre == "calendario_arriba":
+            d.polygon([(s * 0.72, s * 0.38), (s * 0.84, s * 0.16),
+                       (s * 0.96, s * 0.38)], fill=color)
+        elif nombre == "calendario_abajo":
+            d.polygon([(s * 0.72, s * 0.22), (s * 0.84, s * 0.44),
+                       (s * 0.96, s * 0.22)], fill=color)
     elif nombre == "reloj":
         d.ellipse([m, m, s - m, s - m], outline=color, width=w)
         d.line([s / 2, s / 2, s / 2, s * 0.32], fill=color, width=w)
@@ -89,7 +95,7 @@ def icono(nombre, size=16, color="#262626"):
 
 def tarjeta(parent, **kwargs):
     return ctk.CTkFrame(parent, fg_color=COLORES["blanco"], border_width=1,
-                        border_color=COLORES["borde_tarjeta"], corner_radius=12, **kwargs)
+                        border_color=COLORES["borde_tarjeta"], corner_radius=8, **kwargs)
 
 
 def tarjeta_filtros(parent, **kwargs):
@@ -99,7 +105,7 @@ def tarjeta_filtros(parent, **kwargs):
 
 def boton_primario(parent, text, command=None, **kwargs):
     params = dict(fg_color=COLORES["amarillo"], hover_color=COLORES["amarillo_hover"],
-                  text_color="#000000", font=FUENTES["boton"], corner_radius=8, height=40)
+                  text_color="#000000", font=FUENTES["boton"], corner_radius=6, height=40)
     params.update(kwargs)
     return ctk.CTkButton(parent, text=text, command=command, **params)
 
@@ -107,7 +113,7 @@ def boton_primario(parent, text, command=None, **kwargs):
 def boton_secundario(parent, text, command=None, **kwargs):
     params = dict(fg_color=COLORES["blanco"], hover_color="#F3F4F6",
                   text_color=COLORES["texto"], border_width=1, border_color=COLORES["borde_input"],
-                  font=FUENTES["boton"], corner_radius=8, height=40)
+                  font=FUENTES["boton"], corner_radius=6, height=40)
     params.update(kwargs)
     return ctk.CTkButton(parent, text=text, command=command, **params)
 
@@ -138,7 +144,7 @@ def entrada(parent, placeholder="", show=None, **kwargs):
     params = dict(fg_color=COLORES["blanco"], border_color=COLORES["borde_input"],
                   text_color=COLORES["texto"],
                   placeholder_text_color=COLORES["texto_secundario"],
-                  corner_radius=8, height=38)
+                  corner_radius=6, height=38)
     params.update(kwargs)
     return ctk.CTkEntry(parent, placeholder_text=placeholder, show=show, **params)
 

@@ -1,5 +1,6 @@
 """Almacenamiento de datos: intenta MySQL (si disponible) y usa SQLite local como respaldo."""
 import os
+import re
 import sqlite3
 from datetime import datetime
 
@@ -273,23 +274,31 @@ def _norm_fecha(f):
     return str(f)
 
 def _norm_hora(h):
+    """Normaliza TIME de MySQL/timedelta a HH:MM:SS sin depender del locale."""
     if not h: return datetime.now().strftime('%H:%M:%S')
     texto = str(h).strip().lower()
-    # Con meridiano (AM/PM) se interpreta en formato 12 horas.
-    if 'a. m.' in texto or 'p. m.' in texto or 'am' in texto or 'pm' in texto:
-        s = texto.replace('a. m.', 'am').replace('p. m.', 'pm').replace(' ', '')
-        for fmt in ('%I:%M:%S%p', '%I:%M%p', '%H:%M:%S%p', '%H:%M%p'):
-            try: return datetime.strptime(s, fmt).strftime('%H:%M:%S')
-            except Exception: pass
-    else:
-        # Sin meridiano: HH:MM(:SS) viene de MySQL TIME (24 horas).
-        s = texto.replace(' ', '')
-        for fmt in ('%H:%M:%S', '%H:%M'):
-            try: return datetime.strptime(s, fmt).strftime('%H:%M:%S')
-            except Exception: pass
-        for fmt in ('%I:%M:%S%p', '%I:%M%p'):
-            try: return datetime.strptime(s, fmt).strftime('%H:%M:%S')
-            except Exception: pass
+    compacto = texto.replace(' ', '')
+    meridiano = None
+    if 'p. m.' in texto or 'pm' in compacto:
+        meridiano = 'pm'
+    elif 'a. m.' in texto or 'am' in compacto:
+        meridiano = 'am'
+    numeros = re.findall(r'\d+', texto)
+    if 'day' in texto:  # timedelta de mas de un dia
+        numeros = numeros[-3:]
+    if len(numeros) >= 2:
+        try:
+            hh, mm = int(numeros[0]), int(numeros[1])
+            ss = int(numeros[2]) if len(numeros) > 2 else 0
+            if meridiano:
+                if hh == 12:
+                    hh = 0
+                if meridiano == 'pm':
+                    hh += 12
+            if 0 <= hh <= 23 and 0 <= mm <= 59 and 0 <= ss <= 59:
+                return f"{hh:02d}:{mm:02d}:{ss:02d}"
+        except Exception:
+            pass
     return str(h)
 
 def _sync_sqlite_to_mysql():

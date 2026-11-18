@@ -407,6 +407,16 @@ def _hora_mostrar(valor, segundos=False):
         return texto[:8]
 
 
+def _hora_am_pm(valor):
+    """Muestra la hora como 07:02 a. m. / 02:03 p. m. (estilo de la captura)."""
+    texto = _hora_mostrar(valor, segundos=False)
+    try:
+        h, m = (int(x) for x in texto.split(":")[:2])
+    except Exception:
+        return texto
+    return f"{(h % 12) or 12:02d}:{m:02d} {'a. m.' if h < 12 else 'p. m.'}"
+
+
 def _guardar_excel(ruta, titulo, encabezados, filas):
     """Escribe un .xlsx con el encabezado rosa de la especificación."""
     wb = Workbook()
@@ -675,10 +685,10 @@ class ModificarChecado(BasePage):
         self.tipo_var = ctk.StringVar(value="Entrada")
         self.btn_entrada = ctk.CTkButton(
             segmentado, text="Entrada", width=90, height=28, corner_radius=5,
-            command=lambda: self.set_tipo("Entrada"))
+            font=FUENTES["boton"], command=lambda: self.set_tipo("Entrada"))
         self.btn_salida = ctk.CTkButton(
             segmentado, text="Salida", width=90, height=28, corner_radius=5,
-            command=lambda: self.set_tipo("Salida"))
+            font=FUENTES["boton"], command=lambda: self.set_tipo("Salida"))
         self.btn_entrada.pack(side="left", padx=(3, 0), pady=2)
         self.btn_salida.pack(side="left", padx=(0, 3), pady=2)
         self.set_tipo("Entrada")
@@ -768,7 +778,7 @@ class ModificarChecado(BasePage):
         persona = data_store.get_personal(registro.get("numero_empleado"))
         self._poner("nombre", _nombre_completo(persona) or registro.get("nombre") or "—")
         self._poner("fecha", _fecha_mostrar(registro.get("fecha")))
-        self._poner("hora", _hora_mostrar(registro.get("hora"), segundos=True))
+        self._poner("hora", _hora_am_pm(registro.get("hora")))
         self.set_tipo(registro.get("tipo", "Entrada"))
         self.msg.configure(text=f"Checado {cid} cargado.", text_color="#059669")
 
@@ -845,8 +855,8 @@ class HistorialChecados(BasePage):
         self.numero = self._filtro(f, "Número de empleado", "persona", 0,
                                    placeholder="Todos")
         hoy = datetime.now().strftime("%d/%m/%Y")
-        self.desde = self._filtro(f, "Fecha inicial", "calendario", 1, placeholder=hoy)
-        self.hasta = self._filtro(f, "Fecha final", "calendario", 2, placeholder=hoy)
+        self.desde = self._filtro(f, "Fecha inicial", "calendario_arriba", 1, placeholder=hoy)
+        self.hasta = self._filtro(f, "Fecha final", "calendario_abajo", 2, placeholder=hoy)
         etiqueta(f, "Tipo", bold=True).grid(
             row=0, column=3, sticky="w", padx=(0, 10), pady=(0, 6))
         self.tipo = ctk.CTkComboBox(
@@ -966,22 +976,24 @@ class HistorialChecados(BasePage):
 
         for w in self.paginacion.winfo_children():
             w.destroy()
-        self._boton_pagina("‹", self.pagina_anterior)
+        botones = ctk.CTkFrame(self.paginacion, fg_color="transparent")
+        botones.pack(side="right")
+        self._boton_pagina(botones, "‹", self.pagina_anterior)
         for numero in range(1, total + 1):
-            self._boton_pagina(str(numero), lambda n=numero: self.ir_a(n),
+            self._boton_pagina(botones, str(numero), lambda n=numero: self.ir_a(n),
                                activo=numero == self.pagina)
-        self._boton_pagina("›", self.pagina_siguiente)
+        self._boton_pagina(botones, "›", self.pagina_siguiente)
 
-    def _boton_pagina(self, texto, comando, activo=False):
+    def _boton_pagina(self, padre, texto, comando, activo=False):
         b = ctk.CTkButton(
-            self.paginacion, text=texto, width=34, height=30, corner_radius=5,
+            padre, text=texto, width=34, height=30, corner_radius=5,
             command=comando, font=FUENTES["label_bold"],
             fg_color=COLORES["amarillo"] if activo else COLORES["blanco"],
             hover_color=COLORES["amarillo_hover"] if activo else "#F3F4F6",
             text_color="#000000" if activo else COLORES["texto"],
             border_width=0 if activo else 1,
             border_color=COLORES["borde_input"])
-        b.pack(side="right", padx=(3, 0))
+        b.pack(side="left", padx=(3, 0))
 
     def ir_a(self, pagina):
         self.pagina = pagina

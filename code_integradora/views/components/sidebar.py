@@ -39,13 +39,13 @@ class BarraLateral(ctk.CTkFrame):
 
         self._btn("  Menú principal", "menu", "casa", pady=(0, 10))
 
-        ctk.CTkLabel(self, text="PERSONAL", font=FUENTES["menu_small"],
+        ctk.CTkLabel(self, text="P E R S O N A L", font=FUENTES["menu_small"],
                      text_color=COLORES["blanco"]).pack(anchor="w", padx=15, pady=(2, 4))
         self._btn("  Registrar", "p_reg", "persona")
         self._btn("  Actualizar", "p_act", "refrescar")
         self._btn("  Consultar", "p_con", "lupa")
 
-        ctk.CTkLabel(self, text="CHECADOS", font=FUENTES["menu_small"],
+        ctk.CTkLabel(self, text="C H E C A D O S", font=FUENTES["menu_small"],
                      text_color=COLORES["blanco"]).pack(anchor="w", padx=15, pady=(12, 4))
         self._btn("  Registrar", "c_reg", "reloj")
         self._btn("  Actualizar", "c_act", "lapiz")
