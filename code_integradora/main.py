@@ -1,4 +1,5 @@
 ﻿import customtkinter as ctk
+import tkinter
 import os, sys
 # ensure local imports work when run from code_integradora
 sys.path.insert(0, os.path.dirname(__file__))
@@ -6,7 +7,10 @@ sys.path.insert(0, os.path.dirname(__file__))
 from views.theme import COLORES, FUENTES
 from views.components.ui import tarjeta, boton_primario, entrada, etiqueta
 from views.components.sidebar import BarraLateral
-from views.pages import MenuPrincipal, RegistrarPersonal, RegistrarChecado, TablaPage
+from views.pages import (
+    MenuPrincipal, RegistrarPersonal, RegistrarChecado, TablaPage,
+    ConsultarPersonal, ModificarChecado, HistorialChecados,
+)
 import data_store
 
 ctk.set_appearance_mode("light")
@@ -16,6 +20,7 @@ class App(ctk.CTk):
     def __init__(self):
         super().__init__()
         self.title("Sistema CADI - Control de asistencia")
+        self.after(0, lambda: self.state("zoomed"))  # maximizar ventana al iniciar
         self.geometry("1200x760")
         self.minsize(1000, 680)
         self.configure(fg_color=COLORES["fondo"])
@@ -24,6 +29,16 @@ class App(ctk.CTk):
         self.container = ctk.CTkFrame(self, fg_color=COLORES["fondo"])
         self.container.pack(fill="both", expand=True)
         self.show_login()
+        # Obtiene el tamaño de la pantalla
+        _tmp = tkinter.Tk()
+        _tmp.withdraw()
+        WINDOW = (_tmp.winfo_screenwidth(), _tmp.winfo_screenheight())
+        _tmp.destroy()
+        del _tmp
+        self.attributes("-fullscreen", True)
+        self.bind("<F11>", lambda event: self.attributes("-fullscreen", not self.attributes("-fullscreen")))
+        self.bind("<Escape>", lambda event: self.attributes("-fullscreen", False))
+
 
     def clear(self):
         for w in self.container.winfo_children():
@@ -64,6 +79,7 @@ class App(ctk.CTk):
         boton_primario(inner, "Iniciar sesión", command=self.do_login, height=44).pack(fill="x", pady=(0,4))
         self.login_msg = ctk.CTkLabel(inner, text="", text_color=COLORES["pill_rojo_texto"], font=FUENTES["texto"])
         self.login_msg.pack(anchor="w", pady=(6,0))
+        
 
     def do_login(self):
         u = self.login_user.get().strip(); p = self.login_pass.get().strip()
@@ -98,10 +114,10 @@ class App(ctk.CTk):
         pages = {
             "p_reg": lambda: RegistrarPersonal(self.page_area, self),
             "p_act": lambda: TablaPage(self.page_area, self, "Actualizar personal", "Busca un empleado y actualiza sus datos", modo="actualizar"),
-            "p_con": lambda: TablaPage(self.page_area, self, "Consultar personal", "Consulta los empleados registrados", modo="consultar"),
+            "p_con": lambda: ConsultarPersonal(self.page_area, self),
             "c_reg": lambda: RegistrarChecado(self.page_area, self),
-            "c_act": lambda: TablaPage(self.page_area, self, "Actualizar checado", "Selecciona un checado por ID para gestionarlo", modo="c_act"),
-            "c_hist": lambda: TablaPage(self.page_area, self, "Historial de checados", "Consulta el historial de entradas y salidas", modo="historial"),
+            "c_act": lambda: ModificarChecado(self.page_area, self),
+            "c_hist": lambda: HistorialChecados(self.page_area, self),
             "c_del": lambda: TablaPage(self.page_area, self, "Eliminar checado", "Selecciona un checado (ID) y elimínalo del historial vigente", modo="c_del"),
         }
         view = pages.get(key, lambda: RegistrarChecado(self.page_area, self))()

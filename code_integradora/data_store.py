@@ -274,10 +274,22 @@ def _norm_fecha(f):
 
 def _norm_hora(h):
     if not h: return datetime.now().strftime('%H:%M:%S')
-    s=str(h).strip().lower().replace('a. m.','am').replace('p. m.','pm').replace(' ', '')
-    for fmt in ('%I:%M:%S%p','%I:%M%p','%H:%M:%S','%H:%M'):
-        try: return datetime.strptime(s, fmt).strftime('%H:%M:%S')
-        except Exception: pass
+    texto = str(h).strip().lower()
+    # Con meridiano (AM/PM) se interpreta en formato 12 horas.
+    if 'a. m.' in texto or 'p. m.' in texto or 'am' in texto or 'pm' in texto:
+        s = texto.replace('a. m.', 'am').replace('p. m.', 'pm').replace(' ', '')
+        for fmt in ('%I:%M:%S%p', '%I:%M%p', '%H:%M:%S%p', '%H:%M%p'):
+            try: return datetime.strptime(s, fmt).strftime('%H:%M:%S')
+            except Exception: pass
+    else:
+        # Sin meridiano: HH:MM(:SS) viene de MySQL TIME (24 horas).
+        s = texto.replace(' ', '')
+        for fmt in ('%H:%M:%S', '%H:%M'):
+            try: return datetime.strptime(s, fmt).strftime('%H:%M:%S')
+            except Exception: pass
+        for fmt in ('%I:%M:%S%p', '%I:%M%p'):
+            try: return datetime.strptime(s, fmt).strftime('%H:%M:%S')
+            except Exception: pass
     return str(h)
 
 def _sync_sqlite_to_mysql():
@@ -469,17 +481,28 @@ def get_checado(cid):
 
 def update_checado(cid, data):
     cn=_mysql(); tipo='entrada' if str(data.get('tipo','')).lower().startswith('e') else 'salida'
+    numero = data.get('numero_empleado')
     if cn:
         try:
-            _mysql_query(cn, "UPDATE Checados SET fecha=%s,hora=%s,tipo=%s,observacion=%s WHERE id_checados=%s",
-                         (_norm_fecha(data.get('fecha')), _norm_hora(data.get('hora')), tipo, data.get('observacion',''), cid), commit=True)
+            if numero not in (None, ''):
+                _mysql_query(cn, "UPDATE Checados SET fecha=%s,hora=%s,tipo=%s,observacion=%s,numero_empleado=%s WHERE id_checados=%s",
+                             (_norm_fecha(data.get('fecha')), _norm_hora(data.get('hora')), tipo,
+                              data.get('observacion',''), numero, cid), commit=True)
+            else:
+                _mysql_query(cn, "UPDATE Checados SET fecha=%s,hora=%s,tipo=%s,observacion=%s WHERE id_checados=%s",
+                             (_norm_fecha(data.get('fecha')), _norm_hora(data.get('hora')), tipo,
+                              data.get('observacion',''), cid), commit=True)
             cn.close()
         except Exception:
             try: cn.close()
             except Exception: pass
     conn=get_conn(); c=conn.cursor()
-    c.execute("UPDATE Checados SET fecha=?,hora=?,tipo=?,observacion=? WHERE id=?",
-              (data.get('fecha'),data.get('hora'),data.get('tipo'),data.get('observacion',''),cid))
+    if numero not in (None, ''):
+        c.execute("UPDATE Checados SET fecha=?,hora=?,tipo=?,observacion=?,numero_empleado=? WHERE id=?",
+                  (data.get('fecha'),data.get('hora'),data.get('tipo'),data.get('observacion',''),numero,cid))
+    else:
+        c.execute("UPDATE Checados SET fecha=?,hora=?,tipo=?,observacion=? WHERE id=?",
+                  (data.get('fecha'),data.get('hora'),data.get('tipo'),data.get('observacion',''),cid))
     conn.commit(); conn.close()
 
 def delete_checado(cid):
