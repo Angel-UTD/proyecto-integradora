@@ -11,6 +11,7 @@ from views.theme import COLORES, FUENTES
 from views.components.ui import (
     tarjeta, tarjeta_filtros, boton_primario, boton_secundario, boton_con_icono,
     boton_excel, boton_pdf, campo_con_icono, entrada, etiqueta, titulo_pagina, pill, icono,
+    barra_superior,
 )
 from views.components.tabla import TablaDatos
 import data_store
@@ -43,25 +44,7 @@ class BasePage(ctk.CTkFrame):
 class MenuPrincipal(BasePage):
     def __init__(self, master, app):
         super().__init__(master, app)
-        # top bar
-        top = ctk.CTkFrame(self, fg_color=COLORES["rojo"], height=56, corner_radius=0)
-        top.pack(fill="x", side="top")
-        top.pack_propagate(False)
-        left = ctk.CTkFrame(top, fg_color="transparent")
-        left.pack(side="left", padx=16, pady=6)
-        try:
-            from PIL import Image
-            assets = os.path.join(os.path.dirname(os.path.dirname(__file__)), "assets")
-            logo_path = next((os.path.join(assets, n) for n in ("logo.jpg","logo.jpeg","logo.png") if os.path.exists(os.path.join(assets, n))), None)
-            if logo_path:
-                img = Image.open(logo_path)
-                self._top_logo = ctk.CTkImage(light_image=img, dark_image=img, size=(34,34))
-                ctk.CTkLabel(left, image=self._top_logo, text="").pack(side="left", padx=(0,8))
-        except Exception:
-            pass
-        ctk.CTkLabel(left, text="Control de asistencia", font=("Segoe UI",14,"bold"), text_color="white").pack(side="left")
-        boton_con_icono(top, "Cerrar sesión", "logout", command=app.logout,
-                        width=160, height=34).pack(side="right", padx=16, pady=10)
+        barra_superior(self, app)
 
         center = ctk.CTkFrame(self, fg_color=COLORES["fondo"])
         center.pack(expand=True, fill="both")

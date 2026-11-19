@@ -56,8 +56,9 @@ icon = icono
 
 
 def tarjeta(parent, **kwargs):
+    kwargs.setdefault("border_color", COLORES["borde_tarjeta"])
     return ctk.CTkFrame(parent, fg_color=COLORES["blanco"], border_width=1,
-                        border_color=COLORES["borde_tarjeta"], corner_radius=8, **kwargs)
+                        corner_radius=8, **kwargs)
 
 
 def tarjeta_filtros(parent, **kwargs):
@@ -86,6 +87,35 @@ def boton_con_icono(parent, text, nombre_icono, command=None, primario=True, **k
     kwargs.setdefault("anchor", "w")
     return fabrica(parent, text=f"   {text}", image=icono(nombre_icono, 20),
                    compound="left", command=command, **kwargs)
+
+
+def barra_superior(parent, app, texto="Control de asistencia"):
+    """Barra roja compartida por el menú principal y el Centro de Ayuda."""
+    top = ctk.CTkFrame(parent, fg_color=COLORES["rojo"], height=56, corner_radius=0)
+    top.pack(fill="x", side="top")
+    top.pack_propagate(False)
+
+    left = ctk.CTkFrame(top, fg_color="transparent")
+    left.pack(side="left", padx=16, pady=6)
+    try:
+        assets = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))),
+                              "assets")
+        logo = next((os.path.join(assets, n)
+                     for n in ("logo.jpg", "logo.jpeg", "logo.png")
+                     if os.path.exists(os.path.join(assets, n))), None)
+        if logo:
+            img = Image.open(logo)
+            parent._logo_barra = ctk.CTkImage(light_image=img, dark_image=img,
+                                              size=(34, 34))
+            ctk.CTkLabel(left, image=parent._logo_barra, text="").pack(
+                side="left", padx=(0, 8))
+    except Exception:
+        pass
+    ctk.CTkLabel(left, text=texto, font=("Segoe UI", 14, "bold"),
+                 text_color="white").pack(side="left")
+    boton_con_icono(top, "Cerrar sesión", "logout", command=app.logout,
+                    width=160, height=34).pack(side="right", padx=16, pady=10)
+    return top
 
 
 def boton_excel(parent, command=None, text="Generar Archivo EXCEL", width=210):
