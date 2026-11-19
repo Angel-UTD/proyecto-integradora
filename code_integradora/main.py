@@ -11,6 +11,7 @@ from views.pages import (
     MenuPrincipal, RegistrarPersonal, RegistrarChecado, TablaPage,
     ConsultarPersonal, ActualizarPersonal, ModificarChecado, HistorialChecados,
 )
+from views.ayuda import CentroAyuda
 import data_store
 
 ctk.set_appearance_mode("light")
@@ -96,8 +97,9 @@ class App(ctk.CTk):
         self.clear()
         shell = ctk.CTkFrame(self.container, fg_color=COLORES["fondo"])
         shell.pack(fill="both", expand=True)
-        if page_key == "menu":
-            MenuPrincipal(shell, self).pack(fill="both", expand=True)
+        if page_key in ("menu", "ayuda"):
+            vista = CentroAyuda(shell, self) if page_key == "ayuda" else MenuPrincipal(shell, self)
+            vista.pack(fill="both", expand=True)
             return
         # internal layout with sidebar
         layout = ctk.CTkFrame(shell, fg_color=COLORES["fondo"])
@@ -124,8 +126,8 @@ class App(ctk.CTk):
         view.pack(fill="both", expand=True)
 
     def show_page(self, key):
-        if key == "menu":
-            self.show_main_shell("menu")
+        if key in ("menu", "ayuda"):
+            self.show_main_shell(key)
         else:
             # if currently in menu-only view, rebuild shell
             if not hasattr(self, 'page_area') or not self.page_area.winfo_exists():

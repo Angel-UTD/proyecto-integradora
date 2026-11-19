@@ -53,6 +53,10 @@ class BarraLateral(ctk.CTkFrame):
         self._btn("Historial", "c_hist", "history")
         self._btn("Eliminar", "c_del", "trash")
 
+        ctk.CTkLabel(self, text="A Y U D A", font=FUENTES["menu_small"],
+                     text_color=COLORES["blanco"]).pack(anchor="w", padx=15, pady=(12, 4))
+        self._btn("Ayuda", "ayuda", "help", pady=(0, 4))
+
         bottom = ctk.CTkFrame(self, fg_color="transparent")
         bottom.pack(side="bottom", fill="x", padx=15, pady=14)
         ctk.CTkButton(bottom, text="   Cerrar sesión", image=icono("logout", 20),
