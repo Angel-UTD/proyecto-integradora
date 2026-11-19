@@ -5,7 +5,9 @@ venv/
 .venv/
 
 # Datos locales sensibles / OpenCV (no subir a git)
-code_integradora/data/
+code_integradora/data/*
+!code_integradora/data/__init__.py
+!code_integradora/data/ayuda.py
 *.db
 *.sqlite
 *.sqlite3
