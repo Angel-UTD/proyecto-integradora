@@ -9,7 +9,7 @@ from views.components.ui import tarjeta, boton_primario, entrada, etiqueta
 from views.components.sidebar import BarraLateral
 from views.pages import (
     MenuPrincipal, RegistrarPersonal, RegistrarChecado, TablaPage,
-    ConsultarPersonal, ModificarChecado, HistorialChecados,
+    ConsultarPersonal, ActualizarPersonal, ModificarChecado, HistorialChecados,
 )
 import data_store
 
@@ -113,7 +113,7 @@ class App(ctk.CTk):
         self.sidebar.set_active(key)
         pages = {
             "p_reg": lambda: RegistrarPersonal(self.page_area, self),
-            "p_act": lambda: TablaPage(self.page_area, self, "Actualizar personal", "Busca un empleado y actualiza sus datos", modo="actualizar"),
+            "p_act": lambda: ActualizarPersonal(self.page_area, self),
             "p_con": lambda: ConsultarPersonal(self.page_area, self),
             "c_reg": lambda: RegistrarChecado(self.page_area, self),
             "c_act": lambda: ModificarChecado(self.page_area, self),

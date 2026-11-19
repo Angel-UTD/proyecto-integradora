@@ -16,7 +16,10 @@ COLORES = {
     "gris_icono": "#E5E7EB",
     "encabezado_tabla": "#DF9494",
     "fila_seleccionada": "#F9E0E0",
+    "fila_hover": "#FCEFEF",
     "separador": "#CFCFCF",
+    "scrollbar": "#D9D9D9",
+    "scrollbar_hover": "#BDBDBD",
     "pill_entrada": "#FBF3C0",
     "pill_salida": "#FBE3D2",
     "pill_morado": "#E9D5FF",
@@ -39,6 +42,6 @@ FUENTES = {
     "boton": ("Segoe UI", 12, "bold"),
     "menu": ("Segoe UI", 11),
     "menu_small": ("Segoe UI", 10, "bold"),
-    "tabla_encabezado": ("Segoe UI", 10, "bold"),
+    "tabla_encabezado": ("Segoe UI", 11, "bold"),
     "reloj": ("Segoe UI", 36, "bold"),
 }
