@@ -3,7 +3,8 @@
 
 Estilo: línea de 2 px sobre cuadrícula de 24, extremos redondeados, color oscuro,
 fondo transparente. Cada PNG sale a 96x96 (4x) para que se vea nítido cuando
-CustomTkinter lo reduzca a ~20 px con CTkImage. Genera 21 iconos (incluye file_pdf).
+CustomTkinter lo reduzca a ~20 px con CTkImage. Genera 25 iconos (incluye los
+del Centro de Ayuda: document_list, question, headset y help).
 
 Uso:
     python generar_iconos.py                      -> assets/icons/*.png
@@ -212,6 +213,34 @@ def chevron_right(c):
     c.line([(9, 5), (16, 12), (9, 19)])
 
 
+def document_list(c):  # Guía rápida
+    c.line([(14, 2), (6, 2)] + arc(6, 4, 2, 270, 180, 8) + [(4, 20)]
+           + arc(6, 20, 2, 180, 90, 8) + [(18, 22)] + arc(18, 20, 2, 90, 0, 8)
+           + [(20, 8), (14, 2)])
+    c.line([(14, 2), (14, 8), (20, 8)])
+    for y in (12, 15.5, 19):
+        c.line([(8, y), (16, y)])
+
+
+def question(c):  # Preguntas frecuentes
+    c.line(circle(12, 11, 8.5))
+    c.line([(7, 18.5), (5, 21.5), (9.5, 19.5)])
+    c.text((10.3, 6.5), "?", size=8)
+
+
+def headset(c):  # Soporte
+    c.line(arc(12, 13, 8, 180, 360, 48))
+    c.line(rrect(2.5, 12.5, 4.5, 8, 1.5), closed=True)
+    c.line(rrect(17, 12.5, 4.5, 8, 1.5), closed=True)
+    c.line([(19.5, 20.5), (19.5, 22)])
+    c.line([(16.5, 22), (19.5, 22)])
+
+
+def help(c):  # Ayuda en la barra lateral
+    c.line(circle(12, 12, 9))
+    c.text((10.3, 7), "?", size=8)
+
+
 ICONS = {
     "home": home, "user_plus": user_plus, "user": user_solid, "refresh": refresh,
     "search": search, "clock_plus": clock_plus, "pencil": pencil, "history": history,
@@ -220,6 +249,8 @@ ICONS = {
     "file_excel": file_excel, "file_pdf": file_pdf, "check": check,
     "chevron_down": chevron_down,
     "chevron_left": chevron_left, "chevron_right": chevron_right,
+    "document_list": document_list, "question": question, "headset": headset,
+    "help": help,
 }
 
 
