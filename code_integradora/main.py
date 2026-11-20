@@ -106,15 +106,17 @@ class App(ctk.CTk):
 
         ctk.CTkLabel(inner, text="Número de empleado", font=FUENTES["label"],
                      text_color=COLORES["texto"], anchor="w").pack(anchor="w")
-        _, self.login_user = campo_con_icono(inner, "user", "Ej. 0001",
-                                             ancho=314)
-        self.login_user.pack(pady=(6, 22))
+        caja_user, self.login_user = campo_con_icono(inner, "user", "Ej. 0001",
+                                                     ancho=314)
+        caja_user.pack(pady=(6, 22))
+        self.login_user.bind("<Return>", lambda e: self.do_login())
 
         ctk.CTkLabel(inner, text="Contraseña", font=FUENTES["label"],
                      text_color=COLORES["texto"], anchor="w").pack(anchor="w")
-        _, self.login_pass = campo_con_icono(inner, "key", "••••••••",
-                                             ancho=314, show="•")
-        self.login_pass.pack(pady=(6, 22))
+        caja_pass, self.login_pass = campo_con_icono(inner, "key", "••••••••",
+                                                     ancho=314, show="•")
+        caja_pass.pack(pady=(6, 22))
+        self.login_pass.bind("<Return>", lambda e: self.do_login())
 
         boton_primario(inner, "Iniciar sesión", command=self.do_login,
                        height=44).pack(fill="x")
@@ -123,6 +125,10 @@ class App(ctk.CTk):
         self.login_msg.pack(anchor="w", pady=(8, 0))
 
     def do_login(self):
+        # Evita un segundo envío (Enter doble / doble clic) cuando la vista
+        # de login ya fue destruida al entrar al menú.
+        if self.current_user is not None:
+            return
         u = self.login_user.get().strip()
         p = self.login_pass.get().strip()
         if not u or not p:
