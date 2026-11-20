@@ -268,7 +268,7 @@ def _save_personal_local(data, numero=None):
 
 def _norm_fecha(f):
     if not f: return datetime.now().strftime('%Y-%m-%d')
-    for fmt in ('%d/%m/%Y','%Y-%m-%d','%d-%m-%Y'):
+    for fmt in ('%d/%m/%Y','%Y/%m/%d','%Y-%m-%d','%d-%m-%Y'):
         try: return datetime.strptime(str(f).strip(), fmt).strftime('%Y-%m-%d')
         except Exception: pass
     return str(f)

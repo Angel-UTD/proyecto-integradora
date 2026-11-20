@@ -61,6 +61,7 @@ class BarraLateral(ctk.CTkFrame):
         self.botones[key] = b
         if key == self.activa:
             b.configure(fg_color=COLORES["activo_menu"],
+                        hover_color=COLORES["activo_menu"],
                         text_color=COLORES["texto_fuerte"],
                         font=FUENTES["label_bold"])
 
@@ -88,7 +89,7 @@ class BarraLateral(ctk.CTkFrame):
             marca.pack(side="left", padx=(5, 0))
             marca.pack_propagate(False)
             fila = ctk.CTkFrame(marca, fg_color="transparent")
-            fila.pack(fill="both", expand=True, padx=6, pady=3)
+            fila.pack(fill="both", expand=True, padx=(4, 2), pady=0)
             try:
                 base = os.path.join(os.path.dirname(os.path.dirname(
                     os.path.dirname(__file__))), "assets")
@@ -98,20 +99,20 @@ class BarraLateral(ctk.CTkFrame):
                 if ruta:
                     img = Image.open(ruta).convert("RGBA")
                     self._logo = ctk.CTkImage(light_image=img, dark_image=img,
-                                              size=(34, 34))
+                                              size=(40, 40))
                     ctk.CTkLabel(fila, image=self._logo, text="").pack(side="left")
             except Exception:
                 pass
             textos = ctk.CTkFrame(fila, fg_color="transparent")
             textos.pack(side="left", fill="x", expand=True)
             ctk.CTkLabel(textos, text="Control de asistencia",
-                         font=("Segoe UI", 11, "bold"),
+                         font=FUENTES["marca"],
                          text_color=COLORES["texto_fuerte"], anchor="w").pack(
-                             fill="x")
+                             fill="x", pady=0)
             ctk.CTkLabel(textos, text="Secundaria",
-                         font=("Segoe UI", 12),
+                         font=FUENTES["marca_sub"],
                          text_color=COLORES["texto_fuerte"], anchor="w").pack(
-                             fill="x")
+                             fill="x", pady=0)
 
         # y=30 -> primer ítem en 90
         self._gap(30)
@@ -171,6 +172,8 @@ class BarraLateral(ctk.CTkFrame):
         for k, b in self.botones.items():
             activo = k == key
             b.configure(fg_color=COLORES["activo_menu"] if activo else COLORES["blanco"],
+                        hover_color=COLORES["activo_menu"] if activo
+                        else COLORES["fila_hover"],
                         text_color=(COLORES["texto_fuerte"] if activo else
                                     COLORES["texto_menu"]),
                         font=FUENTES["label_bold"] if activo else FUENTES["menu"])

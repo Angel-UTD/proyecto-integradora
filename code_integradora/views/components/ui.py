@@ -4,11 +4,12 @@ Los iconos son PNG de 96x96 generados por ``generar_iconos.py`` y se cargan
 una sola vez como ``CTkImage`` para que escalen bien con el DPI.
 """
 import os
+import tkinter.font as tkfont
 
 import customtkinter as ctk
 from PIL import Image
 
-from views.theme import COLORES, FUENTES, f
+from views.theme import COLORES, FUENTES, FAMILIA, f
 
 ICON_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))),
                         "assets", "icons")
@@ -58,7 +59,29 @@ _ALIAS = {
     "10_cerrar_sesion": "logout",
     "guia": "document_list",
     "pregunta": "question",
+    # La burbuja de chat (question.png) no es el ícono del mockup.
+    "preguntas": "help",
     "soporte": "headset",
+    "chevron-down": "chevron_down",
+    "calendar-arrow-up": "calendar_up",
+    "calendar-arrow-down": "calendar_down",
+    "edit-pencil": "pencil",
+}
+
+# Tamaños lógicos indicados en el documento de correcciones.
+_TAMANOS = {
+    "user": (23, 22),
+    "key": (15, 15),
+    "calendar": 24,
+    "calendar_up": 24,
+    "calendar_down": 24,
+    "timer": 24,
+    "clipboard_check": 24,
+    "warning_triangle": 24,
+    "undo": 24,
+    "menu": 24,
+    "check": 24,
+    "chevron_down": (12, 6),
 }
 
 
@@ -67,20 +90,26 @@ def iconos_faltantes():
     return sorted(_FALTANTES)
 
 
-def icono(nombre, size=20):
-    """Devuelve un CTkImage en cache desde assets/icons/<nombre>.png."""
+def icono(nombre, size=None):
+    """CTkImage desde assets/icons/<nombre>.png, en el tamaño lógico indicado.
+
+    Los PNG vienen a 3x; CTkImage los escala al tamaño lógico sin dibujar nada.
+    """
     nombre = _ALIAS.get(str(nombre).strip(), str(nombre).strip())
+    if size is None:
+        size = _TAMANOS.get(nombre, 18)
+    if isinstance(size, int):
+        size = (size, size)
     clave = (nombre, size)
     if clave not in _CACHE:
         ruta = os.path.join(ICON_DIR, f"{nombre}.png")
         if not os.path.exists(ruta):
-            _FALTANTES.add(nombre)
-            # Placeholder transparente: la UI no se rompe y se reporta al final.
-            img = Image.new("RGBA", (96, 96), (0, 0, 0, 0))
+            _FALTANTES.add(f"{nombre} (se esperaba {os.path.basename(ruta)})")
+            # Cuadro gris del tamaño correcto, con el nombre del archivo esperado.
+            img = Image.new("RGBA", (96, 96), (228, 228, 228, 255))
         else:
             img = Image.open(ruta).convert("RGBA")
-        _CACHE[clave] = ctk.CTkImage(light_image=img, dark_image=img,
-                                     size=(size, size))
+        _CACHE[clave] = ctk.CTkImage(light_image=img, dark_image=img, size=size)
     return _CACHE[clave]
 
 
@@ -172,7 +201,7 @@ def boton_pdf(parent, command=None, text="Generar Archivo PDF", width=201):
 
 
 def campo_con_icono(parent, nombre_icono, placeholder="", ancho=220, **kwargs):
-    """Input con el icono DENTRO del borde. Devuelve (caja, entry)."""
+    """Un solo contenedor de 40 px: borde, ícono y entry sin borde."""
     caja = ctk.CTkFrame(parent, fg_color=COLORES["blanco"], border_width=1,
                         border_color=COLORES["borde_input"], corner_radius=4,
                         height=40, width=ancho)
@@ -180,13 +209,13 @@ def campo_con_icono(parent, nombre_icono, placeholder="", ancho=220, **kwargs):
     caja.pack_propagate(False)
     caja.grid_columnconfigure(1, weight=1)
 
-    ctk.CTkLabel(caja, text="", image=icono(nombre_icono, 18)).grid(
-        row=0, column=0, padx=(12, 8), pady=9)
+    ctk.CTkLabel(caja, text="", image=icono(nombre_icono)).grid(
+        row=0, column=0, padx=(12, 8), pady=8)
 
     entry = ctk.CTkEntry(caja, placeholder_text=placeholder, border_width=0,
                          fg_color="transparent", height=30,
                          text_color=COLORES["texto"],
-                         placeholder_text_color=COLORES["texto_secundario"],
+                         placeholder_text_color=COLORES["aux"],
                          font=FUENTES["texto"], **kwargs)
     entry.grid(row=0, column=1, sticky="ew", padx=(0, 12), pady=4)
     return caja, entry
@@ -195,18 +224,48 @@ def campo_con_icono(parent, nombre_icono, placeholder="", ancho=220, **kwargs):
 def entrada(parent, placeholder="", show=None, **kwargs):
     params = dict(fg_color=COLORES["blanco"], border_color=COLORES["borde_input"],
                   border_width=1, text_color=COLORES["texto"],
-                  placeholder_text_color=COLORES["texto_secundario"],
+                  placeholder_text_color=COLORES["aux"],
                   corner_radius=4, height=40, font=FUENTES["texto"])
     params.update(kwargs)
     return ctk.CTkEntry(parent, placeholder_text=placeholder, show=show, **params)
 
 
+def combo(parent, values, ancho=200, **kwargs):
+    """Lista desplegable con estilo de campo y flecha chevron-down (PNG)."""
+    params = dict(values=list(values), height=40, width=ancho, corner_radius=4,
+                  border_width=1, border_color=COLORES["borde_input"],
+                  fg_color=COLORES["blanco"], button_color=COLORES["blanco"],
+                  button_hover_color=COLORES["blanco"],
+                  dropdown_fg_color=COLORES["blanco"],
+                  dropdown_hover_color=COLORES["fila_seleccionada"],
+                  dropdown_text_color=COLORES["texto"],
+                  dropdown_font=FUENTES["texto"], text_color=COLORES["texto"],
+                  font=FUENTES["texto"], justify="left")
+    params.update(kwargs)
+    w = ctk.CTkComboBox(parent, **params)
+    flecha = ctk.CTkLabel(w, text="", image=icono("chevron_down", (12, 6)),
+                          fg_color=COLORES["blanco"])
+    flecha.place(relx=1.0, rely=0.5, anchor="e", x=-10)
+    flecha.bind("<Button-1>", lambda e: w._clicked())
+    return w
+
+
+def field_label(parent, texto, obligatorio=True, **kwargs):
+    """Etiqueta de campo: texto en #2B2B2B y solo '*' en #D52A2A."""
+    cont = ctk.CTkFrame(parent, fg_color="transparent")
+    ctk.CTkLabel(cont, text=texto, font=FUENTES["label"],
+                 text_color=COLORES["texto"], **kwargs).pack(side="left")
+    if obligatorio:
+        ctk.CTkLabel(cont, text=" *", font=FUENTES["label"],
+                     text_color=COLORES["obligatorio"]).pack(side="left")
+    return cont
+
+
 def etiqueta(parent, text, bold=False, secundario=False, obligatorio=False, **kwargs):
     if obligatorio:
-        text = f"{text} *"
+        return field_label(parent, text, True, **kwargs)
     font = FUENTES["label_bold"] if bold else FUENTES["label"]
-    color = (COLORES["obligatorio"] if obligatorio else
-             COLORES["texto_secundario"] if secundario else COLORES["texto"])
+    color = COLORES["aux"] if secundario else COLORES["texto"]
     return ctk.CTkLabel(parent, text=text, font=font, text_color=color, **kwargs)
 
 
@@ -236,12 +295,17 @@ def separador(parent, **kwargs):
     return ctk.CTkFrame(parent, height=1, fg_color=COLORES["separador"], **kwargs)
 
 
+def _ancho_chip(parent, text):
+    """Ancho exacto del texto + 12 px de padding a cada lado."""
+    fuente = tkfont.Font(root=parent, font=FUENTES["chip"])
+    return fuente.measure(text) + 26
+
+
 def chip(parent, text, bg, sizes=None):
-    """Chip pastilla: radio 999, texto #1F1F1F Medium 12, borde gris."""
-    sizes = sizes or (10, 4)
-    return ctk.CTkLabel(parent, text=f"{' ' * sizes[0]}{text}{' ' * sizes[0]}",
-                        fg_color=bg, text_color=COLORES["chip_texto"],
-                        corner_radius=999, border_width=1,
+    """Chip pastilla: alto 24, radio 12, ancho medido, sin relleno."""
+    return ctk.CTkLabel(parent, text=text, width=_ancho_chip(parent, text),
+                        height=24, fg_color=bg, text_color=COLORES["chip_texto"],
+                        corner_radius=12, border_width=1,
                         border_color=COLORES["borde_input"], font=FUENTES["chip"])
 
 
@@ -250,16 +314,19 @@ def pill(parent, text, bg, fg):
 
 
 def chip_boton(parent, text, bg, command=None, **kwargs):
-    """Chip pastilla clicable: radio 999, borde gris, texto Medium 12."""
+    """Chip clicable: alto 24, radio 12, ancho medido, sin relleno."""
     params = dict(fg_color=bg, hover_color=bg, text_color=COLORES["chip_texto"],
-                  corner_radius=999, border_width=1,
+                  corner_radius=12, border_width=1,
                   border_color=COLORES["borde_input"], font=FUENTES["chip"],
-                  height=24, width=max(64, len(text) * 9 + 22))
+                  height=24, width=_ancho_chip(parent, text))
     params.update(kwargs)
     return ctk.CTkButton(parent, text=text, command=command, **params)
 
 
 def circulo_icono(parent, nombre, size=72, imagen=36):
-    return ctk.CTkLabel(parent, text="", image=icono(nombre, imagen),
-                        width=size, height=size, fg_color=COLORES["gris_icono"],
-                        corner_radius=size // 2)
+    circulo = ctk.CTkLabel(parent, text="", image=icono(nombre, imagen),
+                           width=size, height=size,
+                           fg_color=COLORES["gris_icono"],
+                           corner_radius=size // 2)
+    circulo.pack_propagate(False)
+    return circulo

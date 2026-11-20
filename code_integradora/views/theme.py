@@ -57,7 +57,10 @@ COLORES = {
     "texto": "#2B2B2B",
     "texto_fuerte": "#1F1F1F",
     "texto_menu": "#3A3A3A",
-    "texto_secundario": "#808080",
+    # Subtítulos y descripciones del mockup van en #1F1F1F.
+    "texto_secundario": "#1F1F1F",
+    # Solo placeholders y textos auxiliares van en gris.
+    "aux": "#808080",
     "flecha": "#979797",
     "obligatorio": "#D52A2A",
     # Tablas y selección
@@ -99,13 +102,16 @@ FUENTES = {
     "bienvenido": f(34, "bold"),
     "reloj": f(34, "bold"),
     "subtitulo": f(14, "regular"),
+    "subtitulo_grande": f(16, "regular"),
+    "marca": f(11.5, "bold"),
+    "marca_sub": f(12, "regular"),
     "seccion": f(26, "bold"),          # alias usado por titulo_pagina
     "label": f(13, "medium"),
     "label_bold": f(13, "semibold"),
     "texto": f(14, "regular"),
     "boton": f(14, "semibold"),
     "menu": f(14, "medium"),
-    "menu_small": f(12, "semibold"),
+    "menu_small": f(12, "semibold"),  # PERSONAL / CHECADOS / AYUDA
     "tabla_encabezado": f(12, "semibold"),
     "detalle_label": f(12, "regular"),
     "detalle_valor": f(14, "medium"),
