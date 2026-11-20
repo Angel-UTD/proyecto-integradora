@@ -11,6 +11,26 @@ from PIL import Image
 
 from views.theme import COLORES, FUENTES, FAMILIA, f
 
+# CustomTkinter 6.0: CTkScrollbar._draw() ejecuta update_idletasks(); si el
+# <Configure> de un CTkScrollableFrame vuelve a llamar a set(), se produce una
+# recursión. Este guardián mantiene el dibujo del scrollbar no reentrante.
+_scrollbar_draw_original = ctk.CTkScrollbar._draw
+_dibujando_scrollbar = False
+
+
+def _draw_scrollbar_once(self, *args, **kwargs):
+    global _dibujando_scrollbar
+    if _dibujando_scrollbar:
+        return
+    _dibujando_scrollbar = True
+    try:
+        _scrollbar_draw_original(self, *args, **kwargs)
+    finally:
+        _dibujando_scrollbar = False
+
+
+ctk.CTkScrollbar._draw = _draw_scrollbar_once
+
 ICON_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))),
                         "assets", "icons")
 _CACHE = {}
