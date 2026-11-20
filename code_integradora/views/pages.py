@@ -36,6 +36,14 @@ def fecha_es(dt=None):
     meses=["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"]
     return f"{dias[dt.weekday()]}, {dt.day} de {meses[dt.month-1]} de {dt.year}"
 
+
+def hora_12h(dt=None):
+    """Hora de 12 h con sufijo, sin depender del locale del sistema."""
+    dt = dt or datetime.now()
+    su = "a. m." if dt.hour < 12 else "p. m."
+    return f"{(dt.hour % 12) or 12:02d}:{dt.minute:02d} {su}"
+
+
 class BasePage(ctk.CTkFrame):
     def __init__(self, master, app):
         super().__init__(master, fg_color=COLORES["fondo"])
@@ -235,20 +243,20 @@ class RegistrarChecado(BasePage):
 
         body = ctk.CTkFrame(wrap, fg_color="transparent")
         body.pack(fill="both", expand=True, padx=32, pady=(24, 32))
-        body.grid_columnconfigure(0, weight=3)
-        body.grid_columnconfigure(1, weight=2)
-
-        left = tarjeta(body)
-        left.grid(row=0, column=0, sticky="nsew", padx=(0, 12))
-        right = tarjeta(body)
-        right.grid(row=0, column=1, sticky="nsew", padx=(12, 0))
+        left = tarjeta(body, width=624, height=574)
+        left.pack(side="left", anchor="n")
+        left.pack_propagate(False)
+        right = tarjeta(body, width=340, height=329)
+        right.pack(side="right", anchor="n", padx=(12, 0))
+        right.pack_propagate(False)
 
         lf = ctk.CTkFrame(left, fg_color="transparent")
         lf.pack(fill="both", expand=True, padx=24, pady=24)
 
         etiqueta(lf, "Número de empleado", obligatorio=True).pack(anchor="w")
-        self.emp_num = entrada(lf, placeholder="Ej. 1007")
-        self.emp_num.pack(fill="x", pady=(0, 14))
+        marco_num, self.emp_num = campo_con_icono(
+            lf, "user", placeholder="Ej. 1007", ancho=300)
+        marco_num.pack(fill="x", pady=(0, 14))
         self.emp_num.bind("<FocusOut>", lambda e: self.autollenar())
 
         etiqueta(lf, "Nombre del empleado", obligatorio=True).pack(anchor="w")
@@ -262,11 +270,13 @@ class RegistrarChecado(BasePage):
         colh = ctk.CTkFrame(fila, fg_color="transparent")
         colh.pack(side="left", fill="x", expand=True, padx=(8, 0))
         etiqueta(colf, "Fecha", obligatorio=True).pack(anchor="w")
-        marco_f, self.fecha_e = campo_con_icono(colf, "calendar", ancho=180)
-        marco_f.pack(anchor="w", pady=(0, 14))
+        marco_f, self.fecha_e = campo_con_icono(
+            colf, "calendar", placeholder="aaaa/mm/dd", ancho=220)
+        marco_f.pack(fill="x", pady=(0, 14))
         etiqueta(colh, "Hora", obligatorio=True).pack(anchor="w")
-        marco_h, self.hora_e = campo_con_icono(colh, "timer", ancho=180)
-        marco_h.pack(anchor="w", pady=(0, 14))
+        marco_h, self.hora_e = campo_con_icono(
+            colh, "timer", placeholder="07:02 a. m.", ancho=220)
+        marco_h.pack(fill="x", pady=(0, 14))
         self.set_now()
 
         etiqueta(lf, "Tipo de registro", obligatorio=True).pack(anchor="w")
@@ -295,18 +305,16 @@ class RegistrarChecado(BasePage):
 
         acciones = ctk.CTkFrame(lf, fg_color="transparent")
         acciones.pack(fill="x")
-        boton_secundario(acciones, "Cancelar", command=self.limpiar,
+        # OpenCV: se conserva el reconocimiento facial en la misma fila.
+        boton_con_icono(acciones, "Registrar con cámara", "user",
+                        command=self.registrar_camara, primario=False,
+                        width=216, height=40).pack(side="left")
+        btns = ctk.CTkFrame(acciones, fg_color="transparent")
+        btns.pack(side="right")
+        boton_secundario(btns, "Cancelar", command=self.limpiar,
                          width=120).pack(side="left", padx=(0, 12))
-        boton_con_icono(acciones, "Registrar checado", "check",
+        boton_con_icono(btns, "Registrar checado", "check",
                         command=self.registrar, width=190).pack(side="left")
-        # OpenCV: se conserva el reconocimiento facial existente.
-        ctk.CTkButton(lf, text="Registrar con cámara", image=icono("user", 18),
-                      compound="left", border_spacing=8, anchor="w",
-                      command=self.registrar_camara, fg_color=COLORES["blanco"],
-                      border_width=1, border_color=COLORES["borde_tarjeta"],
-                      text_color=COLORES["texto"],
-                      hover_color=COLORES["fila_hover"], corner_radius=4,
-                      height=32, font=FUENTES["texto"]).pack(anchor="w", pady=(12, 0))
         self.msg = ctk.CTkLabel(lf, text="", font=FUENTES["texto"],
                                 text_color="#059669")
         self.msg.pack(anchor="w", pady=(6, 0))
@@ -340,8 +348,8 @@ class RegistrarChecado(BasePage):
             self.btn_ent.configure(fg_color=COLORES["blanco"], text_color=COLORES["texto"], border_width=1, border_color=COLORES["borde_input"])
     def set_now(self):
         now=datetime.now()
-        self.fecha_e.delete(0,'end'); self.fecha_e.insert(0, now.strftime("%d/%m/%Y"))
-        self.hora_e.delete(0,'end'); self.hora_e.insert(0, now.strftime("%I:%M:%S %p").lower().replace('am','a. m.').replace('pm','p. m.'))
+        self.fecha_e.delete(0,'end'); self.fecha_e.insert(0, now.strftime("%Y/%m/%d"))
+        self.hora_e.delete(0,'end'); self.hora_e.insert(0, hora_12h(now))
     def autollenar(self):
         num=self.emp_num.get().strip()
         if not num: return
@@ -351,21 +359,21 @@ class RegistrarChecado(BasePage):
             self.emp_nom.delete(0,'end'); self.emp_nom.insert(0,nombre)
     def tick(self):
         now=datetime.now()
-        self.clock_lbl.configure(text=now.strftime("%I:%M:%S %p").lower().replace('am','a. m.').replace('pm','p. m.'))
+        self.clock_lbl.configure(text=hora_12h(now))
         self.date_lbl.configure(text=fecha_es(now))
         try: self.after(1000, self.tick)
         except Exception: pass
     def refresh_list(self):
         for w in self.list_frame.winfo_children(): w.destroy()
-        rows=data_store.list_checados(limit=6)
+        rows=data_store.list_checados(limit=3)
         if not rows:
-            ctk.CTkLabel(self.list_frame,text="Sin registros aún",text_color=COLORES["texto_secundario"]).pack(anchor="w"); return
+            ctk.CTkLabel(self.list_frame,text="Sin registros aún",text_color=COLORES["aux"]).pack(anchor="w"); return
         for r in rows:
             item=ctk.CTkFrame(self.list_frame, fg_color="transparent"); item.pack(fill="x", pady=4)
-            tagbg = COLORES["pill_rosa"] if r.get('tipo')=='Entrada' else "#DBEAFE"
-            tagfg = COLORES["pill_rosa_texto"] if r.get('tipo')=='Entrada' else "#1E40AF"
-            pill(item, r.get('tipo',''), tagbg, tagfg).pack(side="left", padx=(0,8))
-            ctk.CTkLabel(item, text=f"{r.get('nombre','')}  {r.get('hora','')}", text_color=COLORES["texto"], font=FUENTES["texto"]).pack(side="left")
+            tipo = "Entrada" if str(r.get('tipo','')).lower().startswith('e') else "Salida"
+            tagbg = COLORES["activo_menu"] if tipo == "Entrada" else COLORES["chip_tipo"]
+            pill(item, tipo, tagbg, COLORES["chip_texto"]).pack(side="left", padx=(0,8))
+            ctk.CTkLabel(item, text=f"{r.get('nombre','')}  {_hora_mostrar(r.get('hora'))}", text_color=COLORES["texto"], font=FUENTES["texto"]).pack(side="left")
     def limpiar(self):
         self.emp_num.delete(0,'end'); self.emp_nom.delete(0,'end'); self.obs.delete("1.0","end"); self.set_now(); self.msg.configure(text="")
     def registrar(self):
