@@ -119,4 +119,7 @@ FUENTES = {
     "chip": f(12, "medium"),
     "chip_tipo": f(12, "semibold"),
     "titulo_tarjeta": f(26, "bold"),
+    "titulo_secundario": f(16, "bold"),
+    "aviso_titulo": f(14, "semibold"),
+    "aviso_texto": f(13, "regular"),
 }

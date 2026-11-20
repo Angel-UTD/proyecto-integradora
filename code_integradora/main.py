@@ -16,6 +16,7 @@ from views.components.sidebar import BarraLateral
 from views.pages import (
     MenuPrincipal, RegistrarPersonal, RegistrarChecado, TablaPage,
     ConsultarPersonal, ActualizarPersonal, ModificarChecado, HistorialChecados,
+    EliminarChecado,
 )
 from views.ayuda import CentroAyuda
 import data_store
@@ -172,9 +173,7 @@ class App(ctk.CTk):
             "c_reg": lambda: RegistrarChecado(self.page_area, self),
             "c_act": lambda: ModificarChecado(self.page_area, self),
             "c_hist": lambda: HistorialChecados(self.page_area, self),
-            "c_del": lambda: TablaPage(self.page_area, self, "Eliminar checado",
-                                       "Selecciona un checado (ID) y elimínalo del historial vigente",
-                                       modo="c_del"),
+            "c_del": lambda: EliminarChecado(self.page_area, self),
         }
         view = pages.get(key, lambda: RegistrarChecado(self.page_area, self))()
         view.pack(fill="both", expand=True)
