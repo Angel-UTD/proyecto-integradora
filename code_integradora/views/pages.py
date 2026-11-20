@@ -1267,14 +1267,14 @@ class HistorialChecados(BasePage):
     def __init__(self, master, app):
         super().__init__(master, app)
         wrap = ctk.CTkFrame(self, fg_color="transparent")
-        wrap.pack(fill="both", expand=True, padx=(26, 20), pady=(22, 18))
-        titulo_pagina(wrap, "Historial de checados",
-                      "Consulta los registros de entrada y salida")
+        wrap.pack(fill="both", expand=True)
+        encabezado_pagina(wrap, app, "Historial de checados",
+                          "Consulta los registros de entrada y salida")
 
         filtros = tarjeta_filtros(wrap)
-        filtros.pack(fill="x", pady=(0, 14))
+        filtros.pack(fill="x", padx=32, pady=(24, 24))
         f = ctk.CTkFrame(filtros, fg_color="transparent")
-        f.pack(fill="x", padx=16, pady=14)
+        f.pack(fill="x", padx=20, pady=20)
         for i in range(4):
             f.grid_columnconfigure(i, weight=1, minsize=145)
         f.grid_columnconfigure(4, weight=0)
@@ -1285,18 +1285,19 @@ class HistorialChecados(BasePage):
         self.desde = self._filtro(f, "Fecha inicial", "calendar_up", 1, placeholder=hoy)
         self.hasta = self._filtro(f, "Fecha final", "calendar_down", 2, placeholder=hoy)
         etiqueta(f, "Tipo", bold=True).grid(
-            row=0, column=3, sticky="w", padx=(0, 10), pady=(0, 6))
+            row=0, column=3, sticky="w", padx=(0, 16), pady=(0, 6))
         self.tipo = ctk.CTkComboBox(
-            f, values=["Todos", "Entrada", "Salida"], height=34, corner_radius=6,
-            border_color=COLORES["borde_input"], fg_color=COLORES["blanco"],
+            f, values=["Todos", "Entrada", "Salida"], height=40, corner_radius=4,
+            border_width=1, border_color=COLORES["borde_input"],
+            fg_color=COLORES["blanco"], text_color=COLORES["texto"],
             font=FUENTES["texto"])
         self.tipo.set("Todos")
-        self.tipo.grid(row=1, column=3, sticky="ew", padx=(0, 10))
+        self.tipo.grid(row=1, column=3, sticky="ew", padx=(0, 16))
         boton_con_icono(f, "Buscar", "search", command=self.buscar,
-                        width=120, height=34).grid(row=1, column=4, sticky="w")
+                        width=130, height=40).grid(row=1, column=4, sticky="w")
 
         cuerpo = ctk.CTkFrame(wrap, fg_color="transparent")
-        cuerpo.pack(fill="both", expand=True)
+        cuerpo.pack(fill="both", expand=True, padx=32)
         self.tabla = TablaDatos(
             cuerpo,
             columnas=["ID", "NÚM. EMPLEADO", "NOMBRE", "FECHA", "HORA", "TIPO"],
@@ -1306,11 +1307,12 @@ class HistorialChecados(BasePage):
         self.tabla.pack(fill="both", expand=True)
         ctk.CTkFrame(cuerpo, height=1, fg_color=COLORES["separador"]).pack(
             fill="x", pady=(6, 0))
-        self.paginacion = ctk.CTkFrame(cuerpo, fg_color="transparent")
+        self.paginacion = ctk.CTkFrame(cuerpo, fg_color="transparent", height=52)
         self.paginacion.pack(fill="x", pady=(8, 0))
+        self.paginacion.pack_propagate(False)
 
         pie = ctk.CTkFrame(wrap, fg_color="transparent")
-        pie.pack(fill="x", pady=(12, 0))
+        pie.pack(fill="x", padx=32, pady=(12, 24))
         boton_excel(pie, command=self.exportar).pack(side="left")
 
         self.todos = []
@@ -1320,10 +1322,10 @@ class HistorialChecados(BasePage):
 
     def _filtro(self, padre, texto, nombre_icono, columna, placeholder=""):
         etiqueta(padre, texto, bold=True).grid(
-            row=0, column=columna, sticky="w", padx=(0, 10), pady=(0, 6))
+            row=0, column=columna, sticky="w", padx=(0, 16), pady=(0, 6))
         marco, entry = campo_con_icono(padre, nombre_icono,
                                        placeholder=placeholder, ancho=180)
-        marco.grid(row=1, column=columna, sticky="ew", padx=(0, 10))
+        marco.grid(row=1, column=columna, sticky="ew", padx=(0, 16))
         entry.bind("<Return>", lambda e: self.buscar())
         return entry
 
@@ -1406,7 +1408,10 @@ class HistorialChecados(BasePage):
         botones = ctk.CTkFrame(self.paginacion, fg_color="transparent")
         botones.pack(side="right")
         self._boton_pagina(botones, self.pagina_anterior, imagen="chevron_left")
-        for numero in range(1, total + 1):
+        # Como máximo siete números visibles para no desbordar la barra.
+        inicio = max(1, min(self.pagina - 3, total - 6))
+        fin = min(total, inicio + 6)
+        for numero in range(inicio, fin + 1):
             self._boton_pagina(botones, lambda n=numero: self.ir_a(n),
                                texto=str(numero), activo=numero == self.pagina)
         self._boton_pagina(botones, self.pagina_siguiente, imagen="chevron_right")
@@ -1414,13 +1419,12 @@ class HistorialChecados(BasePage):
     def _boton_pagina(self, padre, comando, texto="", imagen=None, activo=False):
         b = ctk.CTkButton(
             padre, text=texto, image=icono(imagen, 16) if imagen else None,
-            width=34, height=30, corner_radius=5,
+            width=32, height=32, corner_radius=4,
             command=comando, font=FUENTES["label_bold"],
             fg_color=COLORES["amarillo"] if activo else COLORES["blanco"],
-            hover_color=COLORES["amarillo_hover"] if activo else "#F3F4F6",
-            text_color="#000000" if activo else COLORES["texto"],
-            border_width=0 if activo else 1,
-            border_color=COLORES["borde_input"])
+            hover_color=COLORES["amarillo_hover"] if activo else COLORES["fila_hover"],
+            text_color=COLORES["chip_texto"] if activo else COLORES["texto"],
+            border_width=1, border_color=COLORES["borde_input"])
         b.pack(side="left", padx=(3, 0))
 
     def ir_a(self, pagina):
