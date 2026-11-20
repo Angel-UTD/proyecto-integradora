@@ -249,6 +249,16 @@ def pill(parent, text, bg, fg):
     return chip(parent, text, bg)
 
 
+def chip_boton(parent, text, bg, command=None, **kwargs):
+    """Chip pastilla clicable: radio 999, borde gris, texto Medium 12."""
+    params = dict(fg_color=bg, hover_color=bg, text_color=COLORES["chip_texto"],
+                  corner_radius=999, border_width=1,
+                  border_color=COLORES["borde_input"], font=FUENTES["chip"],
+                  height=24, width=max(64, len(text) * 9 + 22))
+    params.update(kwargs)
+    return ctk.CTkButton(parent, text=text, command=command, **params)
+
+
 def circulo_icono(parent, nombre, size=72, imagen=36):
     return ctk.CTkLabel(parent, text="", image=icono(nombre, imagen),
                         width=size, height=size, fg_color=COLORES["gris_icono"],

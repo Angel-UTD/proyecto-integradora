@@ -11,7 +11,7 @@ from views.theme import COLORES, FUENTES
 from views.components.ui import (
     tarjeta, tarjeta_filtros, boton_primario, boton_secundario, boton_con_icono,
     boton_excel, boton_pdf, campo_con_icono, entrada, etiqueta, titulo_pagina, pill, icono,
-    barra_superior,
+    barra_superior, circulo_icono, chip_boton, encabezado_pagina,
 )
 from views.components.tabla import TablaDatos
 import data_store
@@ -48,38 +48,58 @@ class MenuPrincipal(BasePage):
 
         center = ctk.CTkFrame(self, fg_color=COLORES["fondo"])
         center.pack(expand=True, fill="both")
-        ctk.CTkLabel(center, text="Bienvenido", font=FUENTES["titulo"], text_color=COLORES["texto"]).pack(pady=(40,0))
-        ctk.CTkLabel(center, text="Selecciona el módulo con el que deseas trabajar", font=FUENTES["subtitulo"], text_color=COLORES["texto_secundario"]).pack(pady=(4,20))
+        ctk.CTkLabel(center, text="Bienvenido", font=FUENTES["bienvenido"],
+                     text_color=COLORES["texto"]).pack()
+        ctk.CTkLabel(center,
+                     text="Selecciona el módulo con el que deseas trabajar",
+                     font=FUENTES["subtitulo"],
+                     text_color=COLORES["texto_secundario"]).pack(pady=(8, 0))
 
-        cards = ctk.CTkFrame(center, fg_color="transparent")
-        cards.pack()
+        mosaico = ctk.CTkFrame(center, fg_color="transparent")
+        mosaico.pack(pady=(40, 0))
 
-        # Personal card
-        c1 = tarjeta(cards, width=420, height=260)
-        c1.grid(row=0,column=0,padx=12,pady=10); c1.grid_propagate(False)
-        icon1 = ctk.CTkLabel(c1, text="", image=icono("user", 28), width=48, height=48, fg_color=COLORES["gris_icono"], corner_radius=24)
-        icon1.place(x=20,y=20)
-        ctk.CTkLabel(c1, text="Personal", font=("Segoe UI",18,"bold"), text_color=COLORES["texto"]).place(x=20,y=78)
-        ctk.CTkLabel(c1, text="Da de alta empleados, consulta sus datos y\nactualízalos cuando sea necesario.", font=FUENTES["texto"], text_color=COLORES["texto_secundario"], justify="left").place(x=20,y=112)
-        pills = ctk.CTkFrame(c1, fg_color="transparent"); pills.place(x=20,y=160)
-        pill(pills,"Registrar",COLORES["amarillo"],"#000").pack(side="left",padx=(0,6))
-        pill(pills,"Actualizar",COLORES["pill_morado"],COLORES["pill_morado_texto"]).pack(side="left",padx=6)
-        pill(pills,"Consultar",COLORES["pill_verde"],COLORES["pill_verde_texto"]).pack(side="left",padx=6)
-        boton_primario(c1, text="Entrar a Personal", command=lambda: app.show_page("p_reg"), width=200).place(x=20,y=205)
+        self._tarjeta_modulo(
+            mosaico, 0, "user", "Personal",
+            "Da de alta empleados, consulta sus datos y actualízalos cuando sea necesario.",
+            (("Registrar", "chip_registrar", "p_reg"),
+             ("Actualizar", "chip_actualizar", "p_act"),
+             ("Consultar", "chip_consultar", "p_con")),
+            "Entrar a Personal", "p_reg", app)
 
-        # Checados card
-        c2 = tarjeta(cards, width=420, height=260)
-        c2.grid(row=0,column=1,padx=12,pady=10); c2.grid_propagate(False)
-        icon2 = ctk.CTkLabel(c2, text="", image=icono("file_excel", 28), width=48, height=48, fg_color=COLORES["gris_icono"], corner_radius=24)
-        icon2.place(x=20,y=20)
-        ctk.CTkLabel(c2, text="Checados", font=("Segoe UI",18,"bold"), text_color=COLORES["texto"]).place(x=20,y=78)
-        ctk.CTkLabel(c2, text="Registra entradas y salidas, corrige registros,\nconsulta el historial o elimina un checado.", font=FUENTES["texto"], text_color=COLORES["texto_secundario"], justify="left").place(x=20,y=112)
-        pills2 = ctk.CTkFrame(c2, fg_color="transparent"); pills2.place(x=20,y=160)
-        pill(pills2,"Registrar",COLORES["amarillo"],"#000").pack(side="left",padx=(0,6))
-        pill(pills2,"Actualizar",COLORES["pill_morado"],COLORES["pill_morado_texto"]).pack(side="left",padx=6)
-        pill(pills2,"Consultar",COLORES["pill_verde"],COLORES["pill_verde_texto"]).pack(side="left",padx=6)
-        pill(pills2,"Eliminar",COLORES["pill_rojo"],COLORES["pill_rojo_texto"]).pack(side="left",padx=6)
-        boton_primario(c2, text="Entrar a Checados", command=lambda: app.show_page("c_reg"), width=200).place(x=20,y=205)
+        self._tarjeta_modulo(
+            mosaico, 1, "clipboard_check", "Checados",
+            "Registra entradas y salidas, corrige registros, consulta el historial o elimina un checado.",
+            (("Registrar", "chip_registrar", "c_reg"),
+             ("Actualizar", "chip_actualizar", "c_act"),
+             ("Consultar", "chip_consultar", "c_hist"),
+             ("Eliminar", "chip_eliminar", "c_del")),
+            "Entrar a Checados", "c_reg", app)
+
+    def _tarjeta_modulo(self, padre, columna, icono_nombre, titulo, descripcion,
+                        chips, texto_boton, clave, app):
+        card = tarjeta(padre, width=440, height=336)
+        card.grid(row=0, column=columna, padx=(0, 32) if columna == 0 else (32, 0))
+        card.grid_propagate(False)
+
+        inner = ctk.CTkFrame(card, fg_color="transparent")
+        inner.pack(fill="both", expand=True, padx=32, pady=32)
+
+        circulo_icono(inner, icono_nombre).pack(anchor="w")
+        ctk.CTkLabel(inner, text=titulo, font=FUENTES["titulo_tarjeta"],
+                     text_color=COLORES["texto"]).pack(anchor="w", pady=(18, 0))
+        ctk.CTkLabel(inner, text=descripcion, font=FUENTES["texto"],
+                     text_color=COLORES["texto_secundario"], wraplength=376,
+                     justify="left", anchor="w").pack(anchor="w", pady=(8, 0))
+
+        fila_chips = ctk.CTkFrame(inner, fg_color="transparent")
+        fila_chips.pack(anchor="w", pady=(20, 0))
+        for texto, color, destino in chips:
+            chip_boton(fila_chips, texto, COLORES[color],
+                       command=lambda k=destino: app.show_page(k)).pack(
+                           side="left", padx=(0, 8))
+
+        boton_primario(inner, texto_boton, command=lambda: app.show_page(clave),
+                       height=44).pack(fill="x", side="bottom")
 
 class RegistrarPersonal(BasePage):
     def __init__(self, master, app):
