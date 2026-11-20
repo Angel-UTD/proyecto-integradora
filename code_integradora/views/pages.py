@@ -608,26 +608,27 @@ class ConsultarPersonal(BasePage):
     def __init__(self, master, app):
         super().__init__(master, app)
         wrap = ctk.CTkFrame(self, fg_color="transparent")
-        wrap.pack(fill="both", expand=True, padx=(26, 20), pady=(22, 18))
-        titulo_pagina(wrap, "Consultar personal",
-                      "Busca por número de empleado y consulta sus datos")
+        wrap.pack(fill="both", expand=True)
+        encabezado_pagina(wrap, app, "Consultar personal",
+                          "Busca por número de empleado y consulta sus datos")
 
         busqueda = tarjeta_filtros(wrap)
-        busqueda.pack(fill="x", pady=(0, 14))
+        busqueda.pack(fill="x", padx=32, pady=(24, 24))
         bf = ctk.CTkFrame(busqueda, fg_color="transparent")
-        bf.pack(fill="x", padx=16, pady=14)
-        etiqueta(bf, "Número de empleado", bold=True).pack(anchor="w", pady=(0, 6))
-        fila = ctk.CTkFrame(bf, fg_color="transparent")
-        fila.pack(fill="x")
-        marco, self.numero = campo_con_icono(fila, "user",
-                                             placeholder="Ej. 1001", ancho=300)
-        marco.pack(side="left", fill="x", expand=True)
-        boton_con_icono(fila, "Buscar", "search", command=self.buscar,
-                        width=130, height=34).pack(side="left", padx=(10, 0))
+        bf.pack(fill="x", padx=20, pady=20)
+        bf.grid_columnconfigure(0, weight=1)
+
+        etiqueta(bf, "Número de empleado", obligatorio=True).grid(
+            row=0, column=0, sticky="w", pady=(0, 6))
+        marco, self.numero = campo_con_icono(bf, "user",
+                                             placeholder="Ej. 1001", ancho=260)
+        marco.grid(row=1, column=0, sticky="ew")
+        boton_con_icono(bf, "Buscar", "search", command=self.buscar,
+                        width=130, height=40).grid(row=1, column=1, padx=(16, 0))
         self.numero.bind("<Return>", lambda e: self.buscar())
 
         cuerpo = ctk.CTkFrame(wrap, fg_color="transparent")
-        cuerpo.pack(fill="both", expand=True)
+        cuerpo.pack(fill="both", expand=True, padx=32)
         cuerpo.grid_columnconfigure(0, weight=3)
         cuerpo.grid_columnconfigure(1, weight=0, minsize=280)
 
@@ -637,19 +638,19 @@ class ConsultarPersonal(BasePage):
             anchos=[90, 320, 200],
             on_select=self.mostrar_detalle,
         )
-        self.tabla.grid(row=0, column=0, sticky="nsew", padx=(0, 14))
+        self.tabla.grid(row=0, column=0, sticky="nsew", padx=(0, 24))
 
-        self.detalle = ctk.CTkFrame(cuerpo, fg_color=COLORES["blanco"],
-                                    border_width=1, border_color=COLORES["borde_suave"],
-                                    corner_radius=8, width=280)
+        self.detalle = ctk.CTkFrame(
+            cuerpo, fg_color=COLORES["blanco"], border_width=1,
+            border_color=COLORES["borde_suave"], corner_radius=8, width=280)
         self.detalle.grid(row=0, column=1, sticky="nsew")
         self.detalle.grid_propagate(False)
         self._construir_detalle()
 
         pie = ctk.CTkFrame(wrap, fg_color="transparent")
-        pie.pack(fill="x", pady=(12, 0))
-        boton_excel(pie, command=self.exportar).pack(anchor="w")
-        boton_pdf(pie, command=self.exportar_pdf).pack(anchor="w", pady=(22, 0))
+        pie.pack(fill="x", padx=32, pady=(16, 24))
+        boton_excel(pie, command=self.exportar).pack(side="left")
+        boton_pdf(pie, command=self.exportar_pdf).pack(side="left", padx=(12, 0))
 
         self.empleados = []
         self.actual = None

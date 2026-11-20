@@ -11,7 +11,7 @@ class TablaDatos(ctk.CTkFrame):
     La última columna se estira. ``columna_pill`` dibuja esa columna como badge.
     """
 
-    def __init__(self, master, columnas, anchos, fila_alto=40, on_select=None,
+    def __init__(self, master, columnas, anchos, fila_alto=48, on_select=None,
                  columna_pill=None, **kwargs):
         super().__init__(master, fg_color=COLORES["blanco"], border_width=1,
                          border_color=COLORES["borde_tarjeta"], corner_radius=8, **kwargs)
@@ -25,17 +25,17 @@ class TablaDatos(ctk.CTkFrame):
         self.seleccion = None
 
         cabecera = ctk.CTkFrame(self, fg_color=COLORES["encabezado_tabla"],
-                                corner_radius=6, height=38)
+                                corner_radius=6, height=40)
         cabecera.pack(fill="x", padx=2, pady=(2, 0))
         cabecera.pack_propagate(False)
         # Parche para que la parte inferior del encabezado quede plana.
         ctk.CTkFrame(cabecera, fg_color=COLORES["encabezado_tabla"],
-                     corner_radius=0, height=8).place(
-                         relx=0, rely=1, anchor="sw", relwidth=1)
+                     corner_radius=0, height=8).pack(
+                         side="bottom", fill="x")
         self._config_columnas(cabecera)
         for i, titulo in enumerate(self.columnas):
             ctk.CTkLabel(cabecera, text=str(titulo).upper(), anchor="w",
-                         font=FUENTES["tabla_encabezado"], text_color="#000000",
+                         font=FUENTES["tabla_encabezado"], text_color=COLORES["encabezado_tabla_texto"],
                          fg_color="transparent").grid(
                              row=0, column=i, sticky="ew",
                              padx=(14 if i == 0 else 8, 6), pady=8)
@@ -109,12 +109,11 @@ class TablaDatos(ctk.CTkFrame):
     def _crear_celda(self, contenedor, valor, indice):
         texto = str(valor if valor is not None else "")
         if self.columna_pill is not None and indice == self.columna_pill:
-            es_entrada = texto.strip().lower().startswith("e")
-            bg = COLORES["pill_entrada"] if es_entrada else COLORES["pill_salida"]
+            bg = COLORES["chip_tipo"]
             return ctk.CTkLabel(
-                contenedor, text=f"  {texto}  ", width=0, height=22, corner_radius=11,
-                fg_color=bg, border_width=1, border_color="#262626",
-                text_color="#262626", font=("Segoe UI", 10, "bold"))
+                contenedor, text=f"   {texto}   ", width=0, height=24, corner_radius=999,
+                fg_color=bg, border_width=1, border_color=COLORES["borde_input"],
+                text_color=COLORES["chip_texto"], font=FUENTES["chip_tipo"])
         font = FUENTES["label_bold"] if indice == 0 else FUENTES["texto"]
         return ctk.CTkLabel(contenedor, text=texto, anchor="w", font=font,
                             text_color=COLORES["texto"], fg_color="transparent")
