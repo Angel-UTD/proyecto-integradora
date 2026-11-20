@@ -20,7 +20,8 @@ class TablaDatos(ctk.CTkFrame):
     """
 
     def __init__(self, master, columnas, anchos, fila_alto=48, on_select=None,
-                 columna_pill=None, por_pagina=None, **kwargs):
+                 columna_pill=None, por_pagina=None, columna_flexible=None,
+                 **kwargs):
         super().__init__(master, fg_color=COLORES["blanco"], border_width=1,
                          border_color=COLORES["borde_tarjeta"], corner_radius=8, **kwargs)
         self.columnas = list(columnas)
@@ -29,6 +30,8 @@ class TablaDatos(ctk.CTkFrame):
         self.on_select = on_select
         self.columna_pill = columna_pill
         self.por_pagina = por_pagina
+        self.columna_flexible = (columna_flexible if columna_flexible is not None
+                                 else len(anchos) - 1)
         self.filas = []
         self._fila_frames = []
         self.seleccion = None
@@ -79,7 +82,7 @@ class TablaDatos(ctk.CTkFrame):
     def _config_columnas(self, frame):
         for i, ancho in enumerate(self.anchos):
             frame.grid_columnconfigure(i, minsize=ancho,
-                                       weight=1 if i == len(self.anchos) - 1 else 0)
+                                       weight=1 if i == self.columna_flexible else 0)
 
     @property
     def total_paginas(self):

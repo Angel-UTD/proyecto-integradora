@@ -1358,39 +1358,33 @@ class HistorialChecados(BasePage):
 
         self.numero = self._filtro(f, "Número de empleado", "user", 0,
                                    placeholder="Todos")
-        hoy = datetime.now().strftime("%d/%m/%Y")
+        hoy = datetime.now().strftime("%Y/%m/%d")
         self.desde = self._filtro(f, "Fecha inicial", "calendar_up", 1, placeholder=hoy)
         self.hasta = self._filtro(f, "Fecha final", "calendar_down", 2, placeholder=hoy)
-        etiqueta(f, "Tipo", bold=True).grid(
+        etiqueta(f, "Tipo", obligatorio=True).grid(
             row=0, column=3, sticky="w", padx=(0, 16), pady=(0, 6))
-        self.tipo = ctk.CTkComboBox(
-            f, values=["Todos", "Entrada", "Salida"], height=40, corner_radius=4,
-            border_width=1, border_color=COLORES["borde_input"],
-            fg_color=COLORES["blanco"], text_color=COLORES["texto"],
-            font=FUENTES["texto"])
+        self.tipo = combo(f, ["Todos", "Entrada", "Salida"])
         self.tipo.set("Todos")
         self.tipo.grid(row=1, column=3, sticky="ew", padx=(0, 16))
         boton_con_icono(f, "Buscar", "search", command=self.buscar,
                         width=130, height=40).grid(row=1, column=4, sticky="w")
+
+        pie = ctk.CTkFrame(wrap, fg_color="transparent")
+        pie.pack(fill="x", side="bottom", padx=32, pady=(12, 24))
+        boton_excel(pie, command=self.exportar).pack(side="left")
+        boton_pdf(pie, command=self.exportar_pdf).pack(side="left", padx=(27, 0))
 
         cuerpo = ctk.CTkFrame(wrap, fg_color="transparent")
         cuerpo.pack(fill="both", expand=True, padx=32)
         self.tabla = TablaDatos(
             cuerpo,
             columnas=["ID", "NÚM. EMPLEADO", "NOMBRE", "FECHA", "HORA", "TIPO"],
-            anchos=[70, 125, 230, 115, 85, 105],
+            anchos=[80, 130, 230, 120, 90, 110],
             columna_pill=5,
+            columna_flexible=2,
+            por_pagina=7,
         )
         self.tabla.pack(fill="both", expand=True)
-        ctk.CTkFrame(cuerpo, height=1, fg_color=COLORES["separador"]).pack(
-            fill="x", pady=(6, 0))
-        self.paginacion = ctk.CTkFrame(cuerpo, fg_color="transparent", height=52)
-        self.paginacion.pack(fill="x", pady=(8, 0))
-        self.paginacion.pack_propagate(False)
-
-        pie = ctk.CTkFrame(wrap, fg_color="transparent")
-        pie.pack(fill="x", padx=32, pady=(12, 24))
-        boton_excel(pie, command=self.exportar).pack(side="left")
 
         self.todos = []
         self.filtrados = []
@@ -1398,7 +1392,7 @@ class HistorialChecados(BasePage):
         self.cargar()
 
     def _filtro(self, padre, texto, nombre_icono, columna, placeholder=""):
-        etiqueta(padre, texto, bold=True).grid(
+        etiqueta(padre, texto, obligatorio=True).grid(
             row=0, column=columna, sticky="w", padx=(0, 16), pady=(0, 6))
         marco, entry = campo_con_icono(padre, nombre_icono,
                                        placeholder=placeholder, ancho=180)
@@ -1433,9 +1427,9 @@ class HistorialChecados(BasePage):
                   if r["fecha"]]
         if fechas:
             self.desde.delete(0, "end")
-            self.desde.insert(0, min(fechas).strftime("%d/%m/%Y"))
+            self.desde.insert(0, min(fechas).strftime("%Y/%m/%d"))
             self.hasta.delete(0, "end")
-            self.hasta.insert(0, max(fechas).strftime("%d/%m/%Y"))
+            self.hasta.insert(0, max(fechas).strftime("%Y/%m/%d"))
         self.filtrados = list(self.todos)
         self.pagina = 1
         self._dibujar()
@@ -1463,35 +1457,20 @@ class HistorialChecados(BasePage):
 
     @staticmethod
     def _fecha_filtro(texto):
-        try:
-            return datetime.strptime(texto, "%d/%m/%Y").date()
-        except Exception:
-            return None
+        for formato in ("%Y/%m/%d", "%d/%m/%Y"):
+            try:
+                return datetime.strptime(texto, formato).date()
+            except Exception:
+                continue
+        return None
 
     def _dibujar(self):
-        total = max(1, (len(self.filtrados) + self.PAGE_SIZE - 1) // self.PAGE_SIZE)
-        self.pagina = max(1, min(self.pagina, total))
-        inicio = (self.pagina - 1) * self.PAGE_SIZE
-        visibles = self.filtrados[inicio:inicio + self.PAGE_SIZE]
         filas = [(r["id"], r["numero"], r["nombre"], r["fecha"], r["hora"], r["tipo"])
-                 for r in visibles]
+                 for r in self.filtrados]
         if filas:
             self.tabla.set_filas(filas)
         else:
             self.tabla.limpiar("No hay checados con esos filtros")
-
-        for w in self.paginacion.winfo_children():
-            w.destroy()
-        botones = ctk.CTkFrame(self.paginacion, fg_color="transparent")
-        botones.pack(side="right")
-        self._boton_pagina(botones, self.pagina_anterior, imagen="chevron_left")
-        # Como máximo siete números visibles para no desbordar la barra.
-        inicio = max(1, min(self.pagina - 3, total - 6))
-        fin = min(total, inicio + 6)
-        for numero in range(inicio, fin + 1):
-            self._boton_pagina(botones, lambda n=numero: self.ir_a(n),
-                               texto=str(numero), activo=numero == self.pagina)
-        self._boton_pagina(botones, self.pagina_siguiente, imagen="chevron_right")
 
     def _boton_pagina(self, padre, comando, texto="", imagen=None, activo=False):
         b = ctk.CTkButton(
@@ -1520,6 +1499,28 @@ class HistorialChecados(BasePage):
                  for r in self.filtrados]
         return exportar_excel("Historial de checados", encabezados, filas,
                               "historial_checados.xlsx")
+
+    def exportar_pdf(self):
+        encabezados = ["ID", "NÚM. EMPLEADO", "NOMBRE", "FECHA", "HORA", "TIPO"]
+        filas = [(r["id"], r["numero"], r["nombre"], r["fecha"], r["hora"], r["tipo"])
+                 for r in self.filtrados]
+        if not filas:
+            messagebox.showinfo("Sin datos", "No hay checados para generar el PDF.")
+            return None
+        nombre = f"historial_checados_{datetime.now().strftime('%Y-%m-%d')}.pdf"
+        ruta = filedialog.asksaveasfilename(
+            defaultextension=".pdf",
+            filetypes=[("Archivo PDF (*.pdf)", "*.pdf"), ("Todos los archivos", "*.*")],
+            initialfile=nombre, title="Generar Archivo PDF")
+        if not ruta:
+            return None
+        try:
+            _guardar_pdf(ruta, filas, tuple(encabezados))
+            messagebox.showinfo("Archivo generado", f"Se guardó el archivo:\n{ruta}")
+            return ruta
+        except Exception as e:
+            messagebox.showerror("Error", f"No se pudo generar el archivo:\n{e}")
+            return None
 
 
 
