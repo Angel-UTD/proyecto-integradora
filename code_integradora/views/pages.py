@@ -233,63 +233,104 @@ class RegistrarChecado(BasePage):
     def __init__(self, master, app):
         super().__init__(master, app)
         wrap = ctk.CTkFrame(self, fg_color="transparent")
-        wrap.pack(fill="both", expand=True, padx=24, pady=16)
-        titulo_pagina(wrap, "Registrar checado", "Registra la entrada o salida de un empleado")
-        body = ctk.CTkFrame(wrap, fg_color="transparent"); body.pack(fill="both", expand=True)
-        body.grid_columnconfigure(0, weight=3); body.grid_columnconfigure(1, weight=2)
+        wrap.pack(fill="both", expand=True)
+        encabezado_pagina(wrap, app, "Registrar checado",
+                          "Registra la entrada o salida de un empleado")
 
-        left = tarjeta(body); left.grid(row=0,column=0,sticky="nsew",padx=(0,10),pady=4)
-        right = tarjeta(body); right.grid(row=0,column=1,sticky="nsew",padx=(10,0),pady=4)
+        body = ctk.CTkFrame(wrap, fg_color="transparent")
+        body.pack(fill="both", expand=True, padx=32, pady=(24, 32))
+        body.grid_columnconfigure(0, weight=3)
+        body.grid_columnconfigure(1, weight=2)
 
-        lf = ctk.CTkFrame(left, fg_color="transparent"); lf.pack(fill="both", expand=True, padx=16, pady=16)
-        etiqueta(lf,"Número de empleado",bold=True).pack(anchor="w")
-        self.emp_num = entrada(lf, placeholder="Ej. 1007"); self.emp_num.pack(fill="x", pady=(0,8))
+        left = tarjeta(body)
+        left.grid(row=0, column=0, sticky="nsew", padx=(0, 12))
+        right = tarjeta(body)
+        right.grid(row=0, column=1, sticky="nsew", padx=(12, 0))
+
+        lf = ctk.CTkFrame(left, fg_color="transparent")
+        lf.pack(fill="both", expand=True, padx=24, pady=24)
+
+        etiqueta(lf, "Número de empleado", obligatorio=True).pack(anchor="w")
+        self.emp_num = entrada(lf, placeholder="Ej. 1007")
+        self.emp_num.pack(fill="x", pady=(0, 14))
         self.emp_num.bind("<FocusOut>", lambda e: self.autollenar())
-        etiqueta(lf,"Nombre del empleado",bold=True).pack(anchor="w")
-        self.emp_nom = entrada(lf, placeholder="Se rellena automáticamente"); self.emp_nom.pack(fill="x", pady=(0,8))
-        row = ctk.CTkFrame(lf, fg_color="transparent"); row.pack(fill="x")
-        colf = ctk.CTkFrame(row, fg_color="transparent"); colf.pack(side="left", fill="x", expand=True, padx=(0,6))
-        colh = ctk.CTkFrame(row, fg_color="transparent"); colh.pack(side="left", fill="x", expand=True, padx=(6,0))
-        etiqueta(colf,"Fecha",bold=True).pack(anchor="w")
-        marco_f, self.fecha_e = campo_con_icono(colf, "calendar", ancho=160)
-        marco_f.pack(fill="x", pady=(0,8))
-        etiqueta(colh,"Hora",bold=True).pack(anchor="w")
-        marco_h, self.hora_e = campo_con_icono(colh, "timer", ancho=160)
-        marco_h.pack(fill="x", pady=(0,8))
-        self.set_now()
-        etiqueta(lf,"Tipo de registro",bold=True).pack(anchor="w", pady=(4,2))
-        segf = ctk.CTkFrame(lf, fg_color="transparent"); segf.pack(anchor="w", pady=(0,8))
-        self.tipo_var = ctk.StringVar(value="Entrada")
-        self.btn_ent = ctk.CTkButton(segf, text="Entrada", width=120, command=lambda:self.set_tipo("Entrada"))
-        self.btn_sal = ctk.CTkButton(segf, text="Salida", width=120, command=lambda:self.set_tipo("Salida"))
-        self.btn_ent.pack(side="left", padx=(0,6)); self.btn_sal.pack(side="left")
-        self.set_tipo("Entrada")
-        etiqueta(lf,"Observaciones (opcional)",bold=True).pack(anchor="w")
-        self.obs = ctk.CTkTextbox(lf, height=90, border_width=1, border_color=COLORES["borde_input"], fg_color="white")
-        self.obs.pack(fill="x", pady=(0,10))
-        try: self.obs._textbox.configure(insertbackground=COLORES["texto"])
-        except Exception: pass
-        actions = ctk.CTkFrame(lf, fg_color="transparent"); actions.pack(fill="x")
-        boton_secundario(actions, "Cancelar", command=self.limpiar, width=110).pack(side="left", padx=(0,6))
-        boton_con_icono(actions, "Registrar checado", "check", command=self.registrar,
-                        width=170).pack(side="left")
-        ctk.CTkButton(lf, text="   Registrar con cámara", image=icono("user", 20),
-                      compound="left", border_spacing=8, anchor="w",
-                      command=self.registrar_camara,
-                      fg_color=COLORES["blanco"], border_width=1, border_color=COLORES["borde_tarjeta"],
-                      text_color=COLORES["texto"], hover_color="#FCE7E7", height=36).pack(anchor="w", pady=(10,0))
-        self.msg = ctk.CTkLabel(lf, text="", font=FUENTES["texto"], text_color="#059669"); self.msg.pack(anchor="w", pady=(6,0))
 
-        # right panel
-        rf = ctk.CTkFrame(right, fg_color="transparent"); rf.pack(fill="both", expand=True, padx=16, pady=16)
-        ctk.CTkLabel(rf, text="Hora actual", font=FUENTES["label_bold"], text_color=COLORES["texto"]).pack(anchor="w")
-        self.clock_lbl = ctk.CTkLabel(rf, text="--:--:--", font=FUENTES["reloj"], text_color=COLORES["texto"])
-        self.clock_lbl.pack(anchor="w", pady=(4,0))
-        self.date_lbl = ctk.CTkLabel(rf, text=fecha_es(), font=FUENTES["texto"], text_color=COLORES["texto_secundario"])
-        self.date_lbl.pack(anchor="w", pady=(0,8))
-        ctk.CTkFrame(rf, height=1, fg_color=COLORES["borde_input"]).pack(fill="x", pady=8)
-        ctk.CTkLabel(rf, text="Últimos registros", font=FUENTES["label_bold"], text_color=COLORES["texto"]).pack(anchor="w")
-        self.list_frame = ctk.CTkFrame(rf, fg_color="transparent"); self.list_frame.pack(fill="both", expand=True, pady=(6,0))
+        etiqueta(lf, "Nombre del empleado", obligatorio=True).pack(anchor="w")
+        self.emp_nom = entrada(lf, placeholder="Se rellena automáticamente")
+        self.emp_nom.pack(fill="x", pady=(0, 14))
+
+        fila = ctk.CTkFrame(lf, fg_color="transparent")
+        fila.pack(fill="x")
+        colf = ctk.CTkFrame(fila, fg_color="transparent")
+        colf.pack(side="left", fill="x", expand=True, padx=(0, 8))
+        colh = ctk.CTkFrame(fila, fg_color="transparent")
+        colh.pack(side="left", fill="x", expand=True, padx=(8, 0))
+        etiqueta(colf, "Fecha", obligatorio=True).pack(anchor="w")
+        marco_f, self.fecha_e = campo_con_icono(colf, "calendar", ancho=180)
+        marco_f.pack(anchor="w", pady=(0, 14))
+        etiqueta(colh, "Hora", obligatorio=True).pack(anchor="w")
+        marco_h, self.hora_e = campo_con_icono(colh, "timer", ancho=180)
+        marco_h.pack(anchor="w", pady=(0, 14))
+        self.set_now()
+
+        etiqueta(lf, "Tipo de registro", obligatorio=True).pack(anchor="w")
+        segmentado = ctk.CTkFrame(lf, fg_color=COLORES["blanco"], border_width=1,
+                                  border_color=COLORES["borde_input"], corner_radius=4)
+        segmentado.pack(anchor="w", pady=(6, 14))
+        self.tipo_var = ctk.StringVar(value="Entrada")
+        self.btn_ent = ctk.CTkButton(segmentado, text="Entrada", width=110, height=32,
+                                     command=lambda: self.set_tipo("Entrada"))
+        self.btn_sal = ctk.CTkButton(segmentado, text="Salida", width=110, height=32,
+                                     command=lambda: self.set_tipo("Salida"))
+        self.btn_ent.pack(side="left", padx=(3, 0), pady=3)
+        self.btn_sal.pack(side="left", padx=(0, 3), pady=3)
+        self.set_tipo("Entrada")
+
+        etiqueta(lf, "Observaciones (opcional)").pack(anchor="w")
+        self.obs = ctk.CTkTextbox(lf, height=72, border_width=1,
+                                  border_color=COLORES["borde_input"],
+                                  fg_color=COLORES["blanco"], corner_radius=4,
+                                  font=FUENTES["texto"], text_color=COLORES["texto"])
+        self.obs.pack(fill="x", pady=(6, 14))
+        try:
+            self.obs._textbox.configure(insertbackground=COLORES["texto"])
+        except Exception:
+            pass
+
+        acciones = ctk.CTkFrame(lf, fg_color="transparent")
+        acciones.pack(fill="x")
+        boton_secundario(acciones, "Cancelar", command=self.limpiar,
+                         width=120).pack(side="left", padx=(0, 12))
+        boton_con_icono(acciones, "Registrar checado", "check",
+                        command=self.registrar, width=190).pack(side="left")
+        # OpenCV: se conserva el reconocimiento facial existente.
+        ctk.CTkButton(lf, text="Registrar con cámara", image=icono("user", 18),
+                      compound="left", border_spacing=8, anchor="w",
+                      command=self.registrar_camara, fg_color=COLORES["blanco"],
+                      border_width=1, border_color=COLORES["borde_tarjeta"],
+                      text_color=COLORES["texto"],
+                      hover_color=COLORES["fila_hover"], corner_radius=4,
+                      height=32, font=FUENTES["texto"]).pack(anchor="w", pady=(12, 0))
+        self.msg = ctk.CTkLabel(lf, text="", font=FUENTES["texto"],
+                                text_color="#059669")
+        self.msg.pack(anchor="w", pady=(6, 0))
+
+        rf = ctk.CTkFrame(right, fg_color="transparent")
+        rf.pack(fill="both", expand=True, padx=24, pady=24)
+        ctk.CTkLabel(rf, text="Hora actual", font=FUENTES["label_bold"],
+                     text_color=COLORES["texto"]).pack(anchor="w")
+        self.clock_lbl = ctk.CTkLabel(rf, text="--:--:--", font=FUENTES["reloj"],
+                                      text_color=COLORES["texto_fuerte"])
+        self.clock_lbl.pack(anchor="w", pady=(4, 0))
+        self.date_lbl = ctk.CTkLabel(rf, text=fecha_es(), font=FUENTES["texto"],
+                                     text_color=COLORES["texto_secundario"])
+        self.date_lbl.pack(anchor="w", pady=(0, 8))
+        ctk.CTkFrame(rf, height=1, fg_color=COLORES["separador"]).pack(
+            fill="x", pady=12)
+        ctk.CTkLabel(rf, text="Últimos registros", font=FUENTES["label_bold"],
+                     text_color=COLORES["texto"]).pack(anchor="w")
+        self.list_frame = ctk.CTkFrame(rf, fg_color="transparent")
+        self.list_frame.pack(fill="both", expand=True, pady=(6, 0))
         self.refresh_list()
         self.tick()
 
