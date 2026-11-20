@@ -1,83 +1,176 @@
-﻿"""Barra lateral de navegación."""
+﻿"""Barra lateral de navegación (pantallas 03-09), contraíble a 89 px."""
 import os
+
 import customtkinter as ctk
 from PIL import Image
+
 from views.theme import COLORES, FUENTES
 from views.components.ui import icono
+
+ANCHO = 240
+ANCHO_MIN = 89
 
 
 class BarraLateral(ctk.CTkFrame):
     def __init__(self, master, on_navigate, on_logout):
-        super().__init__(master, width=197, corner_radius=0, fg_color=COLORES["rojo"])
+        super().__init__(master, width=ANCHO, corner_radius=0,
+                         fg_color=COLORES["rojo"])
         self.pack_propagate(False)
         self.on_navigate = on_navigate
         self.on_logout = on_logout
         self.botones = {}
+        self.contraida = False
+        self.activa = None
+        self._build()
 
-        # Cabecera: logo circular + dos líneas de texto.
-        card = ctk.CTkFrame(self, fg_color=COLORES["blanco"], corner_radius=8)
-        card.pack(fill="x", padx=12, pady=(16, 12))
-        fila = ctk.CTkFrame(card, fg_color="transparent")
-        fila.pack(fill="x", padx=8, pady=8)
-        try:
-            assets = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), "assets")
-            logo_path = next((os.path.join(assets, n)
-                              for n in ("logo.jpg", "logo.jpeg", "logo.png")
-                              if os.path.exists(os.path.join(assets, n))), None)
-            if logo_path:
-                img = Image.open(logo_path)
-                self._logo = ctk.CTkImage(light_image=img, dark_image=img, size=(30, 30))
-                ctk.CTkLabel(fila, image=self._logo, text="").pack(side="left", padx=(0, 6))
-        except Exception:
-            pass
-        textos = ctk.CTkFrame(fila, fg_color="transparent")
-        textos.pack(side="left", fill="x", expand=True)
-        ctk.CTkLabel(textos, text="Control de asistencia", font=("Segoe UI", 11, "bold"),
-                     text_color=COLORES["texto"], anchor="w", justify="left",
-                     wraplength=120).pack(fill="x")
-        ctk.CTkLabel(textos, text="Secundaria", font=("Segoe UI", 9),
-                     text_color=COLORES["texto_secundario"], anchor="w").pack(fill="x")
+    # ---------------------------------------------------------------- helpers
+    def _gap(self, alto):
+        esp = ctk.CTkFrame(self, fg_color="transparent", height=alto)
+        esp.pack(fill="x")
+        esp.pack_propagate(False)
 
-        self._btn("Menú principal", "menu", "home", pady=(0, 10))
+    def _seccion(self, texto):
+        if self.contraida:
+            self._gap(16)
+            return
+        ctk.CTkLabel(self, text=texto, font=FUENTES["menu_small"],
+                     text_color=COLORES["blanco"], anchor="w").pack(
+                         fill="x", padx=20, pady=0, ipady=0)
+        # La etiqueta mide 16 px de alto en la fuente del mockup.
+        self._ultima_seccion = True
 
-        ctk.CTkLabel(self, text="P E R S O N A L", font=FUENTES["menu_small"],
-                     text_color=COLORES["blanco"]).pack(anchor="w", padx=15, pady=(2, 4))
-        self._btn("Registrar", "p_reg", "user_plus")
-        self._btn("Actualizar", "p_act", "refresh")
-        self._btn("Consultar", "p_con", "search")
-
-        ctk.CTkLabel(self, text="C H E C A D O S", font=FUENTES["menu_small"],
-                     text_color=COLORES["blanco"]).pack(anchor="w", padx=15, pady=(12, 4))
-        self._btn("Registrar", "c_reg", "clock_plus")
-        self._btn("Actualizar", "c_act", "pencil")
-        self._btn("Historial", "c_hist", "history")
-        self._btn("Eliminar", "c_del", "trash")
-
-        ctk.CTkLabel(self, text="A Y U D A", font=FUENTES["menu_small"],
-                     text_color=COLORES["blanco"]).pack(anchor="w", padx=15, pady=(12, 4))
-        self._btn("Ayuda", "ayuda", "help", pady=(0, 4))
-
-        bottom = ctk.CTkFrame(self, fg_color="transparent")
-        bottom.pack(side="bottom", fill="x", padx=15, pady=14)
-        ctk.CTkButton(bottom, text="   Cerrar sesión", image=icono("logout", 20),
-                      compound="left", command=self.on_logout,
-                      fg_color=COLORES["blanco"], text_color=COLORES["texto"],
-                      hover_color="#F3F4F6", corner_radius=6, height=34,
-                      anchor="w", border_spacing=8, font=FUENTES["menu"]).pack(fill="x")
-
-    def _btn(self, text, key, nombre_icono, pady=2):
-        b = ctk.CTkButton(
-            self, text=f"   {text}", image=icono(nombre_icono, 20), compound="left",
-            command=lambda k=key: self.on_navigate(k),
-            fg_color=COLORES["blanco"], text_color=COLORES["texto"],
-            hover_color="#F3F4F6", corner_radius=6, height=32,
-            anchor="w", border_spacing=8, font=FUENTES["menu"])
-        b.pack(fill="x", padx=15, pady=pady)
+    def _btn(self, text, key, nombre_icono, pady=0):
+        if self.contraida:
+            b = ctk.CTkButton(
+                self, text="", image=icono(nombre_icono, 18), width=46, height=40,
+                command=lambda k=key: self.on_navigate(k),
+                fg_color=COLORES["blanco"], text_color=COLORES["texto"],
+                hover_color=COLORES["fila_hover"], corner_radius=4,
+                border_width=1, border_color=COLORES["borde_input"])
+            b.pack(padx=(21, 0), pady=(pady, 0), anchor="nw")
+        else:
+            b = ctk.CTkButton(
+                self, text=text, image=icono(nombre_icono, 18), compound="left",
+                command=lambda k=key: self.on_navigate(k),
+                fg_color=COLORES["blanco"], text_color=COLORES["texto_menu"],
+                hover_color=COLORES["fila_hover"], corner_radius=4,
+                border_width=1, border_color=COLORES["borde_input"],
+                width=200, height=40, anchor="w", border_spacing=10,
+                font=FUENTES["menu"])
+            b.pack(padx=(20, 0), pady=(pady, 0), anchor="nw")
         self.botones[key] = b
+        if key == self.activa:
+            b.configure(fg_color=COLORES["activo_menu"],
+                        text_color=COLORES["texto_fuerte"],
+                        font=FUENTES["label_bold"])
+
+    # ------------------------------------------------------------------ build
+    def _build(self):
+        for hijo in self.winfo_children():
+            hijo.destroy()
+        self.botones = {}
+        self.configure(width=ANCHO_MIN if self.contraida else ANCHO)
+
+        # y=20: hamburguesa 40x40 (y marca 159x40 cuando está expandida)
+        cab = ctk.CTkFrame(self, fg_color="transparent", height=40)
+        cab.pack(fill="x", padx=(20, 0), pady=(20, 0), anchor="nw")
+        cab.pack_propagate(False)
+        ctk.CTkButton(
+            cab, text="", image=icono("menu", 18), width=40, height=40,
+            command=self.alternar, fg_color=COLORES["blanco"],
+            text_color=COLORES["texto"], hover_color=COLORES["fila_hover"],
+            corner_radius=4, border_width=1,
+            border_color=COLORES["borde_input"]).pack(side="left")
+
+        if not self.contraida:
+            marca = ctk.CTkFrame(cab, fg_color=COLORES["blanco"],
+                                 corner_radius=4, width=159, height=40)
+            marca.pack(side="left", padx=(5, 0))
+            marca.pack_propagate(False)
+            fila = ctk.CTkFrame(marca, fg_color="transparent")
+            fila.pack(fill="both", expand=True, padx=6, pady=3)
+            try:
+                base = os.path.join(os.path.dirname(os.path.dirname(
+                    os.path.dirname(__file__))), "assets")
+                ruta = next((os.path.join(base, n)
+                             for n in ("logo.png", "logo.jpg", "logo.jpeg")
+                             if os.path.exists(os.path.join(base, n))), None)
+                if ruta:
+                    img = Image.open(ruta).convert("RGBA")
+                    self._logo = ctk.CTkImage(light_image=img, dark_image=img,
+                                              size=(34, 34))
+                    ctk.CTkLabel(fila, image=self._logo, text="").pack(side="left")
+            except Exception:
+                pass
+            textos = ctk.CTkFrame(fila, fg_color="transparent")
+            textos.pack(side="left", fill="x", expand=True)
+            ctk.CTkLabel(textos, text="Control de asistencia",
+                         font=("Segoe UI", 11, "bold"),
+                         text_color=COLORES["texto_fuerte"], anchor="w").pack(
+                             fill="x")
+            ctk.CTkLabel(textos, text="Secundaria",
+                         font=("Segoe UI", 12),
+                         text_color=COLORES["texto_fuerte"], anchor="w").pack(
+                             fill="x")
+
+        # y=30 -> primer ítem en 90
+        self._gap(30)
+        self._btn("Menú principal", "menu", "home")
+
+        # y=130 -> sección PERSONAL en 158
+        self._gap(28)
+        self._seccion("PERSONAL")
+        self._gap(5)
+        self._btn("Registrar", "p_reg", "user_plus")
+        self._btn("Actualizar", "p_act", "refresh", pady=3)
+        self._btn("Consultar", "p_con", "search", pady=3)
+
+        # y=305 -> sección CHECADOS en 340
+        self._gap(35)
+        self._seccion("CHECADOS")
+        self._gap(1)
+        self._btn("Registrar", "c_reg", "clock_plus")
+        self._btn("Actualizar", "c_act", "pencil", pady=3)
+        self._btn("Historial", "c_hist", "history", pady=3)
+        self._btn("Eliminar", "c_del", "trash", pady=3)
+
+        # y=526 -> sección AYUDA en 561
+        self._gap(35)
+        self._seccion("AYUDA")
+        self._gap(1)
+        self._btn("Ayuda", "ayuda", "help")
+
+        # y=740: cerrar sesión abajo
+        if self.contraida:
+            ctk.CTkButton(
+                self, text="", image=icono("logout", 18), width=46, height=40,
+                command=self.on_logout, fg_color=COLORES["amarillo"],
+                text_color=COLORES["texto"], hover_color=COLORES["amarillo_hover"],
+                corner_radius=4, border_width=1,
+                border_color=COLORES["borde_input"]).pack(
+                    side="bottom", anchor="nw", padx=(21, 0), pady=(0, 20))
+        else:
+            ctk.CTkButton(
+                self, text="Cerrar sesión", image=icono("logout", 18),
+                compound="left", command=self.on_logout,
+                fg_color=COLORES["amarillo"], text_color=COLORES["texto"],
+                hover_color=COLORES["amarillo_hover"], corner_radius=4,
+                border_width=1, border_color=COLORES["borde_input"],
+                width=200, height=40, anchor="w", border_spacing=10,
+                font=FUENTES["menu"]).pack(
+                    side="bottom", anchor="nw", padx=(20, 0), pady=(0, 20))
+
+    # ---------------------------------------------------------------- actions
+    def alternar(self):
+        self.contraida = not self.contraida
+        self._build()
+        self.update_idletasks()
 
     def set_active(self, key):
+        self.activa = key
         for k, b in self.botones.items():
-            if k == key:
-                b.configure(fg_color=COLORES["activo_menu"], text_color=COLORES["texto"])
-            else:
-                b.configure(fg_color=COLORES["blanco"], text_color=COLORES["texto"])
+            activo = k == key
+            b.configure(fg_color=COLORES["activo_menu"] if activo else COLORES["blanco"],
+                        text_color=(COLORES["texto_fuerte"] if activo else
+                                    COLORES["texto_menu"]),
+                        font=FUENTES["label_bold"] if activo else FUENTES["menu"])

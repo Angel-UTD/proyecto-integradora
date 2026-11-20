@@ -1,4 +1,5 @@
 ﻿import customtkinter as ctk
+import tkinter
 import os
 import sys
 
@@ -29,6 +30,18 @@ ctk.set_window_scaling(1.0)
 class App(ctk.CTk):
     def __init__(self):
         super().__init__()
+        # CTk multiplica la escala configurada por el DPI de Windows (125/150 %).
+        # Se compensa para que 1 unidad del mockup = 1 píxel real.
+        try:
+            dpi = ctk.ScalingTracker.window_dpi_scaling_dict.get(self, 1.0)
+            if dpi and abs(dpi - 1.0) > 1e-6:
+                ctk.set_widget_scaling(1.0 / dpi)
+                ctk.set_window_scaling(1.0 / dpi)
+        except Exception:
+            pass
+        # CTk deja maxsize fijado al cambiar la escala: se libera para poder
+        # aplicar los 1280x800 del diseño.
+        tkinter.Tk.maxsize(self, 1000000, 1000000)
         self.title("Sistema CADI - Control de asistencia")
         self.geometry("1280x800")
         self.minsize(1100, 700)

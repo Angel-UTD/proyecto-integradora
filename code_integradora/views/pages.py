@@ -105,53 +105,86 @@ class RegistrarPersonal(BasePage):
     def __init__(self, master, app):
         super().__init__(master, app)
         wrap = ctk.CTkFrame(self, fg_color="transparent")
-        wrap.pack(fill="both", expand=True, padx=24, pady=16)
-        titulo_pagina(wrap, "Registrar personal", "Agrega a un nuevo empleado al sistema")
+        wrap.pack(fill="both", expand=True)
+        encabezado_pagina(wrap, app, "Registrar personal",
+                          "Agrega a un nuevo empleado al sistema")
+
         form = tarjeta(wrap)
-        form.pack(fill="x", pady=4)
+        form.pack(fill="both", expand=True, padx=32, pady=(24, 32))
         g = ctk.CTkFrame(form, fg_color="transparent")
-        g.pack(fill="x", padx=16, pady=16)
-        for i in range(3): g.grid_columnconfigure(i, weight=1)
+        g.pack(fill="x", padx=28, pady=28)
+        for i in range(3):
+            g.grid_columnconfigure(i, weight=1, uniform="col")
+
         self.vars = {}
-        def add(label, key, r,c, placeholder="", colspan=1, widget="entry", values=None):
-            etiqueta(g,label,bold=True).grid(row=r*2,column=c,sticky="w",padx=8,pady=(6,0),columnspan=colspan)
-            if widget=="combo":
-                w = ctk.CTkComboBox(g, values=values or [], height=38, border_color=COLORES["borde_input"])
-                if values:
-                    w.set(values[0])
+
+        def add(label, key, r, c, placeholder="", colspan=1, widget="entry",
+                values=None, icono_nombre=None):
+            etiqueta(g, label, obligatorio=True).grid(
+                row=r * 2, column=c, sticky="w", padx=(0, 16),
+                columnspan=colspan, pady=(0, 6))
+            if widget == "combo":
+                opts = list(values or [])
+                w = ctk.CTkComboBox(g, values=opts, height=40, corner_radius=4,
+                                    border_width=1, border_color=COLORES["borde_input"],
+                                    fg_color=COLORES["blanco"],
+                                    text_color=COLORES["texto"], font=FUENTES["texto"],
+                                    button_color=COLORES["borde_input"])
+                w.set(opts[0] if opts else "")
+                destino = w
+            elif icono_nombre:
+                destino = ctk.CTkFrame(g, fg_color="transparent")
+                caja, w = campo_con_icono(destino, icono_nombre, placeholder,
+                                          ancho=200)
+                caja.pack(fill="x")
             else:
                 w = entrada(g, placeholder=placeholder)
-            w.grid(row=r*2+1,column=c,sticky="ew",padx=8,pady=(0,6),columnspan=colspan)
-            self.vars[key]=w
-        add("Número de empleado","numero_empleado",0,0,"Ej. 1007")
-        add("Puesto","puesto",0,1,widget="combo",values=["Docente","Administrativo","Prefecto","Intendencia"])
-        add("Nombre(s)","nombre1",1,0)
-        add("Apellido paterno","apellido1",1,1)
-        add("Apellido materno","apellido2",1,2)
-        add("Codigo Postal","cp",2,0)
-        add("Calle","calle",2,1)
-        add("Colonia","colonia",2,2)
-        add("Correo electrónico","correo",3,0,"correo@secundaria.edu.mx",colspan=2)
-        add("Teléfono","telefono",3,2,"618 000 0000")
-        add("Estatus","estatus",4,0,widget="combo",values=["Matutino","Vespertino"])
-        add("Área","area",4,1,widget="combo",
-            values=["Matemáticas", "Español", "Ciencias", "Historia",
-                    "Inglés", "Educación Física", "General"])
-        add("Fecha de ingreso","fecha_ingreso",4,2, datetime.now().strftime("%d/%m/%Y"))
+                destino = w
+            destino.grid(row=r * 2 + 1, column=c, sticky="ew", padx=(0, 16),
+                         pady=(0, 14), columnspan=colspan)
+            self.vars[key] = w
 
-        actions = ctk.CTkFrame(form, fg_color="transparent")
-        actions.pack(fill="x", padx=16, pady=(0,16))
-        btns = ctk.CTkFrame(actions, fg_color="transparent"); btns.pack(side="right")
-        boton_secundario(btns, "Cancelar", command=self.limpiar, width=120).pack(side="left", padx=6)
-        boton_con_icono(btns, "Guardar empleado", "check", command=self.guardar,
-                        width=180).pack(side="left", padx=6)
-        ctk.CTkButton(form, text="   Capturar rostro (opcional)", image=icono("user", 20),
-                      compound="left", border_spacing=8, anchor="w",
-                      command=self.capturar_rostro,
-                      fg_color="transparent", border_width=1, border_color=COLORES["borde_input"],
-                      text_color=COLORES["texto"], hover_color="#F3F4F6", height=34).pack(anchor="w", padx=24, pady=(0,12))
-        self.msg = ctk.CTkLabel(form, text="", font=FUENTES["texto"], text_color="#059669")
-        self.msg.pack(anchor="e", padx=24, pady=(0,8))
+        add("Número de empleado", "numero_empleado", 0, 0, "Ej. 1007",
+            icono_nombre="user")
+        add("Puesto", "puesto", 0, 1, widget="combo",
+            values=["Selecciona un puesto", "Docente", "Administrativo",
+                    "Prefecto", "Intendencia"])
+        add("Nombre(s)", "nombre1", 1, 0)
+        add("Apellido paterno", "apellido1", 1, 1)
+        add("Apellido materno", "apellido2", 1, 2)
+        add("Codigo Postal", "cp", 2, 0, "Codigo postal")
+        add("Calle", "calle", 2, 1, "Calle")
+        add("Colonia", "colonia", 2, 2, "Colonia")
+        add("Correo electrónico", "correo", 3, 0, "correo@secundaria.edu.mx")
+        add("Teléfono", "telefono", 3, 1, "618 000 0000")
+        add("Estatus", "estatus", 3, 2, widget="combo",
+            values=["Selecciona un estatus", "Matutino", "Vespertino"])
+        add("Área", "area", 4, 0, widget="combo",
+            values=["Selecciona un área", "Matemáticas", "Español", "Ciencias",
+                    "Historia", "Inglés", "Educación Física", "General"])
+        add("Fecha de ingreso", "fecha_ingreso", 4, 1, "aaaa/mm/dd",
+            icono_nombre="calendar")
+
+        acciones = ctk.CTkFrame(form, fg_color="transparent")
+        acciones.pack(fill="x", padx=28, pady=(4, 20))
+        btns = ctk.CTkFrame(acciones, fg_color="transparent")
+        btns.pack(side="right")
+        boton_secundario(btns, "Cancelar", command=self.limpiar,
+                         width=120).pack(side="left", padx=(0, 12))
+        boton_con_icono(btns, "Guardar empleado", "check",
+                        command=self.guardar, width=190).pack(side="left")
+
+        # OpenCV: se conserva el acceso a la cámara existente.
+        ctk.CTkButton(form, text="Capturar rostro (opcional)",
+                      image=icono("user", 18), compound="left",
+                      command=self.capturar_rostro, fg_color="transparent",
+                      border_width=1, border_color=COLORES["borde_input"],
+                      text_color=COLORES["texto"], hover_color=COLORES["fila_hover"],
+                      corner_radius=4, height=32, font=FUENTES["texto"]).pack(
+                          anchor="w", padx=28, pady=(0, 8))
+        self.msg = ctk.CTkLabel(form, text="", font=FUENTES["texto"],
+                                text_color="#059669")
+        self.msg.pack(anchor="e", padx=28, pady=(0, 12))
 
     def val(self,k):
         w=self.vars[k]; return w.get() if hasattr(w,'get') else ""
