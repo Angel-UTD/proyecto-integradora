@@ -1069,30 +1069,31 @@ class ModificarChecado(BasePage):
     def __init__(self, master, app):
         super().__init__(master, app)
         wrap = ctk.CTkFrame(self, fg_color="transparent")
-        wrap.pack(fill="both", expand=True, padx=(26, 20), pady=(22, 18))
-        titulo_pagina(wrap, "Modificar checado",
-                      "Busca el checado por su ID y corrige la información")
+        wrap.pack(fill="both", expand=True)
+        encabezado_pagina(wrap, app, "Modificar checado",
+                          "Busca el checado por su ID y corrige la información")
 
         busqueda = tarjeta_filtros(wrap)
-        busqueda.pack(fill="x", pady=(0, 14))
+        busqueda.pack(fill="x", padx=32, pady=(24, 24))
         bf = ctk.CTkFrame(busqueda, fg_color="transparent")
-        bf.pack(fill="x", padx=16, pady=14)
-        etiqueta(bf, "ID del checado", bold=True).pack(anchor="w", pady=(0, 6))
-        fila = ctk.CTkFrame(bf, fg_color="transparent")
-        fila.pack(fill="x")
-        marco, self.id_entry = campo_con_icono(fila, "clipboard_check",
-                                               placeholder="Ej. 2051", ancho=300)
-        marco.pack(side="left", fill="x", expand=True)
-        boton_con_icono(fila, "Buscar", "search", command=self.buscar,
-                        width=130, height=34).pack(side="left", padx=(10, 0))
+        bf.pack(fill="x", padx=20, pady=20)
+        bf.grid_columnconfigure(0, weight=1)
+
+        etiqueta(bf, "ID del checado", obligatorio=True).grid(
+            row=0, column=0, sticky="w", pady=(0, 6))
+        marco, self.id_entry = campo_con_icono(bf, "clipboard_check",
+                                               placeholder="Ej. 2051", ancho=260)
+        marco.grid(row=1, column=0, sticky="ew")
+        boton_con_icono(bf, "Buscar", "search", command=self.buscar,
+                        width=130, height=40).grid(row=1, column=1, padx=(16, 0))
         self.id_entry.bind("<Return>", lambda e: self.buscar())
 
         form = tarjeta(wrap)
-        form.pack(fill="both", expand=True)
+        form.pack(fill="both", expand=True, padx=32, pady=(0, 32))
         g = ctk.CTkFrame(form, fg_color="transparent")
-        g.pack(fill="x", padx=24, pady=24)
+        g.pack(fill="x", padx=28, pady=28)
         for i in range(3):
-            g.grid_columnconfigure(i, weight=1)
+            g.grid_columnconfigure(i, weight=1, uniform="col")
 
         self.campos = {}
         self._campo(g, "ID del checado", "id", 0, 0, solo_lectura=True)
@@ -1101,35 +1102,35 @@ class ModificarChecado(BasePage):
         self._campo(g, "Fecha", "fecha", 2, 0, icono_nombre="calendar")
         self._campo(g, "Hora", "hora", 2, 1, icono_nombre="timer")
 
-        etiqueta(g, "Tipo de registro", bold=True).grid(
-            row=2, column=2, sticky="w", padx=10, pady=(0, 6))
+        etiqueta(g, "Tipo de registro", obligatorio=True).grid(
+            row=2, column=2, sticky="w", padx=(0, 16), pady=(0, 6))
         segmentado = ctk.CTkFrame(g, fg_color=COLORES["blanco"], border_width=1,
                                    border_color=COLORES["borde_input"],
-                                   corner_radius=6, height=34)
-        segmentado.grid(row=3, column=2, sticky="ew", padx=10, pady=(0, 14))
+                                   corner_radius=4, height=40)
+        segmentado.grid(row=3, column=2, sticky="ew", padx=(0, 16), pady=(0, 14))
         segmentado.pack_propagate(False)
         self.tipo_var = ctk.StringVar(value="Entrada")
         self.btn_entrada = ctk.CTkButton(
-            segmentado, text="Entrada", width=90, height=28, corner_radius=5,
+            segmentado, text="Entrada", width=100, height=32, corner_radius=4,
             font=FUENTES["boton"], command=lambda: self.set_tipo("Entrada"))
         self.btn_salida = ctk.CTkButton(
-            segmentado, text="Salida", width=90, height=28, corner_radius=5,
+            segmentado, text="Salida", width=100, height=32, corner_radius=4,
             font=FUENTES["boton"], command=lambda: self.set_tipo("Salida"))
-        self.btn_entrada.pack(side="left", padx=(3, 0), pady=2)
-        self.btn_salida.pack(side="left", padx=(0, 3), pady=2)
+        self.btn_entrada.pack(side="left", padx=(3, 0), pady=3)
+        self.btn_salida.pack(side="left", padx=(0, 3), pady=3)
         self.set_tipo("Entrada")
 
         acciones = ctk.CTkFrame(form, fg_color="transparent")
-        acciones.pack(fill="x", padx=24, pady=(4, 24))
+        acciones.pack(fill="x", side="bottom", padx=28, pady=(4, 20))
         self.msg = ctk.CTkLabel(acciones, text="", font=FUENTES["texto"],
                                 text_color="#059669")
         self.msg.pack(side="left")
         btns = ctk.CTkFrame(acciones, fg_color="transparent")
         btns.pack(side="right")
         boton_secundario(btns, "Cancelar", command=self.limpiar,
-                         width=120, height=36).pack(side="left", padx=(0, 10))
+                         width=120).pack(side="left", padx=(0, 12))
         boton_con_icono(btns, "Guardar cambios", "check", command=self.guardar,
-                        width=170, height=36).pack(side="left")
+                        width=190).pack(side="left")
 
         self.campos["numero"].bind("<FocusOut>", self.autollenar)
         self.actual = None
