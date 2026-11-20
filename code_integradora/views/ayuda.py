@@ -19,15 +19,8 @@ class CentroAyuda(BasePage):
         nav.pack(fill="x", padx=32, pady=(32, 0))
         boton_volver(nav, app).pack(anchor="w")
 
-        cabecera = ctk.CTkFrame(self, fg_color="transparent")
-        cabecera.pack(fill="x", padx=32, pady=(24, 0))
-        ctk.CTkLabel(cabecera, text=ayuda.TITULO, font=FUENTES["titulo"],
-                     text_color=COLORES["texto"]).pack()
-        ctk.CTkLabel(cabecera, text=ayuda.SUBTITULO, font=FUENTES["subtitulo"],
-                     text_color=COLORES["texto_secundario"]).pack(pady=(4, 0))
-
         self.zona = ctk.CTkFrame(self, fg_color="transparent")
-        self.zona.pack(fill="both", expand=True, padx=32, pady=(24, 32))
+        self.zona.pack(fill="both", expand=True)
         self.mostrar_inicio()
 
     def _limpiar(self):
@@ -37,31 +30,41 @@ class CentroAyuda(BasePage):
     def mostrar_inicio(self):
         """Muestra las tres tarjetas del Centro de Ayuda."""
         self._limpiar()
-        cont = ctk.CTkFrame(self.zona, fg_color="transparent")
-        cont.pack(expand=True)
-        tarjetas = ctk.CTkFrame(cont, fg_color="transparent")
-        tarjetas.pack()
+        bloque = ctk.CTkFrame(self.zona, fg_color="transparent")
+        bloque.pack(expand=True)
+
+        cabecera = ctk.CTkFrame(bloque, fg_color="transparent")
+        cabecera.pack(fill="x")
+        ctk.CTkLabel(cabecera, text=ayuda.TITULO, font=FUENTES["bienvenido"],
+                     text_color=COLORES["texto"]).pack()
+        ctk.CTkLabel(cabecera, text=ayuda.SUBTITULO,
+                     font=FUENTES["subtitulo_grande"],
+                     text_color=COLORES["texto_secundario"]).pack(pady=(8, 0))
+
+        tarjetas = ctk.CTkFrame(bloque, fg_color="transparent")
+        tarjetas.pack(pady=(40, 0))
 
         for i, modulo in enumerate(ayuda.MODULOS):
             card = tarjeta(tarjetas, width=311, height=292)
-            card.grid(row=0, column=i, padx=(0, 32) if i < 2 else 0)
+            card.grid(row=0, column=i, padx=(0, 44) if i < 2 else 0)
             card.grid_propagate(False)
+            card.pack_propagate(False)
 
             inner = ctk.CTkFrame(card, fg_color="transparent")
-            inner.pack(fill="both", expand=True, padx=24, pady=24)
+            inner.pack(fill="both", expand=True, padx=33, pady=33)
 
-            circulo_icono(inner, modulo["icono"], size=72, imagen=32).pack(
+            circulo_icono(inner, modulo["icono"], size=72, imagen=40).pack(
                 anchor="w")
             ctk.CTkLabel(inner, text=modulo["titulo"],
                          font=FUENTES["titulo_tarjeta"],
-                         text_color=COLORES["texto"]).pack(anchor="w", pady=(18, 0))
+                         text_color=COLORES["texto"]).pack(anchor="w", pady=(12, 0))
             ctk.CTkLabel(inner, text=modulo["descripcion"], font=FUENTES["texto"],
                          text_color=COLORES["texto_secundario"],
-                         wraplength=263, justify="left", anchor="w").pack(
+                         wraplength=245, justify="left", anchor="w").pack(
                              anchor="w", pady=(8, 0))
             boton_primario(inner, modulo["boton"],
                            command=lambda k=modulo["key"]: self.mostrar(k),
-                           height=40).pack(side="bottom", fill="x")
+                           height=44).pack(side="bottom", fill="x", pady=(16, 0))
 
     def mostrar(self, clave):
         """Abre una vista interna conservando el mismo encabezado."""

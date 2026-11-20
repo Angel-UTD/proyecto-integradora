@@ -350,4 +350,8 @@ def circulo_icono(parent, nombre, size=72, imagen=36):
                            fg_color=COLORES["gris_icono"],
                            corner_radius=size // 2)
     circulo.pack_propagate(False)
+    circulo.grid_propagate(False)
+    # CTkLabel reserva `corner_radius` de padx para el texto; aquí el círculo
+    # mide 72 y sin este ajuste el ícono queda en 1x1.
+    circulo._label.grid_configure(padx=0)
     return circulo

@@ -13,21 +13,21 @@ MODULOS = (
         "titulo": "Guía rápida",
         "descripcion": "Pasos breves para registrar personal y checados",
         "boton": "Ir a la guía",
-        "icono": "document_list",
+        "icono": "guia",
     },
     {
         "key": "preguntas",
         "titulo": "Preguntas Frecuentes",
         "descripcion": "Resuelve dudas sobre reportes, horarios y correcciones.",
         "boton": "Ver preguntas",
-        "icono": "question",
+        "icono": "preguntas",
     },
     {
         "key": "soporte",
         "titulo": "Soporte",
         "descripcion": "Contacto al administrador en caso de fallos o bloqueos.",
         "boton": "Contactar soporte",
-        "icono": "headset",
+        "icono": "soporte",
     },
 )
 
