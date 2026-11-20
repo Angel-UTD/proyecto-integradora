@@ -1,11 +1,16 @@
 ﻿import customtkinter as ctk
-import tkinter
-import os, sys
+import os
+import sys
+
 # ensure local imports work when run from code_integradora
 sys.path.insert(0, os.path.dirname(__file__))
 
+from PIL import Image
+
 from views.theme import COLORES, FUENTES
-from views.components.ui import tarjeta, boton_primario, entrada, etiqueta
+from views.components.ui import (
+    tarjeta, boton_primario, campo_con_icono, icono,
+)
 from views.components.sidebar import BarraLateral
 from views.pages import (
     MenuPrincipal, RegistrarPersonal, RegistrarChecado, TablaPage,
@@ -16,30 +21,24 @@ import data_store
 
 ctk.set_appearance_mode("light")
 ctk.set_default_color_theme("blue")
+# El mockup está medido a 1280x800: evita que la escala de Windows lo agrande.
+ctk.set_widget_scaling(1.0)
+ctk.set_window_scaling(1.0)
+
 
 class App(ctk.CTk):
     def __init__(self):
         super().__init__()
         self.title("Sistema CADI - Control de asistencia")
-        self.after(0, lambda: self.state("zoomed"))  # maximizar ventana al iniciar
-        self.geometry("1200x760")
-        self.minsize(1000, 680)
+        self.geometry("1280x800")
+        self.minsize(1100, 700)
+        self.resizable(True, True)
         self.configure(fg_color=COLORES["fondo"])
         data_store.init_db()
         self.current_user = None
         self.container = ctk.CTkFrame(self, fg_color=COLORES["fondo"])
         self.container.pack(fill="both", expand=True)
         self.show_login()
-        # Obtiene el tamaño de la pantalla
-        _tmp = tkinter.Tk()
-        _tmp.withdraw()
-        WINDOW = (_tmp.winfo_screenwidth(), _tmp.winfo_screenheight())
-        _tmp.destroy()
-        del _tmp
-        self.attributes("-fullscreen", True)
-        self.bind("<F11>", lambda event: self.attributes("-fullscreen", not self.attributes("-fullscreen")))
-        self.bind("<Escape>", lambda event: self.attributes("-fullscreen", False))
-
 
     def clear(self):
         for w in self.container.winfo_children():
@@ -49,44 +48,74 @@ class App(ctk.CTk):
         self.clear()
         self.current_user = None
         wrap = ctk.CTkFrame(self.container, fg_color=COLORES["fondo"])
-        wrap.pack(expand=True)
-        card = tarjeta(wrap, width=460, height=540)
-        card.pack(padx=20, pady=20)
+        wrap.pack(fill="both", expand=True)
+
+        card = tarjeta(wrap, width=394, height=580)
+        card.pack(expand=True)
         card.pack_propagate(False)
+
         inner = ctk.CTkFrame(card, fg_color="transparent")
-        inner.pack(fill="both", expand=True, padx=32, pady=24)
-        # logo centrado
+        inner.pack(fill="both", expand=True, padx=40, pady=40)
+
+        # Área de logo 322x179; la imagen mide ~168 px de alto.
+        logo_area = ctk.CTkFrame(inner, fg_color="transparent", width=314, height=179)
+        logo_area.pack(pady=(0, 22))
+        logo_area.pack_propagate(False)
         try:
-            from PIL import Image
             assets = os.path.join(os.path.dirname(__file__), "assets")
-            logo_path = next((os.path.join(assets, n) for n in ("logo.jpg","logo.jpeg","logo.png") if os.path.exists(os.path.join(assets, n))), None)
-            if logo_path:
-                img = Image.open(logo_path)
-                self._login_logo = ctk.CTkImage(light_image=img, dark_image=img, size=(180,180))
-                ctk.CTkLabel(inner, image=self._login_logo, text="").pack(anchor="center", pady=(0,6))
+            ruta = next((os.path.join(assets, n)
+                         for n in ("logo.png", "logo.jpg", "logo.jpeg")
+                         if os.path.exists(os.path.join(assets, n))), None)
+            if ruta:
+                img = Image.open(ruta).convert("RGBA")
+                alto = 168
+                ancho = min(314, round(img.width * alto / img.height))
+                self._login_logo = ctk.CTkImage(light_image=img, dark_image=img,
+                                                size=(ancho, alto))
+                ctk.CTkLabel(logo_area, image=self._login_logo, text="").pack(
+                    expand=True)
             else:
-                ctk.CTkLabel(inner, text="Sistema CADI", font=("Segoe UI",13,"bold"), text_color=COLORES["texto"]).pack(anchor="center")
+                ctk.CTkLabel(logo_area, text="Sistema CADI",
+                             font=FUENTES["titulo"],
+                             text_color=COLORES["texto"]).pack(expand=True)
         except Exception:
-            ctk.CTkLabel(inner, text="Sistema CADI", font=("Segoe UI",13,"bold"), text_color=COLORES["texto"]).pack(anchor="center")
-        ctk.CTkLabel(inner, text="Iniciar sesión", font=("Segoe UI",26,"bold"), text_color=COLORES["texto"]).pack(anchor="w", pady=(6,0))
-        ctk.CTkLabel(inner, text="Ingresa tu número de empleado y contraseña para continuar.",
-                     font=FUENTES["subtitulo"], text_color=COLORES["texto_secundario"], wraplength=360, justify="left").pack(anchor="w", pady=(2,14))
-        etiqueta(inner, "Número de empleado", bold=True).pack(anchor="w")
-        self.login_user = entrada(inner, placeholder="Ej. 0001")
-        self.login_user.pack(fill="x", pady=(4,10))
-        etiqueta(inner, "Contraseña", bold=True).pack(anchor="w")
-        self.login_pass = entrada(inner, placeholder="Contraseña", show="•")
-        self.login_pass.pack(fill="x", pady=(4,18))
-        boton_primario(inner, "Iniciar sesión", command=self.do_login, height=44).pack(fill="x", pady=(0,4))
-        self.login_msg = ctk.CTkLabel(inner, text="", text_color=COLORES["pill_rojo_texto"], font=FUENTES["texto"])
-        self.login_msg.pack(anchor="w", pady=(6,0))
-        
+            ctk.CTkLabel(logo_area, text="Sistema CADI",
+                         font=FUENTES["titulo"],
+                         text_color=COLORES["texto"]).pack(expand=True)
+
+        ctk.CTkLabel(inner, text="Iniciar sesión", font=FUENTES["titulo"],
+                     text_color=COLORES["texto"]).pack(anchor="w")
+        ctk.CTkLabel(inner,
+                     text="Ingresa tu número de empleado y contraseña para continuar.",
+                     font=FUENTES["subtitulo"], text_color=COLORES["texto_secundario"],
+                     wraplength=314, justify="left", anchor="w").pack(
+                         anchor="w", pady=(6, 22))
+
+        ctk.CTkLabel(inner, text="Número de empleado", font=FUENTES["label"],
+                     text_color=COLORES["texto"], anchor="w").pack(anchor="w")
+        _, self.login_user = campo_con_icono(inner, "user", "Ej. 0001",
+                                             ancho=314)
+        self.login_user.pack(pady=(6, 22))
+
+        ctk.CTkLabel(inner, text="Contraseña", font=FUENTES["label"],
+                     text_color=COLORES["texto"], anchor="w").pack(anchor="w")
+        _, self.login_pass = campo_con_icono(inner, "key", "••••••••",
+                                             ancho=314, show="•")
+        self.login_pass.pack(pady=(6, 22))
+
+        boton_primario(inner, "Iniciar sesión", command=self.do_login,
+                       height=44).pack(fill="x")
+        self.login_msg = ctk.CTkLabel(inner, text="", font=FUENTES["texto"],
+                                      text_color=COLORES["obligatorio"])
+        self.login_msg.pack(anchor="w", pady=(8, 0))
 
     def do_login(self):
-        u = self.login_user.get().strip(); p = self.login_pass.get().strip()
+        u = self.login_user.get().strip()
+        p = self.login_pass.get().strip()
         if not u or not p:
-            self.login_msg.configure(text="Ingresa usuario y contraseña."); return
-        user = data_store.verify_login(u,p)
+            self.login_msg.configure(text="Ingresa usuario y contraseña.")
+            return
+        user = data_store.verify_login(u, p)
         if user:
             self.current_user = user
             self.show_main_shell("menu")
@@ -101,7 +130,7 @@ class App(ctk.CTk):
             vista = CentroAyuda(shell, self) if page_key == "ayuda" else MenuPrincipal(shell, self)
             vista.pack(fill="both", expand=True)
             return
-        # internal layout with sidebar
+
         layout = ctk.CTkFrame(shell, fg_color=COLORES["fondo"])
         layout.pack(fill="both", expand=True)
         self.sidebar = BarraLateral(layout, self.show_page, self.logout)
@@ -111,7 +140,8 @@ class App(ctk.CTk):
         self.render_page(page_key)
 
     def render_page(self, key):
-        for w in self.page_area.winfo_children(): w.destroy()
+        for w in self.page_area.winfo_children():
+            w.destroy()
         self.sidebar.set_active(key)
         pages = {
             "p_reg": lambda: RegistrarPersonal(self.page_area, self),
@@ -120,7 +150,9 @@ class App(ctk.CTk):
             "c_reg": lambda: RegistrarChecado(self.page_area, self),
             "c_act": lambda: ModificarChecado(self.page_area, self),
             "c_hist": lambda: HistorialChecados(self.page_area, self),
-            "c_del": lambda: TablaPage(self.page_area, self, "Eliminar checado", "Selecciona un checado (ID) y elimínalo del historial vigente", modo="c_del"),
+            "c_del": lambda: TablaPage(self.page_area, self, "Eliminar checado",
+                                       "Selecciona un checado (ID) y elimínalo del historial vigente",
+                                       modo="c_del"),
         }
         view = pages.get(key, lambda: RegistrarChecado(self.page_area, self))()
         view.pack(fill="both", expand=True)
@@ -128,20 +160,15 @@ class App(ctk.CTk):
     def show_page(self, key):
         if key in ("menu", "ayuda"):
             self.show_main_shell(key)
+        elif not hasattr(self, "page_area") or not self.page_area.winfo_exists():
+            self.show_main_shell(key)
         else:
-            # if currently in menu-only view, rebuild shell
-            if not hasattr(self, 'page_area') or not self.page_area.winfo_exists():
-                self.show_main_shell(key)
-            else:
-                self.render_page(key)
+            self.render_page(key)
 
     def logout(self):
         self.show_login()
 
+
 if __name__ == "__main__":
     app = App()
     app.mainloop()
-
-
-
-

@@ -241,6 +241,30 @@ def help(c):  # Ayuda en la barra lateral
     c.text((10.3, 7), "?", size=8)
 
 
+def menu(c):  # Hamburguesa de la barra lateral
+    for y in (6, 12, 18):
+        c.line([(3, y), (21, y)])
+
+
+def undo(c):  # Flecha de regreso
+    c.line([(4, 11), (11, 4), (18, 11)])
+    c.line([(4, 11), (11, 18), (18, 11)])
+    c.line([(11, 4), (11, 18)])
+
+
+def key(c):  # Icono de contraseña
+    c.line(circle(8, 9, 4.5))
+    c.line([(11, 12), (21, 21)])
+    c.line([(17, 17), (19, 15)])
+    c.line([(19, 19), (21, 17)])
+
+
+def warning_triangle(c):  # Aviso de eliminación
+    c.line([(12, 3), (22, 20), (2, 20)], closed=True)
+    c.line([(12, 9), (12, 14.5)])
+    c.line([(12, 17), (12.1, 17)])
+
+
 ICONS = {
     "home": home, "user_plus": user_plus, "user": user_solid, "refresh": refresh,
     "search": search, "clock_plus": clock_plus, "pencil": pencil, "history": history,
@@ -250,7 +274,8 @@ ICONS = {
     "chevron_down": chevron_down,
     "chevron_left": chevron_left, "chevron_right": chevron_right,
     "document_list": document_list, "question": question, "headset": headset,
-    "help": help,
+    "help": help, "menu": menu, "undo": undo, "key": key,
+    "warning_triangle": warning_triangle,
 }
 
 
