@@ -64,14 +64,14 @@ class App(ctk.CTk):
         wrap.pack(fill="both", expand=True)
 
         card = tarjeta(wrap, width=394, height=580)
-        card.pack(expand=True)
+        card.place(relx=0.5, rely=0.5, anchor="center")
         card.pack_propagate(False)
 
         inner = ctk.CTkFrame(card, fg_color="transparent")
         inner.pack(fill="both", expand=True, padx=40, pady=40)
 
         # Área de logo 322x179; la imagen mide ~168 px de alto.
-        logo_area = ctk.CTkFrame(inner, fg_color="transparent", width=314, height=179)
+        logo_area = ctk.CTkFrame(inner, fg_color="transparent", width=314, height=170)
         logo_area.pack(pady=(0, 22))
         logo_area.pack_propagate(False)
         try:
@@ -102,27 +102,30 @@ class App(ctk.CTk):
                      text="Ingresa tu número de empleado y contraseña para continuar.",
                      font=FUENTES["subtitulo"], text_color=COLORES["texto_secundario"],
                      wraplength=314, justify="left", anchor="w").pack(
-                         anchor="w", pady=(6, 22))
+                         anchor="w", pady=(6, 11))
 
         ctk.CTkLabel(inner, text="Número de empleado", font=FUENTES["label"],
                      text_color=COLORES["texto"], anchor="w").pack(anchor="w")
         caja_user, self.login_user = campo_con_icono(inner, "user", "Ej. 0001",
                                                      ancho=314)
-        caja_user.pack(pady=(6, 22))
+        caja_user.pack(pady=(6, 18))
         self.login_user.bind("<Return>", lambda e: self.do_login())
 
         ctk.CTkLabel(inner, text="Contraseña", font=FUENTES["label"],
                      text_color=COLORES["texto"], anchor="w").pack(anchor="w")
-        caja_pass, self.login_pass = campo_con_icono(inner, "key", "••••••••",
-                                                     ancho=314, show="•")
-        caja_pass.pack(pady=(6, 22))
+        caja_pass, self.login_pass = campo_con_icono(
+            inner, "key", "••••••••", ancho=314, show="•",
+            placeholder_text_color=COLORES["texto"])
+        caja_pass.pack(pady=(6, 19))
         self.login_pass.bind("<Return>", lambda e: self.do_login())
 
         boton_primario(inner, "Iniciar sesión", command=self.do_login,
                        height=44).pack(fill="x")
         self.login_msg = ctk.CTkLabel(inner, text="", font=FUENTES["texto"],
-                                      text_color=COLORES["obligatorio"])
+                                      text_color=COLORES["obligatorio"],
+                                      wraplength=314, height=32, justify="left")
         self.login_msg.pack(anchor="w", pady=(8, 0))
+        self.login_msg.pack_propagate(False)
 
     def do_login(self):
         # Evita un segundo envío (Enter doble / doble clic) cuando la vista

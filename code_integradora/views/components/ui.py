@@ -212,11 +212,12 @@ def campo_con_icono(parent, nombre_icono, placeholder="", ancho=220, **kwargs):
     ctk.CTkLabel(caja, text="", image=icono(nombre_icono)).grid(
         row=0, column=0, padx=(12, 8), pady=8)
 
-    entry = ctk.CTkEntry(caja, placeholder_text=placeholder, border_width=0,
-                         fg_color="transparent", height=30,
-                         text_color=COLORES["texto"],
-                         placeholder_text_color=COLORES["aux"],
-                         font=FUENTES["texto"], **kwargs)
+    params = dict(border_width=0, fg_color="transparent", height=30,
+                  text_color=COLORES["texto"],
+                  placeholder_text_color=COLORES["aux"],
+                  font=FUENTES["texto"])
+    params.update(kwargs)
+    entry = ctk.CTkEntry(caja, placeholder_text=placeholder, **params)
     entry.grid(row=0, column=1, sticky="ew", padx=(0, 12), pady=4)
     return caja, entry
 
