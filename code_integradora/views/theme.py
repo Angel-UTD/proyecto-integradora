@@ -113,6 +113,7 @@ FUENTES = {
     "menu": f(14, "medium"),
     "menu_small": f(12, "semibold"),  # PERSONAL / CHECADOS / AYUDA
     "tabla_encabezado": f(12, "semibold"),
+    "detalle_titulo": f(18, "bold"),
     "detalle_label": f(12, "regular"),
     "detalle_valor": f(14, "medium"),
     "chip": f(12, "medium"),

@@ -709,39 +709,40 @@ class ConsultarPersonal(BasePage):
         bf.pack(fill="x", padx=20, pady=20)
         bf.grid_columnconfigure(0, weight=1)
 
-        etiqueta(bf, "Número de empleado", obligatorio=True).grid(
+        etiqueta(bf, "Número de empleado/Nombre").grid(
             row=0, column=0, sticky="w", pady=(0, 6))
-        marco, self.numero = campo_con_icono(bf, "user",
-                                             placeholder="Ej. 1001", ancho=260)
+        marco, self.numero = campo_con_icono(
+            bf, "user", placeholder="Número de empleado o nombre", ancho=260)
         marco.grid(row=1, column=0, sticky="ew")
         boton_con_icono(bf, "Buscar", "search", command=self.buscar,
                         width=130, height=40).grid(row=1, column=1, padx=(16, 0))
         self.numero.bind("<Return>", lambda e: self.buscar())
 
+        pie = ctk.CTkFrame(wrap, fg_color="transparent")
+        pie.pack(fill="x", side="bottom", padx=32, pady=(16, 24))
+        boton_excel(pie, command=self.exportar).pack(side="left")
+        boton_pdf(pie, command=self.exportar_pdf).pack(side="left", padx=(12, 0))
+
         cuerpo = ctk.CTkFrame(wrap, fg_color="transparent")
         cuerpo.pack(fill="both", expand=True, padx=32)
-        cuerpo.grid_columnconfigure(0, weight=3)
-        cuerpo.grid_columnconfigure(1, weight=0, minsize=280)
+        cuerpo.grid_columnconfigure(0, weight=1)
+        cuerpo.grid_columnconfigure(1, weight=0, minsize=340)
 
         self.tabla = TablaDatos(
             cuerpo,
-            columnas=["ID EMP", "NOMBRE", "PUESTO"],
-            anchos=[90, 320, 200],
+            columnas=["NUM.\nEMPLEADO", "NOMBRE", "PUESTO"],
+            anchos=[90, 320, 180],
             on_select=self.mostrar_detalle,
+            por_pagina=5,
         )
         self.tabla.grid(row=0, column=0, sticky="nsew", padx=(0, 24))
 
         self.detalle = ctk.CTkFrame(
             cuerpo, fg_color=COLORES["blanco"], border_width=1,
-            border_color=COLORES["borde_suave"], corner_radius=8, width=280)
+            border_color=COLORES["borde_suave"], corner_radius=8, width=340)
         self.detalle.grid(row=0, column=1, sticky="nsew")
         self.detalle.grid_propagate(False)
         self._construir_detalle()
-
-        pie = ctk.CTkFrame(wrap, fg_color="transparent")
-        pie.pack(fill="x", padx=32, pady=(16, 24))
-        boton_excel(pie, command=self.exportar).pack(side="left")
-        boton_pdf(pie, command=self.exportar_pdf).pack(side="left", padx=(12, 0))
 
         self.empleados = []
         self.actual = None
@@ -750,28 +751,34 @@ class ConsultarPersonal(BasePage):
     def _construir_detalle(self):
         interior = ctk.CTkFrame(self.detalle, fg_color="transparent")
         interior.pack(fill="both", expand=True, padx=16, pady=16)
-        self.d_nombre = ctk.CTkLabel(interior, text="—", font=("Segoe UI", 14, "bold"),
-                                     text_color=COLORES["texto"], wraplength=240,
-                                     justify="center")
-        self.d_nombre.pack(anchor="center", pady=(4, 2))
+        self.d_nombre = ctk.CTkLabel(interior, text="—", font=FUENTES["detalle_titulo"],
+                                     text_color=COLORES["texto"], wraplength=300,
+                                     justify="center", height=26)
+        self.d_nombre.pack(anchor="center", pady=(0, 2))
+        self.d_nombre.pack_propagate(False)
         self.d_numero = ctk.CTkLabel(interior, text="Núm. de empleado —",
                                      font=FUENTES["texto"],
-                                     text_color=COLORES["texto_secundario"])
+                                     text_color=COLORES["aux"], height=20)
         self.d_numero.pack(anchor="center")
+        self.d_numero.pack_propagate(False)
         ctk.CTkFrame(interior, height=1, fg_color=COLORES["borde_suave"]).pack(
-            fill="x", pady=12)
+            fill="x", pady=8)
 
         self.d_vals = {}
         for texto, clave in (
             ("Puesto", "puesto"), ("Area", "area"),
             ("Estatus", "estatus"), ("Correo electrónico", "correo"),
             ("Teléfono", "telefono"), ("Fecha de ingreso", "fecha_ingreso"),
+            ("Dirección", "direccion"),
         ):
-            etiqueta(interior, texto, secundario=True).pack(anchor="w")
+            rotulo = etiqueta(interior, texto, secundario=True, height=18)
+            rotulo.pack(anchor="w")
+            rotulo.pack_propagate(False)
             valor = ctk.CTkLabel(interior, text="—", font=FUENTES["label_bold"],
                                  text_color=COLORES["texto"], anchor="w",
-                                 wraplength=240, justify="left")
-            valor.pack(anchor="w", pady=(1, 8))
+                                 wraplength=300, justify="left", height=20)
+            valor.pack(anchor="w", pady=(0, 6))
+            valor.pack_propagate(False)
             self.d_vals[clave] = valor
 
         acciones = ctk.CTkFrame(self.detalle, fg_color="transparent")
@@ -836,9 +843,21 @@ class ConsultarPersonal(BasePage):
             text="Inactivo" if str(turno).lower() == "inactivo" else "Activo")
         self.d_vals["correo"].configure(text=_limpio(p.get("correo")) or "—")
         self.d_vals["telefono"].configure(text=_limpio(p.get("telefono")) or "—")
-        ingreso = p.get("fecha_ingreso")
+        ingreso = str(p.get("fecha_ingreso") or "").strip()
+        # En la BD local el turno vive en "estatus": nunca se muestra como fecha.
+        if ingreso.lower() in ("matutino", "vespertino", "nocturno"):
+            ingreso = ""
         self.d_vals["fecha_ingreso"].configure(
             text=_fecha_mostrar(ingreso) if ingreso else "—")
+        direccion = " ".join(filter(None, (
+            f"Calle {str(p.get('calle') or '').strip()}".strip() or None
+            if p.get('calle') else None,
+            f"Col. {str(p.get('colonia') or '').strip()}".strip() or None
+            if p.get('colonia') else None,
+            f"C.P. {str(p.get('cp') or '').strip()}".strip() or None
+            if p.get('cp') else None,
+        )))
+        self.d_vals["direccion"].configure(text=direccion or "—")
 
     def editar(self):
         persona = getattr(self, "actual", None)
