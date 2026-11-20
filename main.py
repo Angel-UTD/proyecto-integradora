@@ -2,6 +2,7 @@
 Punto de entrada principal del proyecto (Sistema CADI - Checador).
 Ejecutar desde la raíz del repositorio:
 Hola chicos aqui se ejecuta todo :C
+del todo el proyecto, para iniciar la aplicación, ejecutar:
     python main.py
 """
 import os
