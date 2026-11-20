@@ -5,6 +5,7 @@ from data import ayuda
 from views.theme import COLORES, FUENTES
 from views.components.ui import (
     barra_superior, boton_primario, boton_secundario, icono, tarjeta,
+    boton_volver, circulo_icono,
 )
 from views.pages import BasePage
 
@@ -15,21 +16,18 @@ class CentroAyuda(BasePage):
         barra_superior(self, app)
 
         nav = ctk.CTkFrame(self, fg_color="transparent")
-        nav.pack(fill="x", padx=20, pady=(10, 0))
-        boton_secundario(nav, "← Menú principal",
-                         command=lambda: self.app.show_page("menu"),
-                         height=28, width=150,
-                         font=FUENTES["label"]).pack(anchor="w")
+        nav.pack(fill="x", padx=32, pady=(32, 0))
+        boton_volver(nav, app).pack(anchor="w")
 
         cabecera = ctk.CTkFrame(self, fg_color="transparent")
-        cabecera.pack(fill="x", pady=(14, 10))
+        cabecera.pack(fill="x", padx=32, pady=(24, 0))
         ctk.CTkLabel(cabecera, text=ayuda.TITULO, font=FUENTES["titulo"],
                      text_color=COLORES["texto"]).pack()
         ctk.CTkLabel(cabecera, text=ayuda.SUBTITULO, font=FUENTES["subtitulo"],
                      text_color=COLORES["texto_secundario"]).pack(pady=(4, 0))
 
         self.zona = ctk.CTkFrame(self, fg_color="transparent")
-        self.zona.pack(fill="both", expand=True, padx=24, pady=(0, 24))
+        self.zona.pack(fill="both", expand=True, padx=32, pady=(24, 32))
         self.mostrar_inicio()
 
     def _limpiar(self):
@@ -45,25 +43,25 @@ class CentroAyuda(BasePage):
         tarjetas.pack()
 
         for i, modulo in enumerate(ayuda.MODULOS):
-            card = tarjeta(tarjetas, width=330, height=250,
-                           border_color="#F0A0A0")
-            card.grid(row=0, column=i, padx=14, pady=10)
+            card = tarjeta(tarjetas, width=311, height=292)
+            card.grid(row=0, column=i, padx=(0, 32) if i < 2 else 0)
             card.grid_propagate(False)
 
-            ctk.CTkLabel(card, text="", image=icono(modulo["icono"], 30),
-                         width=56, height=56, fg_color=COLORES["gris_icono"],
-                         corner_radius=28).pack(anchor="w", padx=20, pady=(20, 12))
-            ctk.CTkLabel(card, text=modulo["titulo"],
-                         font=("Segoe UI", 17, "bold"),
-                         text_color=COLORES["texto"]).pack(anchor="w", padx=20)
-            ctk.CTkLabel(card, text=modulo["descripcion"], font=FUENTES["texto"],
+            inner = ctk.CTkFrame(card, fg_color="transparent")
+            inner.pack(fill="both", expand=True, padx=24, pady=24)
+
+            circulo_icono(inner, modulo["icono"], size=72, imagen=32).pack(
+                anchor="w")
+            ctk.CTkLabel(inner, text=modulo["titulo"],
+                         font=FUENTES["titulo_tarjeta"],
+                         text_color=COLORES["texto"]).pack(anchor="w", pady=(18, 0))
+            ctk.CTkLabel(inner, text=modulo["descripcion"], font=FUENTES["texto"],
                          text_color=COLORES["texto_secundario"],
-                         wraplength=288, justify="left", anchor="w").pack(
-                             anchor="w", padx=20, pady=(6, 0))
-            boton_primario(card, modulo["boton"],
+                         wraplength=263, justify="left", anchor="w").pack(
+                             anchor="w", pady=(8, 0))
+            boton_primario(inner, modulo["boton"],
                            command=lambda k=modulo["key"]: self.mostrar(k),
-                           height=36).pack(side="bottom", fill="x",
-                                           padx=20, pady=(0, 18))
+                           height=40).pack(side="bottom", fill="x")
 
     def mostrar(self, clave):
         """Abre una vista interna conservando el mismo encabezado."""
@@ -73,9 +71,10 @@ class CentroAyuda(BasePage):
 
         cab = ctk.CTkFrame(cont, fg_color="transparent")
         cab.pack(fill="x", pady=(0, 10))
-        boton_secundario(cab, "← Volver al Centro de Ayuda",
-                         command=self.mostrar_inicio, height=30, width=220,
-                         font=FUENTES["label"]).pack(anchor="w")
+        boton_secundario(cab, "Volver al Centro de Ayuda",
+                         command=self.mostrar_inicio, height=40, width=220,
+                         image=icono("undo", 18), compound="left",
+                         font=FUENTES["boton"]).pack(anchor="w")
 
         cuerpo = ctk.CTkFrame(cont, fg_color="transparent")
         cuerpo.pack(fill="both", expand=True)
@@ -170,7 +169,7 @@ class VistaSoporte(ctk.CTkFrame):
                      height=64, fg_color=COLORES["gris_icono"],
                      corner_radius=32).pack(anchor="w")
         ctk.CTkLabel(inner, text="Contacto del administrador",
-                     font=("Segoe UI", 18, "bold"),
+                     font=FUENTES["titulo"],
                      text_color=COLORES["texto"]).pack(anchor="w", pady=(14, 4))
         ctk.CTkLabel(inner,
                      text="Escríbenos o llámanos si necesitas ayuda con el sistema.",
