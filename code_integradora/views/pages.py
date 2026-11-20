@@ -400,35 +400,83 @@ class TablaPage(BasePage):
     """Página genérica con tabla para consultar/historial/actualizar/eliminar."""
     def __init__(self, master, app, titulo, subtitulo, modo="consultar"):
         super().__init__(master, app)
-        self.modo=modo
+        self.modo = modo
         wrap = ctk.CTkFrame(self, fg_color="transparent")
-        wrap.pack(fill="both", expand=True, padx=24, pady=16)
-        titulo_pagina(wrap, titulo, subtitulo)
-        card = tarjeta(wrap); card.pack(fill="both", expand=True)
-        top = ctk.CTkFrame(card, fg_color="transparent"); top.pack(fill="x", padx=16, pady=12)
-        marco, self.q = campo_con_icono(top, "search",
-                                        placeholder="Buscar por número o nombre...",
-                                        ancho=300)
-        marco.pack(side="left", fill="x", expand=True)
-        boton_con_icono(top, "Buscar", "search", command=self.refresh,
-                        width=110, height=36).pack(side="left", padx=(10, 0))
-        if modo in ("actualizar","eliminar","c_act","c_del"):
-            marco, self.sel_entry = campo_con_icono(
-                top, "user", placeholder="ID/No. a modificar/eliminar", ancho=220)
-            marco.pack(side="left", padx=10)
-            if modo == "c_del":
-                boton_con_icono(top, "Eliminar checado", "trash",
-                                command=self.eliminar, width=170, height=36).pack(side="left")
-            elif modo == "c_act":
-                boton_con_icono(top, "Cargar checado", "clipboard_check",
-                                command=self.cargar_checado, width=150, height=36).pack(side="left")
-                boton_con_icono(top, "Eliminar", "trash",
-                                command=self.eliminar, width=100, height=36).pack(side="left", padx=4)
-            elif modo=="actualizar":
-                boton_con_icono(top, "Cargar para editar", "pencil",
-                                command=self.cargar, width=150, height=36).pack(side="left")
+        wrap.pack(fill="both", expand=True)
+        encabezado_pagina(wrap, app, titulo, subtitulo)
 
-        if self.modo in ("historial","c_act","c_del","eliminar_checado"):
+        if modo == "c_del":
+            aviso = ctk.CTkFrame(wrap, fg_color=COLORES["aviso_fondo"],
+                                 corner_radius=8, border_width=1,
+                                 border_color=COLORES["aviso_borde"])
+            aviso.pack(fill="x", padx=32, pady=(24, 16))
+            fila_aviso = ctk.CTkFrame(aviso, fg_color="transparent")
+            fila_aviso.pack(fill="x", padx=16, pady=12)
+            ctk.CTkLabel(fila_aviso, text="",
+                         image=icono("warning_triangle", 24)).pack(
+                             side="left", padx=(0, 12))
+            ctk.CTkLabel(
+                fila_aviso,
+                text=("El checado se marcará como eliminado y dejará de mostrarse "
+                      "en los registros vigentes. Podrás consultarlo en el historial."),
+                font=FUENTES["texto"], text_color=COLORES["texto"],
+                justify="left", anchor="w").pack(side="left", fill="x", expand=True)
+
+        card = tarjeta(wrap)
+        card.pack(fill="both", expand=True, padx=32, pady=(0, 32))
+        top = ctk.CTkFrame(card, fg_color="transparent")
+        top.pack(fill="x", padx=20, pady=20)
+
+        if modo == "c_del":
+            etiqueta(top, "ID del checado", obligatorio=True).pack(anchor="w", pady=(0, 6))
+            fila = ctk.CTkFrame(top, fg_color="transparent")
+            fila.pack(fill="x")
+            marco, self.sel_entry = campo_con_icono(
+                fila, "clipboard_check", placeholder="Ej. 2051", ancho=260)
+            marco.pack(side="left")
+            boton_con_icono(
+                fila, "Eliminar checado", "trash", command=self.eliminar,
+                width=190, height=40, fg_color=COLORES["rojo"],
+                hover_color=COLORES["rojo_oscuro"],
+                text_color=COLORES["blanco"]).pack(side="left", padx=(16, 0))
+            self.sel_entry.bind("<Return>", lambda e: self.eliminar())
+        else:
+            marco, self.q = campo_con_icono(
+                top, "search", placeholder="Buscar por número o nombre...",
+                ancho=260)
+            marco.pack(side="left", fill="x", expand=True)
+            boton_con_icono(top, "Buscar", "search", command=self.refresh,
+                            width=130, height=40).pack(side="left", padx=(16, 0))
+            if modo in ("actualizar", "eliminar", "c_act"):
+                es_checado = modo.startswith("c_")
+                etiqueta(top, "ID del checado" if es_checado else "Número de empleado",
+                         bold=True).pack(anchor="w", pady=(16, 6))
+                fila = ctk.CTkFrame(top, fg_color="transparent")
+                fila.pack(fill="x")
+                marco, self.sel_entry = campo_con_icono(
+                    fila, "clipboard_check" if es_checado else "user",
+                    placeholder="Ej. 2051" if es_checado else "Ej. 1001",
+                    ancho=260)
+                marco.pack(side="left")
+                acciones = ctk.CTkFrame(fila, fg_color="transparent")
+                acciones.pack(side="left", padx=(16, 0))
+                if es_checado:
+                    boton_con_icono(acciones, "Cargar checado", "clipboard_check",
+                                    command=self.cargar_checado,
+                                    width=170, height=40).pack(side="left")
+                    boton_con_icono(acciones, "Eliminar", "trash",
+                                    command=self.eliminar,
+                                    width=120, height=40).pack(side="left", padx=(8, 0))
+                else:
+                    boton_con_icono(acciones, "Cargar para editar", "pencil",
+                                    command=self.cargar,
+                                    width=170, height=40).pack(side="left")
+
+        self.msg = ctk.CTkLabel(card, text="", font=FUENTES["texto"],
+                                text_color="#059669")
+        self.msg.pack(anchor="w", padx=20)
+
+        if self.modo in ("historial", "c_act", "c_del", "eliminar_checado"):
             columnas = ["ID", "NÚM. EMPLEADO", "NOMBRE", "FECHA", "HORA",
                         "TIPO", "ESTADO", "OBSERVACIÓN"]
             anchos = [55, 110, 190, 100, 80, 90, 90, 160]
@@ -439,7 +487,7 @@ class TablaPage(BasePage):
                         "CORREO", "TELÉFONO"]
             anchos = [60, 220, 180, 110, 220, 120]
             self.table = TablaDatos(card, columnas=columnas, anchos=anchos)
-        self.table.pack(fill="both", expand=True, padx=16, pady=(0,16))
+        self.table.pack(fill="both", expand=True, padx=20, pady=(8, 20))
         self.edit_frame = None
         self.refresh()
 
@@ -473,8 +521,14 @@ class TablaPage(BasePage):
 
     def eliminar(self):
         try:
-            cid=int(self.sel_entry.get().strip()); data_store.delete_checado(cid); self.refresh()
-        except Exception: pass
+            cid = int(self.sel_entry.get().strip())
+            data_store.delete_checado(cid)
+            self.refresh()
+            self.msg.configure(text=f"Checado {cid} eliminado.",
+                               text_color="#059669")
+        except Exception:
+            self.msg.configure(text="Ingresa un ID de checado válido.",
+                               text_color=COLORES["pill_rojo_texto"])
     def cargar(self):
         try:
             num=self.sel_entry.get().strip(); p=data_store.get_personal(num)
