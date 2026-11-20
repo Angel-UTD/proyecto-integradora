@@ -905,7 +905,7 @@ class ActualizarPersonal(BasePage):
         f.pack(fill="x", padx=20, pady=20)
         f.grid_columnconfigure(0, weight=1)
 
-        etiqueta(f, "Número de empleado", obligatorio=True).grid(
+        etiqueta(f, "Número de empleado").grid(
             row=0, column=0, sticky="w", pady=(0, 6))
         marco, self.sel_entry = campo_con_icono(
             f, "user", placeholder="Ej. 1001", ancho=260)
@@ -920,7 +920,8 @@ class ActualizarPersonal(BasePage):
                                 text_color="#059669")
         self.msg.pack(anchor="w", padx=32, pady=(0, 4))
 
-        self.edit_zone = ctk.CTkFrame(wrap, fg_color="transparent")
+        # El formulario es más alto que el cuerpo: se envuelve en scroll.
+        self.edit_zone = ctk.CTkScrollableFrame(wrap, fg_color="transparent")
         self.edit_zone.pack(fill="both", expand=True)
 
         self.tabla = None
@@ -932,26 +933,23 @@ class ActualizarPersonal(BasePage):
     def _construir_formulario(self):
         """Formulario persistente de 13 campos (mismo diseño que la pantalla 03)."""
         form = tarjeta(self.edit_zone)
-        form.pack(fill="both", expand=True, padx=32, pady=(0, 32))
+        form.pack(fill="x", padx=32, pady=(0, 32))
         g = ctk.CTkFrame(form, fg_color="transparent")
         g.pack(fill="x", padx=28, pady=28)
-        for i in range(3):
+        # Seis columnas para alternar filas de tercios y de mitades.
+        for i in range(6):
             g.grid_columnconfigure(i, weight=1, uniform="col")
 
         self.editor = {}
 
         def add(label, key, r, c, placeholder="", widget="entry", values=None,
-                icono_nombre=None):
+                icono_nombre=None, colspan=2):
             etiqueta(g, label, obligatorio=True).grid(
-                row=r * 2, column=c, sticky="w", padx=(0, 16), pady=(0, 6))
+                row=r * 2, column=c, sticky="w", padx=(0, 16), pady=(0, 6),
+                columnspan=colspan)
             if widget == "combo":
                 opts = list(values or [])
-                w = ctk.CTkComboBox(g, values=opts, height=40, corner_radius=4,
-                                    border_width=1,
-                                    border_color=COLORES["borde_input"],
-                                    fg_color=COLORES["blanco"],
-                                    text_color=COLORES["texto"],
-                                    font=FUENTES["texto"])
+                w = combo(g, opts)
                 w.set(opts[0] if opts else "")
                 destino = w
             elif icono_nombre:
@@ -963,26 +961,26 @@ class ActualizarPersonal(BasePage):
                 w = entrada(g, placeholder=placeholder)
                 destino = w
             destino.grid(row=r * 2 + 1, column=c, sticky="ew", padx=(0, 16),
-                         pady=(0, 14))
+                         pady=(0, 20), columnspan=colspan)
             self.editor[key] = w
 
         add("Número de empleado", "numero_empleado", 0, 0, "Ej. 1007",
-            icono_nombre="user")
-        add("Puesto", "puesto", 0, 1, widget="combo",
+            icono_nombre="user", colspan=3)
+        add("Puesto", "puesto", 0, 3, widget="combo", colspan=3,
             values=["Selecciona un puesto"] + self.PUESTOS)
-        add("Nombre(s)", "nombre1", 1, 0)
-        add("Apellido paterno", "apellido1", 1, 1)
-        add("Apellido materno", "apellido2", 1, 2)
+        add("Nombre(s)", "nombre1", 1, 0, "Nombre(s)")
+        add("Apellido paterno", "apellido1", 1, 2, "Apellido paterno")
+        add("Apellido materno", "apellido2", 1, 4, "Apellido materno")
         add("Codigo Postal", "cp", 2, 0, "Codigo postal")
-        add("Calle", "calle", 2, 1, "Calle")
-        add("Colonia", "colonia", 2, 2, "Colonia")
-        add("Correo electrónico", "correo", 3, 0, "correo@secundaria.edu.mx")
-        add("Teléfono", "telefono", 3, 1, "618 000 0000")
-        add("Estatus", "estatus", 3, 2, widget="combo",
+        add("Calle", "calle", 2, 2, "Calle")
+        add("Colonia", "colonia", 2, 4, "Colonia")
+        add("Correo electrónico", "correo", 3, 0, "correo@secundaria.edu.mx",
+            colspan=3)
+        add("Teléfono", "telefono", 3, 3, "618 000 0000", colspan=3)
+        add("Estatus", "estatus", 4, 0, widget="combo",
             values=["Selecciona un estatus", "Matutino", "Vespertino"])
-        add("Área", "area", 4, 0, widget="combo",
-            values=["Selecciona un área"] + self.AREAS)
-        add("Fecha de ingreso", "fecha_ingreso", 4, 1, "aaaa/mm/dd",
+        add("Área", "area", 4, 2, "Área")
+        add("Fecha de ingreso", "fecha_ingreso", 4, 4, "aaaa/mm/dd",
             icono_nombre="calendar")
 
         acciones = ctk.CTkFrame(form, fg_color="transparent")
