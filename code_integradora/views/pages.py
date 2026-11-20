@@ -1164,9 +1164,9 @@ class ModificarChecado(BasePage):
         self.id_entry.bind("<Return>", lambda e: self.buscar())
 
         form = tarjeta(wrap)
-        form.pack(fill="both", expand=True, padx=32, pady=(0, 32))
+        form.pack(fill="x", padx=32, pady=(0, 32))
         g = ctk.CTkFrame(form, fg_color="transparent")
-        g.pack(fill="x", padx=28, pady=28)
+        g.pack(fill="x", padx=28, pady=(28, 20))
         for i in range(3):
             g.grid_columnconfigure(i, weight=1, uniform="col")
 
@@ -1178,25 +1178,27 @@ class ModificarChecado(BasePage):
         self._campo(g, "Hora", "hora", 2, 1, icono_nombre="timer")
 
         etiqueta(g, "Tipo de registro", obligatorio=True).grid(
-            row=2, column=2, sticky="w", padx=(0, 16), pady=(0, 6))
-        segmentado = ctk.CTkFrame(g, fg_color=COLORES["blanco"], border_width=1,
-                                   border_color=COLORES["borde_input"],
-                                   corner_radius=4, height=40)
-        segmentado.grid(row=3, column=2, sticky="ew", padx=(0, 16), pady=(0, 14))
+            row=2, column=2, sticky="w", pady=(0, 6))
+        segmentado = ctk.CTkFrame(g, width=202, height=40,
+                                  fg_color=COLORES["blanco"], border_width=1,
+                                  border_color=COLORES["borde_input"],
+                                  corner_radius=4)
+        segmentado.grid(row=3, column=2, sticky="w", pady=(0, 20))
+        segmentado.grid_propagate(False)
         segmentado.pack_propagate(False)
         self.tipo_var = ctk.StringVar(value="Entrada")
         self.btn_entrada = ctk.CTkButton(
-            segmentado, text="Entrada", width=100, height=32, corner_radius=4,
+            segmentado, text="Entrada", width=92, height=32, corner_radius=4,
             font=FUENTES["boton"], command=lambda: self.set_tipo("Entrada"))
         self.btn_salida = ctk.CTkButton(
-            segmentado, text="Salida", width=100, height=32, corner_radius=4,
+            segmentado, text="Salida", width=92, height=32, corner_radius=4,
             font=FUENTES["boton"], command=lambda: self.set_tipo("Salida"))
         self.btn_entrada.pack(side="left", padx=(3, 0), pady=3)
         self.btn_salida.pack(side="left", padx=(0, 3), pady=3)
         self.set_tipo("Entrada")
 
         acciones = ctk.CTkFrame(form, fg_color="transparent")
-        acciones.pack(fill="x", side="bottom", padx=28, pady=(4, 20))
+        acciones.pack(fill="x", padx=28, pady=(0, 24))
         self.msg = ctk.CTkLabel(acciones, text="", font=FUENTES["texto"],
                                 text_color="#059669")
         self.msg.pack(side="left")
@@ -1212,15 +1214,15 @@ class ModificarChecado(BasePage):
 
     def _campo(self, padre, texto, clave, fila, columna,
                icono_nombre=None, solo_lectura=False):
-        etiqueta(padre, texto, bold=True).grid(
-            row=fila, column=columna, sticky="w", padx=10, pady=(0, 6))
+        padx = (0, 16) if columna < 2 else (0, 0)
+        etiqueta(padre, texto, obligatorio=True).grid(
+            row=fila, column=columna, sticky="w", padx=padx, pady=(0, 6))
         if icono_nombre:
             contenedor, widget = campo_con_icono(padre, icono_nombre, ancho=200)
-            widget.configure(height=34)
         else:
-            contenedor = widget = entrada(padre, height=34)
+            contenedor = widget = entrada(padre)
         contenedor.grid(row=fila + 1, column=columna, sticky="ew",
-                        padx=10, pady=(0, 14))
+                        padx=padx, pady=(0, 20))
         if solo_lectura:
             widget.configure(state="disabled")
         self.campos[clave] = widget
