@@ -48,14 +48,17 @@ class MenuPrincipal(BasePage):
 
         center = ctk.CTkFrame(self, fg_color=COLORES["fondo"])
         center.pack(expand=True, fill="both")
-        ctk.CTkLabel(center, text="Bienvenido", font=FUENTES["bienvenido"],
+        bloque = ctk.CTkFrame(center, fg_color="transparent")
+        bloque.pack(expand=True)
+
+        ctk.CTkLabel(bloque, text="Bienvenido", font=FUENTES["bienvenido"],
                      text_color=COLORES["texto"]).pack()
-        ctk.CTkLabel(center,
+        ctk.CTkLabel(bloque,
                      text="Selecciona el módulo con el que deseas trabajar",
-                     font=FUENTES["subtitulo"],
+                     font=FUENTES["subtitulo_grande"],
                      text_color=COLORES["texto_secundario"]).pack(pady=(8, 0))
 
-        mosaico = ctk.CTkFrame(center, fg_color="transparent")
+        mosaico = ctk.CTkFrame(bloque, fg_color="transparent")
         mosaico.pack(pady=(40, 0))
 
         self._tarjeta_modulo(
@@ -78,8 +81,8 @@ class MenuPrincipal(BasePage):
     def _tarjeta_modulo(self, padre, columna, icono_nombre, titulo, descripcion,
                         chips, texto_boton, clave, app):
         card = tarjeta(padre, width=440, height=336)
-        card.grid(row=0, column=columna, padx=(0, 32) if columna == 0 else (32, 0))
-        card.grid_propagate(False)
+        card.pack(side="left", padx=0 if columna == 0 else (32, 0))
+        card.pack_propagate(False)
 
         inner = ctk.CTkFrame(card, fg_color="transparent")
         inner.pack(fill="both", expand=True, padx=32, pady=32)
@@ -89,10 +92,10 @@ class MenuPrincipal(BasePage):
                      text_color=COLORES["texto"]).pack(anchor="w", pady=(18, 0))
         ctk.CTkLabel(inner, text=descripcion, font=FUENTES["texto"],
                      text_color=COLORES["texto_secundario"], wraplength=376,
-                     justify="left", anchor="w").pack(anchor="w", pady=(8, 0))
+                     justify="left", anchor="w").pack(anchor="w", pady=(16, 0))
 
         fila_chips = ctk.CTkFrame(inner, fg_color="transparent")
-        fila_chips.pack(anchor="w", pady=(20, 0))
+        fila_chips.pack(anchor="w", pady=(16, 0))
         for texto, color, destino in chips:
             chip_boton(fila_chips, texto, COLORES[color],
                        command=lambda k=destino: app.show_page(k)).pack(
