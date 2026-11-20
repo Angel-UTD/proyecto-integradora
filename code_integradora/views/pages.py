@@ -803,57 +803,104 @@ class ActualizarPersonal(BasePage):
     def __init__(self, master, app):
         super().__init__(master, app)
         wrap = ctk.CTkFrame(self, fg_color="transparent")
-        wrap.pack(fill="both", expand=True, padx=(26, 20), pady=(24, 18))
-        titulo_pagina(wrap, "Actualizar personal",
-                      "Busca un empleado y actualiza sus datos")
+        wrap.pack(fill="both", expand=True)
+        encabezado_pagina(wrap, app, "Actualizar personal",
+                          "Busca al empleado por su número y modifica sus datos")
 
         filtros = tarjeta_filtros(wrap)
-        filtros.pack(fill="x", pady=(0, 10))
+        filtros.pack(fill="x", padx=32, pady=(24, 24))
         f = ctk.CTkFrame(filtros, fg_color="transparent")
-        f.pack(fill="x", padx=16, pady=14)
-        f.grid_columnconfigure(0, weight=3)
-        f.grid_columnconfigure(1, weight=0)
-        f.grid_columnconfigure(2, weight=2)
-        f.grid_columnconfigure(3, weight=0)
+        f.pack(fill="x", padx=20, pady=20)
+        f.grid_columnconfigure(0, weight=1)
 
-        etiqueta(f, "Buscar", bold=True).grid(
-            row=0, column=0, sticky="w", padx=(0, 10), pady=(0, 6))
-        marco, self.q = campo_con_icono(
-            f, "search", placeholder="Buscar por número o nombre...", ancho=260)
-        marco.grid(row=1, column=0, sticky="ew", padx=(0, 10))
-        boton_con_icono(f, "Buscar", "search", command=self.buscar,
-                        width=110, height=36).grid(row=1, column=1, sticky="w")
-
-        etiqueta(f, "Número de empleado", bold=True).grid(
-            row=0, column=2, sticky="w", padx=(10, 10), pady=(0, 6))
+        etiqueta(f, "Número de empleado", obligatorio=True).grid(
+            row=0, column=0, sticky="w", pady=(0, 6))
         marco, self.sel_entry = campo_con_icono(
-            f, "user", placeholder="ID/No. a modificar/eliminar", ancho=220)
-        marco.grid(row=1, column=2, sticky="ew", padx=(10, 10))
-        boton_con_icono(f, "Cargar para editar", "pencil", command=self.cargar,
-                        width=160, height=36).grid(row=1, column=3, sticky="w")
-
-        self.q.bind("<Return>", lambda e: self.buscar())
+            f, "user", placeholder="Ej. 1001", ancho=260)
+        marco.grid(row=1, column=0, sticky="ew")
+        boton_con_icono(f, "Buscar", "search", command=self.cargar,
+                        width=130, height=40).grid(row=1, column=1, padx=(16, 0))
         self.sel_entry.bind("<Return>", lambda e: self.cargar())
+        # Compatibilidad con código que aún usa ``q`` como cuadro de búsqueda.
+        self.q = self.sel_entry
+
         self.msg = ctk.CTkLabel(wrap, text="", anchor="w", font=FUENTES["texto"],
                                 text_color="#059669")
-        self.msg.pack(fill="x", pady=(0, 4))
+        self.msg.pack(anchor="w", padx=32, pady=(0, 4))
 
         self.edit_zone = ctk.CTkFrame(wrap, fg_color="transparent")
-        self.edit_zone.pack(fill="x")
+        self.edit_zone.pack(fill="both", expand=True)
 
-        self.tabla = TablaDatos(
-            wrap,
-            columnas=["No.", "NOMBRE", "PUESTO", "ÁREA", "ESTATUS",
-                      "CORREO", "TELÉFONO"],
-            anchos=[48, 160, 90, 90, 72, 165, 100],
-            on_select=self._seleccionar,
-        )
-        self.tabla.pack(fill="both", expand=True)
-
+        self.tabla = None
         self.personal = []
         self.filtrados = []
         self.actual = None
-        self.cargar_todos()
+        self._construir_formulario()
+
+    def _construir_formulario(self):
+        """Formulario persistente de 13 campos (mismo diseño que la pantalla 03)."""
+        form = tarjeta(self.edit_zone)
+        form.pack(fill="both", expand=True, padx=32, pady=(0, 32))
+        g = ctk.CTkFrame(form, fg_color="transparent")
+        g.pack(fill="x", padx=28, pady=28)
+        for i in range(3):
+            g.grid_columnconfigure(i, weight=1, uniform="col")
+
+        self.editor = {}
+
+        def add(label, key, r, c, placeholder="", widget="entry", values=None,
+                icono_nombre=None):
+            etiqueta(g, label, obligatorio=True).grid(
+                row=r * 2, column=c, sticky="w", padx=(0, 16), pady=(0, 6))
+            if widget == "combo":
+                opts = list(values or [])
+                w = ctk.CTkComboBox(g, values=opts, height=40, corner_radius=4,
+                                    border_width=1,
+                                    border_color=COLORES["borde_input"],
+                                    fg_color=COLORES["blanco"],
+                                    text_color=COLORES["texto"],
+                                    font=FUENTES["texto"])
+                w.set(opts[0] if opts else "")
+                destino = w
+            elif icono_nombre:
+                destino = ctk.CTkFrame(g, fg_color="transparent")
+                caja, w = campo_con_icono(destino, icono_nombre, placeholder,
+                                          ancho=200)
+                caja.pack(fill="x")
+            else:
+                w = entrada(g, placeholder=placeholder)
+                destino = w
+            destino.grid(row=r * 2 + 1, column=c, sticky="ew", padx=(0, 16),
+                         pady=(0, 14))
+            self.editor[key] = w
+
+        add("Número de empleado", "numero_empleado", 0, 0, "Ej. 1007",
+            icono_nombre="user")
+        add("Puesto", "puesto", 0, 1, widget="combo",
+            values=["Selecciona un puesto"] + self.PUESTOS)
+        add("Nombre(s)", "nombre1", 1, 0)
+        add("Apellido paterno", "apellido1", 1, 1)
+        add("Apellido materno", "apellido2", 1, 2)
+        add("Codigo Postal", "cp", 2, 0, "Codigo postal")
+        add("Calle", "calle", 2, 1, "Calle")
+        add("Colonia", "colonia", 2, 2, "Colonia")
+        add("Correo electrónico", "correo", 3, 0, "correo@secundaria.edu.mx")
+        add("Teléfono", "telefono", 3, 1, "618 000 0000")
+        add("Estatus", "estatus", 3, 2, widget="combo",
+            values=["Selecciona un estatus", "Matutino", "Vespertino"])
+        add("Área", "area", 4, 0, widget="combo",
+            values=["Selecciona un área"] + self.AREAS)
+        add("Fecha de ingreso", "fecha_ingreso", 4, 1, "aaaa/mm/dd",
+            icono_nombre="calendar")
+
+        acciones = ctk.CTkFrame(form, fg_color="transparent")
+        acciones.pack(fill="x", side="bottom", padx=28, pady=(4, 20))
+        btns = ctk.CTkFrame(acciones, fg_color="transparent")
+        btns.pack(side="right")
+        boton_secundario(btns, "Cancelar", command=self._cerrar_editor,
+                         width=120).pack(side="left", padx=(0, 12))
+        boton_con_icono(btns, "Guardar empleado", "check",
+                        command=self.guardar, width=190).pack(side="left")
 
     def cargar_todos(self):
         try:
@@ -881,6 +928,8 @@ class ActualizarPersonal(BasePage):
             _limpio(p.get("correo")),
             _limpio(p.get("telefono")),
         ) for p in self.filtrados]
+        if self.tabla is None:
+            return
         if filas:
             self.tabla.set_filas(filas)
         else:
@@ -921,57 +970,23 @@ class ActualizarPersonal(BasePage):
         self._mostrar_editor(persona)
 
     def _mostrar_editor(self, persona):
-        for w in self.edit_zone.winfo_children():
-            w.destroy()
-        card = tarjeta(self.edit_zone)
-        card.pack(fill="x", pady=(0, 12))
-        g = ctk.CTkFrame(card, fg_color="transparent")
-        g.pack(fill="x", padx=16, pady=14)
-        for i in range(4):
-            g.grid_columnconfigure(i, weight=1)
-
-        campos = [
-            ("Nombre(s)", "nombre1", "entry"),
-            ("Apellido paterno", "apellido1", "entry"),
-            ("Apellido materno", "apellido2", "entry"),
-            ("Puesto", "puesto", "combo"),
-            ("Área", "area", "combo"),
-            ("Estatus", "estatus", "entry"),
-            ("Correo electrónico", "correo", "entry"),
-            ("Teléfono", "telefono", "entry"),
-        ]
-        self.editor = {}
-        for i, (texto, clave, tipo) in enumerate(campos):
-            fila, columna = divmod(i, 4)
-            etiqueta(g, texto, bold=True).grid(
-                row=fila * 2, column=columna, sticky="w", padx=8, pady=(6, 0))
-            if tipo == "combo":
-                widget = ctk.CTkComboBox(
-                    g, values=self.PUESTOS if clave == "puesto" else self.AREAS,
-                    height=34, corner_radius=6, border_color=COLORES["borde_input"],
-                    font=FUENTES["texto"])
-            else:
-                widget = entrada(g, height=34)
-            widget.grid(row=fila * 2 + 1, column=columna, sticky="ew",
-                        padx=8, pady=(0, 6))
+        """Llena el formulario persistente con los datos del empleado."""
+        for clave, widget in self.editor.items():
             valor = str(persona.get(clave) or "")
             try:
                 widget.set(valor)
             except Exception:
+                widget.delete(0, "end")
                 widget.insert(0, valor)
-            self.editor[clave] = widget
-
-        acciones = ctk.CTkFrame(card, fg_color="transparent")
-        acciones.pack(fill="x", padx=16, pady=(0, 14))
-        boton_secundario(acciones, "Cancelar", command=self._cerrar_editor,
-                         width=120, height=36).pack(side="right", padx=(8, 0))
-        boton_con_icono(acciones, "Guardar cambios", "check",
-                        command=self.guardar, width=170, height=36).pack(side="right")
 
     def _cerrar_editor(self):
-        for w in self.edit_zone.winfo_children():
-            w.destroy()
+        for widget in self.editor.values():
+            try:
+                widget.set("")
+            except Exception:
+                widget.delete(0, "end")
         self.actual = None
+        self.msg.configure(text="")
 
     def guardar(self):
         persona = getattr(self, "actual", None)
