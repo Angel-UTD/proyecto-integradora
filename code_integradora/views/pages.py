@@ -11,7 +11,7 @@ from views.theme import COLORES, FUENTES
 from views.components.ui import (
     tarjeta, tarjeta_filtros, boton_primario, boton_secundario, boton_con_icono,
     boton_excel, boton_pdf, campo_con_icono, entrada, etiqueta, titulo_pagina, pill, icono,
-    barra_superior, circulo_icono, chip_boton, encabezado_pagina,
+    barra_superior, circulo_icono, chip_boton, encabezado_pagina, combo,
 )
 from views.components.tabla import TablaDatos
 import data_store
@@ -113,10 +113,11 @@ class RegistrarPersonal(BasePage):
                           "Agrega a un nuevo empleado al sistema")
 
         form = tarjeta(wrap)
-        form.pack(fill="both", expand=True, padx=32, pady=(24, 32))
+        form.pack(fill="x", padx=32, pady=(24, 32))
         g = ctk.CTkFrame(form, fg_color="transparent")
         g.pack(fill="x", padx=28, pady=28)
-        for i in range(3):
+        # Seis columnas: una fila de tercios ocupa 2 columnas y una de mitades, 3.
+        for i in range(6):
             g.grid_columnconfigure(i, weight=1, uniform="col")
 
         self.vars = {}
@@ -128,11 +129,7 @@ class RegistrarPersonal(BasePage):
                 columnspan=colspan, pady=(0, 6))
             if widget == "combo":
                 opts = list(values or [])
-                w = ctk.CTkComboBox(g, values=opts, height=40, corner_radius=4,
-                                    border_width=1, border_color=COLORES["borde_input"],
-                                    fg_color=COLORES["blanco"],
-                                    text_color=COLORES["texto"], font=FUENTES["texto"],
-                                    button_color=COLORES["borde_input"])
+                w = combo(g, opts)
                 w.set(opts[0] if opts else "")
                 destino = w
             elif icono_nombre:
@@ -144,32 +141,35 @@ class RegistrarPersonal(BasePage):
                 w = entrada(g, placeholder=placeholder)
                 destino = w
             destino.grid(row=r * 2 + 1, column=c, sticky="ew", padx=(0, 16),
-                         pady=(0, 14), columnspan=colspan)
+                         pady=(0, 20), columnspan=colspan)
             self.vars[key] = w
 
         add("Número de empleado", "numero_empleado", 0, 0, "Ej. 1007",
-            icono_nombre="user")
-        add("Puesto", "puesto", 0, 1, widget="combo",
+            colspan=3, icono_nombre="user")
+        add("Puesto", "puesto", 0, 3, widget="combo", colspan=3,
             values=["Selecciona un puesto", "Docente", "Administrativo",
                     "Prefecto", "Intendencia"])
-        add("Nombre(s)", "nombre1", 1, 0)
-        add("Apellido paterno", "apellido1", 1, 1)
-        add("Apellido materno", "apellido2", 1, 2)
-        add("Codigo Postal", "cp", 2, 0, "Codigo postal")
-        add("Calle", "calle", 2, 1, "Calle")
-        add("Colonia", "colonia", 2, 2, "Colonia")
-        add("Correo electrónico", "correo", 3, 0, "correo@secundaria.edu.mx")
-        add("Teléfono", "telefono", 3, 1, "618 000 0000")
-        add("Estatus", "estatus", 3, 2, widget="combo",
+        add("Nombre(s)", "nombre1", 1, 0, "Nombre(s)", colspan=2)
+        add("Apellido paterno", "apellido1", 1, 2, "Apellido paterno", colspan=2)
+        add("Apellido materno", "apellido2", 1, 4, "Apellido materno", colspan=2)
+        add("Codigo Postal", "cp", 2, 0, "Codigo postal", colspan=2)
+        add("Calle", "calle", 2, 2, "Calle", colspan=2)
+        add("Colonia", "colonia", 2, 4, "Colonia", colspan=2)
+        add("Correo electrónico", "correo", 3, 0, "correo@secundaria.edu.mx",
+            colspan=3)
+        add("Teléfono", "telefono", 3, 3, "618 000 0000", colspan=3)
+        add("Estatus", "estatus", 4, 0, widget="combo", colspan=2,
             values=["Selecciona un estatus", "Matutino", "Vespertino"])
-        add("Área", "area", 4, 0, widget="combo",
-            values=["Selecciona un área", "Matemáticas", "Español", "Ciencias",
-                    "Historia", "Inglés", "Educación Física", "General"])
-        add("Fecha de ingreso", "fecha_ingreso", 4, 1, "aaaa/mm/dd",
-            icono_nombre="calendar")
+        add("Área", "area", 4, 2, "Área", colspan=2)
+        add("Fecha de ingreso", "fecha_ingreso", 4, 4, "aaaa/mm/dd",
+            colspan=2, icono_nombre="calendar")
 
         acciones = ctk.CTkFrame(form, fg_color="transparent")
-        acciones.pack(fill="x", padx=28, pady=(4, 20))
+        acciones.pack(fill="x", padx=28, pady=(4, 6))
+        # OpenCV: se conserva el acceso a la cámara, movido a la misma fila.
+        boton_con_icono(acciones, "Capturar rostro (opcional)", "user",
+                        command=self.capturar_rostro, primario=False,
+                        width=224, height=40).pack(side="left")
         btns = ctk.CTkFrame(acciones, fg_color="transparent")
         btns.pack(side="right")
         boton_secundario(btns, "Cancelar", command=self.limpiar,
@@ -177,17 +177,10 @@ class RegistrarPersonal(BasePage):
         boton_con_icono(btns, "Guardar empleado", "check",
                         command=self.guardar, width=190).pack(side="left")
 
-        # OpenCV: se conserva el acceso a la cámara existente.
-        ctk.CTkButton(form, text="Capturar rostro (opcional)",
-                      image=icono("user", 18), compound="left",
-                      command=self.capturar_rostro, fg_color="transparent",
-                      border_width=1, border_color=COLORES["borde_input"],
-                      text_color=COLORES["texto"], hover_color=COLORES["fila_hover"],
-                      corner_radius=4, height=32, font=FUENTES["texto"]).pack(
-                          anchor="w", padx=28, pady=(0, 8))
         self.msg = ctk.CTkLabel(form, text="", font=FUENTES["texto"],
-                                text_color="#059669")
-        self.msg.pack(anchor="e", padx=28, pady=(0, 12))
+                                text_color="#059669", height=18, anchor="e")
+        self.msg.pack(fill="x", padx=28, pady=(0, 8))
+        self.msg.pack_propagate(False)
 
     def val(self,k):
         w=self.vars[k]; return w.get() if hasattr(w,'get') else ""
