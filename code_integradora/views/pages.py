@@ -3,7 +3,7 @@ import os
 import threading
 from datetime import datetime
 import locale
-from tkinter import filedialog, messagebox
+from tkinter import filedialog
 from openpyxl import Workbook
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from fpdf import FPDF
@@ -14,6 +14,7 @@ from views.components.ui import (
     barra_superior, circulo_icono, chip_boton, encabezado_pagina, combo, chip,
 )
 from views.components.tabla import TablaDatos
+from views.components import dialogos
 import data_store
 
 try:
@@ -202,24 +203,25 @@ class RegistrarPersonal(BasePage):
     def guardar(self):
         data={k:self.val(k) for k in self.vars}
         if not data.get("nombre1") or not data.get("apellido1"):
-            self.msg.configure(text="Completa al menos nombre y apellido paterno.", text_color=COLORES["pill_rojo_texto"]); return
+            dialogos.error_guardado(self); return
         num=str(data.get("numero_empleado") or "").strip()
         if num and not num.isdigit():
-            self.msg.configure(text="El número de empleado debe ser numérico.", text_color=COLORES["pill_rojo_texto"]); return
+            dialogos.error_guardado(self); return
         puesto=str(data.get("puesto") or "").strip()
         area=str(data.get("area") or "").strip()
         correo=str(data.get("correo") or "").strip()
         if not puesto or puesto.lower().startswith("selecciona"):
-            self.msg.configure(text="Selecciona un puesto válido.", text_color=COLORES["pill_rojo_texto"]); return
+            dialogos.error_guardado(self); return
         if not area or area.lower().startswith("selecciona"):
-            self.msg.configure(text="Selecciona un área válida.", text_color=COLORES["pill_rojo_texto"]); return
+            dialogos.error_guardado(self); return
         if correo and ("@" not in correo or correo.isdigit()):
-            self.msg.configure(text="El correo electrónico no es válido.", text_color=COLORES["pill_rojo_texto"]); return
+            dialogos.error_guardado(self); return
         try:
-            nid = data_store.save_personal(data)
-            self.msg.configure(text=f"Empleado guardado (No. {nid}).", text_color="#059669")
-        except Exception as e:
-            self.msg.configure(text=f"Error: {e}", text_color=COLORES["pill_rojo_texto"])
+            data_store.save_personal(data)
+        except Exception:
+            dialogos.error_guardado(self); return
+        self.msg.configure(text="")
+        dialogos.exito_guardado(self)
     def capturar_rostro(self):
         num = self.val("numero_empleado").strip()
         nombre = (self.val("nombre1") + " " + self.val("apellido1")).strip() or "Empleado"
@@ -234,6 +236,8 @@ class RegistrarPersonal(BasePage):
             self.msg.configure(text=f"No se pudo abrir cámara/OpenCV: {e}", text_color=COLORES["pill_rojo_texto"])
 
 class RegistrarChecado(BasePage):
+    OBS_PLACEHOLDER = "Escribe una observación..."
+
     def __init__(self, master, app):
         super().__init__(master, app)
         wrap = ctk.CTkFrame(self, fg_color="transparent")
@@ -378,14 +382,19 @@ class RegistrarChecado(BasePage):
         self.emp_num.delete(0,'end'); self.emp_nom.delete(0,'end'); self.obs.delete("1.0","end"); self.set_now(); self.msg.configure(text="")
     def registrar(self):
         num=self.emp_num.get().strip(); nombre=self.emp_nom.get().strip() or "(sin nombre)"
-        if not num: self.msg.configure(text="Ingresa el número de empleado.", text_color=COLORES["pill_rojo_texto"]); return
-        data={"numero_empleado":num,"nombre":nombre,"fecha":self.fecha_e.get(),"hora":self.hora_e.get(),"tipo":self.tipo_var.get(),"observacion":self.obs.get("1.0","end").strip()}
+        if not num:
+            dialogos.error_guardado(self); return
+        observacion = self.obs.get("1.0", "end").strip()
+        if observacion == self.OBS_PLACEHOLDER:
+            observacion = ""
+        data={"numero_empleado":num,"nombre":nombre,"fecha":self.fecha_e.get(),"hora":self.hora_e.get(),"tipo":self.tipo_var.get(),"observacion":observacion}
         try:
             data_store.add_checado(data)
-            self.msg.configure(text="Checado registrado.", text_color="#059669")
-            self.refresh_list()
-        except Exception as e:
-            self.msg.configure(text=f"Error: {e}", text_color=COLORES["pill_rojo_texto"])
+        except Exception:
+            dialogos.error_guardado(self); return
+        dialogos.exito_guardado(self)
+        self.limpiar()
+        self.refresh_list()
     def registrar_camara(self):
         try:
             import opencv_face
@@ -686,16 +695,19 @@ class EliminarChecado(BasePage):
             self.msg.configure(text="Primero busca un checado.",
                                text_color=COLORES["pill_rojo_texto"])
             return
+        if not dialogos.confirmar_eliminar(self):
+            return
         cid = registro["id"]
         try:
             data_store.delete_checado(cid)
-        except Exception as e:
-            self.msg.configure(text=f"No se pudo eliminar el checado: {e}",
-                               text_color=COLORES["pill_rojo_texto"])
+        except Exception:
+            dialogos.error_guardado(
+                self, titulo=dialogos.TEXTOS["error_eliminar_titulo"])
             return
+        dialogos.exito_eliminado(self)
         self._limpiar_campos()
         self.id_entry.delete(0, "end")
-        self.msg.configure(text=f"Checado {cid} eliminado.", text_color="#059669")
+        self.msg.configure(text="")
 
     def limpiar(self):
         self.id_entry.delete(0, "end")
@@ -775,24 +787,6 @@ def _guardar_excel(ruta, titulo, encabezados, filas):
     return ruta
 
 
-def exportar_excel(titulo, encabezados, filas, nombre_archivo):
-    """Pide la ruta al usuario y genera el archivo Excel."""
-    ruta = filedialog.asksaveasfilename(
-        defaultextension=".xlsx",
-        filetypes=[("Archivo de Excel (*.xlsx)", "*.xlsx"), ("Todos los archivos", "*.*")],
-        initialfile=nombre_archivo,
-        title="Generar Archivo EXCEL")
-    if not ruta:
-        return None
-    try:
-        _guardar_excel(ruta, titulo, encabezados, filas)
-        messagebox.showinfo("Archivo generado", f"Se guardó el archivo:\n{ruta}")
-        return ruta
-    except Exception as e:
-        messagebox.showerror("Error", f"No se pudo generar el archivo:\n{e}")
-        return None
-
-
 def _texto_pdf(valor):
     """Texto seguro para la fuente Helvetica (Latin-1) usada en el PDF."""
     texto = " ".join(str(valor or "").split())
@@ -836,6 +830,44 @@ def _guardar_pdf(ruta, filas, encabezados=("ID EMP", "NOMBRE", "PUESTO")):
         pdf.ln(8)
     pdf.output(ruta)
     return ruta
+
+
+def _exportar_documento(parent, tipo, filas, nombre_archivo, extension,
+                        filetypes, titulo_selector, guardar):
+    """Confirma, valida que haya filas y muestra el aviso final de exportación."""
+    if not dialogos.confirmar_generar(parent, tipo):
+        return None
+    if not filas:
+        dialogos.error_documento(parent)
+        return None
+    ruta = filedialog.asksaveasfilename(
+        defaultextension=extension, filetypes=filetypes,
+        initialfile=nombre_archivo, title=titulo_selector)
+    if not ruta:
+        return None
+    try:
+        guardar(ruta)
+    except Exception:
+        dialogos.error_documento(parent)
+        return None
+    dialogos.exito_documento(parent)
+    return ruta
+
+
+def exportar_excel(parent, titulo, encabezados, filas, nombre_archivo):
+    return _exportar_documento(
+        parent, "excel", filas, nombre_archivo, ".xlsx",
+        [("Archivo de Excel (*.xlsx)", "*.xlsx"), ("Todos los archivos", "*.*")],
+        "Generar Archivo EXCEL",
+        lambda ruta: _guardar_excel(ruta, titulo, encabezados, filas))
+
+
+def exportar_pdf(parent, filas, encabezados, nombre_archivo):
+    return _exportar_documento(
+        parent, "pdf", filas, nombre_archivo, ".pdf",
+        [("Archivo PDF (*.pdf)", "*.pdf"), ("Todos los archivos", "*.*")],
+        "Generar Archivo PDF",
+        lambda ruta: _guardar_pdf(ruta, filas, tuple(encabezados)))
 
 
 class ConsultarPersonal(BasePage):
@@ -1025,28 +1057,13 @@ class ConsultarPersonal(BasePage):
 
     def exportar(self):
         return exportar_excel(
-            "Personal", ["ID EMP", "NOMBRE", "PUESTO"],
+            self, "Personal", ["ID EMP", "NOMBRE", "PUESTO"],
             self._filas_exportacion(), "personal.xlsx")
 
     def exportar_pdf(self):
         filas = self._filas_exportacion()
-        if not filas:
-            messagebox.showinfo("Sin datos", "No hay personal para generar el PDF.")
-            return None
         nombre = f"lista_personal_{datetime.now().strftime('%Y-%m-%d')}.pdf"
-        ruta = filedialog.asksaveasfilename(
-            defaultextension=".pdf",
-            filetypes=[("Archivo PDF (*.pdf)", "*.pdf"), ("Todos los archivos", "*.*")],
-            initialfile=nombre, title="Generar Archivo PDF")
-        if not ruta:
-            return None
-        try:
-            _guardar_pdf(ruta, filas)
-            messagebox.showinfo("Archivo generado", f"Se guardó el archivo:\n{ruta}")
-            return ruta
-        except Exception as e:
-            messagebox.showerror("Error", f"No se pudo generar el archivo:\n{e}")
-            return None
+        return exportar_pdf(self, filas, ("ID EMP", "NOMBRE", "PUESTO"), nombre)
 
 
 class ActualizarPersonal(BasePage):
@@ -1243,36 +1260,30 @@ class ActualizarPersonal(BasePage):
         self.msg.configure(text="")
 
     def guardar(self):
+        if not dialogos.confirmar_modificar(self):
+            return
         persona = getattr(self, "actual", None)
         if not persona:
-            self.msg.configure(text="Carga un empleado antes de guardar.",
-                               text_color=COLORES["pill_rojo_texto"])
-            return
+            dialogos.error_guardado(self); return
         datos = dict(persona)
         for clave, widget in self.editor.items():
             datos[clave] = widget.get().strip()
         puesto, area = datos.get("puesto", ""), datos.get("area", "")
         correo = datos.get("correo", "")
         if not puesto or puesto.lower().startswith("selecciona"):
-            self.msg.configure(text="Selecciona un puesto válido.",
-                               text_color=COLORES["pill_rojo_texto"])
-            return
+            dialogos.error_guardado(self); return
         if not area or area.lower().startswith("selecciona"):
-            self.msg.configure(text="Selecciona un área válida.",
-                               text_color=COLORES["pill_rojo_texto"])
-            return
+            dialogos.error_guardado(self); return
         if correo and ("@" not in correo or correo.isdigit()):
-            self.msg.configure(text="El correo electrónico no es válido.",
-                               text_color=COLORES["pill_rojo_texto"])
-            return
+            dialogos.error_guardado(self); return
         numero = str(persona.get("numero_empleado", ""))
         try:
             data_store.save_personal(datos, numero)
-            self._cerrar_editor()
-            self.cargar_todos()
-            self.msg.configure(text=f"Empleado {numero} actualizado.", text_color="#059669")
-        except Exception as e:
-            self.msg.configure(text=f"Error: {e}", text_color=COLORES["pill_rojo_texto"])
+        except Exception:
+            dialogos.error_guardado(self); return
+        self._cerrar_editor()
+        self.cargar_todos()
+        dialogos.exito_guardado(self)
 
 
 class ModificarChecado(BasePage):
@@ -1435,11 +1446,11 @@ class ModificarChecado(BasePage):
         self._poner("nombre", _nombre_completo(persona) or "No encontrado")
 
     def guardar(self):
+        if not dialogos.confirmar_modificar(self):
+            return
         registro = getattr(self, "actual", None)
         if not registro:
-            self.msg.configure(text="Primero busca un checado.",
-                               text_color=COLORES["pill_rojo_texto"])
-            return
+            dialogos.error_guardado(self); return
         datos = {
             "fecha": self._valor("fecha").strip(),
             "hora": self._valor("hora").strip(),
@@ -1449,17 +1460,14 @@ class ModificarChecado(BasePage):
         numero = self._valor("numero").strip()
         if numero and numero != str(registro.get("numero_empleado", "")):
             if not data_store.get_personal(numero):
-                self.msg.configure(text="Ese número de empleado no existe.",
-                                   text_color=COLORES["pill_rojo_texto"])
-                return
+                dialogos.error_guardado(self); return
             datos["numero_empleado"] = numero
         try:
             data_store.update_checado(registro["id"], datos)
             self.actual = data_store.get_checado(registro["id"]) or registro
-            self.msg.configure(text="Cambios guardados.", text_color="#059669")
-        except Exception as e:
-            self.msg.configure(text=f"Error: {e}",
-                               text_color=COLORES["pill_rojo_texto"])
+        except Exception:
+            dialogos.error_guardado(self); return
+        dialogos.exito_guardado(self)
 
     def limpiar(self):
         self.actual = None
@@ -1634,30 +1642,15 @@ class HistorialChecados(BasePage):
         encabezados = ["ID", "NÚM. EMPLEADO", "NOMBRE", "FECHA", "HORA", "TIPO"]
         filas = [(r["id"], r["numero"], r["nombre"], r["fecha"], r["hora"], r["tipo"])
                  for r in self.filtrados]
-        return exportar_excel("Historial de checados", encabezados, filas,
+        return exportar_excel(self, "Historial de checados", encabezados, filas,
                               "historial_checados.xlsx")
 
     def exportar_pdf(self):
         encabezados = ["ID", "NÚM. EMPLEADO", "NOMBRE", "FECHA", "HORA", "TIPO"]
         filas = [(r["id"], r["numero"], r["nombre"], r["fecha"], r["hora"], r["tipo"])
                  for r in self.filtrados]
-        if not filas:
-            messagebox.showinfo("Sin datos", "No hay checados para generar el PDF.")
-            return None
         nombre = f"historial_checados_{datetime.now().strftime('%Y-%m-%d')}.pdf"
-        ruta = filedialog.asksaveasfilename(
-            defaultextension=".pdf",
-            filetypes=[("Archivo PDF (*.pdf)", "*.pdf"), ("Todos los archivos", "*.*")],
-            initialfile=nombre, title="Generar Archivo PDF")
-        if not ruta:
-            return None
-        try:
-            _guardar_pdf(ruta, filas, tuple(encabezados))
-            messagebox.showinfo("Archivo generado", f"Se guardó el archivo:\n{ruta}")
-            return ruta
-        except Exception as e:
-            messagebox.showerror("Error", f"No se pudo generar el archivo:\n{e}")
-            return None
+        return exportar_pdf(self, filas, encabezados, nombre)
 
 
 
