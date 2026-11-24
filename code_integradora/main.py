@@ -44,7 +44,11 @@ class App(ctk.CTk):
         # aplicar los 1280x800 del diseño.
         tkinter.Tk.maxsize(self, 1000000, 1000000)
         self.title("Sistema CADI - Control de asistencia")
-        self.geometry("1280x800")
+        # Tamaño del mockup, centrado en pantalla; se puede maximizar después.
+        ancho, alto = 1280, 800
+        x = max(0, (self.winfo_screenwidth() - ancho) // 2)
+        y = max(0, (self.winfo_screenheight() - alto) // 2)
+        self.geometry(f"{ancho}x{alto}+{x}+{y}")
         self.minsize(1100, 700)
         self.resizable(True, True)
         self.configure(fg_color=COLORES["fondo"])

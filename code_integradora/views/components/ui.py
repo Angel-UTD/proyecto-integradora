@@ -169,7 +169,8 @@ def boton_volver(parent, app, **kwargs):
     params = dict(width=46, height=40, border_spacing=0)
     params.update(kwargs)
     return boton_secundario(parent, "", command=lambda: app.show_page("menu"),
-                            image=icono("undo", 24), **params)
+                            image=icono("undo", 24), compound="left",
+                            anchor="center", **params)
 
 
 def boton_con_icono(parent, text, nombre_icono, command=None, primario=True,
