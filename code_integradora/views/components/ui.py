@@ -331,6 +331,57 @@ def chip(parent, text, bg, sizes=None):
                         border_color=COLORES["borde_input"], font=FUENTES["chip"])
 
 
+def chip_tipo_fijo(parent, text, bg, ancho=64, alto=22):
+    """Chip de tipo de ancho fijo para la lista de últimos registros."""
+    return ctk.CTkLabel(parent, text=text, width=ancho, height=alto,
+                        fg_color=bg, text_color=COLORES["chip_texto"],
+                        corner_radius=alto // 2, border_width=1,
+                        border_color=COLORES["borde_input"],
+                        font=FUENTES["chip_tipo_fijo"])
+
+
+class SelectorTipo(ctk.CTkFrame):
+    """Selector Entrada/Salida de 202x42, una sola pieza sin borde interno."""
+
+    def __init__(self, master, variable=None, command=None, ancho=202, alto=42):
+        super().__init__(master, width=ancho, height=alto,
+                         fg_color=COLORES["blanco"], border_width=1,
+                         border_color=COLORES["borde_input"], corner_radius=4)
+        self.grid_propagate(False)
+        self.pack_propagate(False)
+        self.variable = variable or ctk.StringVar(value="Entrada")
+        self.command = command
+        self.botones = {}
+        self.grid_columnconfigure(0, weight=1, uniform="selector_tipo")
+        self.grid_columnconfigure(1, weight=1, uniform="selector_tipo")
+        self.grid_rowconfigure(0, weight=1)
+
+        for columna, texto in enumerate(("Entrada", "Salida")):
+            boton = ctk.CTkButton(
+                self, text=texto, width=100, height=40, corner_radius=0,
+                border_width=0, anchor="center",
+                font=f(13, "semibold"),
+                command=lambda t=texto: self._elegir(t))
+            boton.grid(row=0, column=columna, sticky="nsew")
+            self.botones[texto] = boton
+        self.set(self.variable.get())
+
+    def _elegir(self, valor):
+        self.set(valor)
+        if self.command:
+            self.command(valor)
+
+    def set(self, valor):
+        self.variable.set(valor)
+        for texto, boton in self.botones.items():
+            activo = texto == valor
+            boton.configure(
+                fg_color=COLORES["amarillo"] if activo else COLORES["blanco"],
+                hover_color=(COLORES["amarillo_hover"] if activo
+                             else COLORES["blanco"]),
+                text_color=COLORES["texto_fuerte"])
+
+
 def pill(parent, text, bg, fg):
     return chip(parent, text, bg)
 
