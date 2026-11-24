@@ -1,0 +1,311 @@
+"""Ventanas modales de confirmación y aviso del mockup de Checador CADI.
+
+Todos los textos visibles viven en ``TEXTOS`` para poder cambiarlos en un solo
+lugar. Los íconos se cargan con el helper compartido ``icono()``: si el PNG no
+existe, se usa el cuadro gris correspondiente y el nombre queda registrado en
+``views.components.ui.iconos_faltantes()``.
+"""
+import customtkinter as ctk
+
+from views.theme import COLORES, f
+from views.components.ui import icono
+
+# ---------------------------------------------------------------------------
+# Textos del Figma (únicos puntos a editar)
+# ---------------------------------------------------------------------------
+TEXTOS = {
+    "comun": {
+        "aceptar": "Aceptar",
+        "cancelar": "Cancelar",
+    },
+    "confirmar_eliminar": {
+        "icono": "dialog_warning",
+        "titulo": "¿Eliminar este registro?",
+        "mensaje": "Esta acción borrará el checado de forma permanente y no se puede deshacer.",
+        "cancelar": "Cancelar",
+        "aceptar": "Sí, eliminar",
+        "color": "#FF6B6B",
+        "icono_boton": "check_white",
+        "texto_boton": "#FFFFFF",
+    },
+    "exito_eliminado": {
+        "icono": "dialog_success",
+        "titulo": "¡Registro eliminado!",
+        "mensaje": "La información se eliminó correctamente del sistema.",
+    },
+    "confirmar_modificar": {
+        "icono": "dialog_modify",
+        "titulo": "¿Modificar este registro?",
+        "mensaje": "Se actualizarán los datos del registro seleccionado. ¿Deseas continuar?",
+        "cancelar": "Cancelar",
+        "aceptar": "Sí, actualizar",
+        "color": "#7A6FBF",
+        "icono_boton": "check_white",
+        "texto_boton": "#FFFFFF",
+    },
+    "exito_guardado": {
+        "icono": "dialog_success",
+        "titulo": "¡Guardado con éxito!",
+        "mensaje": "La información se guardó correctamente en el sistema.",
+    },
+    "error_guardado": {
+        "icono": "dialog_error",
+        "titulo": "¡Error al guardar!",
+        "mensaje": "Verifica que los datos estén completos y correctos e intenta de nuevo.",
+    },
+    # La pantalla 09 pide reutilizar el mensaje de error de guardado con este título.
+    "error_eliminar_titulo": "¡Error al eliminar!",
+    "generar_pdf": {
+        "icono": "dialog_pdf",
+        "titulo": "Generar PDF",
+        "mensaje": "Se generará un archivo PDF con los registros actuales",
+        "cancelar": "Cancelar",
+        "aceptar": "Sí, generar",
+        "color": "#E8E579",
+        "icono_boton": "check",
+        "texto_boton": "#1F1F1F",
+        "ancho": 480,
+    },
+    "generar_excel": {
+        "icono": "dialog_excel",
+        "titulo": "Generar EXCEL",
+        "mensaje": "Se generará un archivo excel con los registros actuales",
+        "cancelar": "Cancelar",
+        "aceptar": "Sí, generar",
+        "color": "#E8E579",
+        "icono_boton": "check",
+        "texto_boton": "#1F1F1F",
+        "ancho": 480,
+    },
+    "exito_documento": {
+        "icono": "dialog_success",
+        "titulo": "¡Documento generado!",
+        "mensaje": "El documento se generó correctamente.",
+    },
+    "error_documento": {
+        "icono": "dialog_error",
+        "titulo": "¡No se generó...!",
+        "mensaje": "El documento no se generó con éxito, verifica que la información esté guardada correctamente.",
+    },
+}
+
+_COLOR_BORDE = "#E0E0E0"
+_COLOR_TITULO = "#2B2B2B"
+_COLOR_MENSAJE = "#1F1F1F"
+_COLOR_CANCELAR_BORDE = "#B8B8B8"
+_AMARILLO = COLORES["amarillo"]
+
+
+class VentanaModal(ctk.CTkToplevel):
+    """Tarjeta modal sin barra de título; bloquea con ``wait_window``."""
+
+    def __init__(self, parent, *, titulo, mensaje, icono_nombre,
+                 es_confirmacion=False, ancho_tarjeta=460,
+                 texto_aceptar=None, texto_cancelar=None,
+                 color_aceptar=None, icono_aceptar=None,
+                 texto_color_aceptar=None):
+        super().__init__(parent)
+        self.resultado = False
+        self._cerrada = False
+        self.withdraw()
+        self.transient(parent)
+        self.overrideredirect(True)
+        self.resizable(False, False)
+        self.configure(fg_color=_COLOR_BORDE)
+
+        self.tarjeta = ctk.CTkFrame(
+            self, fg_color=COLORES["blanco"], corner_radius=8)
+        self.tarjeta.pack(fill="both", expand=True, padx=1, pady=1)
+        self._construir(
+            titulo=titulo,
+            mensaje=mensaje,
+            icono_nombre=icono_nombre,
+            es_confirmacion=es_confirmacion,
+            ancho_tarjeta=ancho_tarjeta,
+            texto_aceptar=texto_aceptar or TEXTOS["comun"]["aceptar"],
+            texto_cancelar=texto_cancelar or TEXTOS["comun"]["cancelar"],
+            color_aceptar=color_aceptar or _AMARILLO,
+            icono_aceptar=icono_aceptar,
+            texto_color_aceptar=texto_color_aceptar or COLORES["chip_texto"],
+        )
+
+        self.protocol("WM_DELETE_WINDOW", lambda: self._cerrar(False))
+        self.bind("<Escape>", lambda _evento: self._cerrar(False))
+        self.bind("<Return>", lambda _evento: self._confirmar())
+
+        self.update_idletasks()
+        ancho = ancho_tarjeta + 2
+        alto = max(190, self.winfo_reqheight())
+        self.geometry(f"{ancho}x{alto}+{self._x_centrada(parent, ancho)}"
+                      f"+{self._y_centrada(parent, alto)}")
+        self.deiconify()
+        self.lift()
+        self.grab_set()
+        self.after(60, self._enfocar_principal)
+
+    # ---------------------------------------------------------------- build
+    def _construir(self, *, titulo, mensaje, icono_nombre, es_confirmacion,
+                   ancho_tarjeta, texto_aceptar, texto_cancelar,
+                   color_aceptar, icono_aceptar, texto_color_aceptar):
+        contenido = ctk.CTkFrame(self.tarjeta, fg_color="transparent")
+        contenido.pack(fill="both", expand=True, padx=24, pady=24)
+        contenido.grid_columnconfigure(1, weight=1)
+
+        ctk.CTkLabel(contenido, text="", image=icono(icono_nombre, 32)).grid(
+            row=0, column=0, sticky="w")
+        ctk.CTkLabel(contenido, text=titulo, font=f(26, "bold"),
+                     text_color=_COLOR_TITULO, anchor="w").grid(
+                         row=0, column=1, sticky="w", padx=(12, 0))
+
+        ctk.CTkLabel(contenido, text=mensaje, font=f(13, "regular"),
+                     text_color=_COLOR_MENSAJE, justify="left", anchor="w",
+                     wraplength=ancho_tarjeta - 48).grid(
+                         row=1, column=0, columnspan=2, sticky="w", pady=(16, 0))
+
+        fila_botones = ctk.CTkFrame(contenido, fg_color="transparent")
+        fila_botones.grid(row=2, column=0, columnspan=2, sticky="e", pady=(24, 0))
+
+        if es_confirmacion:
+            ctk.CTkButton(
+                fila_botones, text=texto_cancelar, command=lambda: self._cerrar(False),
+                width=115, height=32, corner_radius=4,
+                fg_color=COLORES["blanco"], hover_color=COLORES["fila_hover"],
+                text_color=_COLOR_TITULO, border_width=1,
+                border_color=_COLOR_CANCELAR_BORDE,
+                font=f(13, "semibold")).pack(side="left")
+            imagen = icono(icono_aceptar, 16) if icono_aceptar else None
+            self.boton_principal = ctk.CTkButton(
+                fila_botones, text=texto_aceptar, image=imagen,
+                compound="left" if imagen else "center",
+                command=self._confirmar, width=166, height=32,
+                corner_radius=4, fg_color=color_aceptar,
+                hover_color=color_aceptar, text_color=texto_color_aceptar,
+                border_width=0, font=f(13, "semibold"))
+        else:
+            self.boton_principal = ctk.CTkButton(
+                fila_botones, text=texto_aceptar, command=self._confirmar,
+                width=108, height=32, corner_radius=4,
+                fg_color=_AMARILLO, hover_color=COLORES["amarillo_hover"],
+                text_color=COLORES["chip_texto"], border_width=0,
+                font=f(13, "semibold"))
+        self.boton_principal.pack(side="left", padx=(12, 0) if es_confirmacion else 0)
+
+        ctk.CTkButton(
+            self.tarjeta, text="", image=icono("close", 14),
+            command=lambda: self._cerrar(False), width=24, height=24,
+            fg_color="transparent", hover_color="#F4F4F4",
+            text_color=_COLOR_TITULO, border_width=0, corner_radius=4
+        ).place(relx=1.0, x=-12, y=8, anchor="ne")
+
+    # ------------------------------------------------------------- geometría
+    @staticmethod
+    def _x_centrada(parent, ancho):
+        try:
+            return max(0, int(parent.winfo_rootx() +
+                              (parent.winfo_width() - ancho) / 2))
+        except Exception:
+            return 0
+
+    @staticmethod
+    def _y_centrada(parent, alto):
+        try:
+            return max(0, int(parent.winfo_rooty() +
+                              (parent.winfo_height() - alto) / 2))
+        except Exception:
+            return 0
+
+    def _enfocar_principal(self):
+        if self.winfo_exists():
+            self.boton_principal.focus_set()
+
+    # ----------------------------------------------------------------- ciclo
+    def _cerrar(self, valor):
+        if self._cerrada:
+            return
+        self._cerrada = True
+        self.resultado = bool(valor)
+        try:
+            self.grab_release()
+        except Exception:
+            pass
+        self.destroy()
+
+    def _confirmar(self):
+        if not self._cerrada:
+            self._cerrar(True)
+
+    def mostrar(self):
+        self.wait_window(self)
+        return self.resultado
+
+
+# ---------------------------------------------------------------------------
+# API pública: todas bloqueantes
+# ---------------------------------------------------------------------------
+def confirmar_eliminar(parent):
+    cfg = TEXTOS["confirmar_eliminar"]
+    return VentanaModal(
+        parent, titulo=cfg["titulo"], mensaje=cfg["mensaje"],
+        icono_nombre=cfg["icono"], es_confirmacion=True,
+        texto_aceptar=cfg["aceptar"], texto_cancelar=cfg["cancelar"],
+        color_aceptar=cfg["color"], icono_aceptar=cfg["icono_boton"],
+        texto_color_aceptar=cfg["texto_boton"]).mostrar()
+
+
+def confirmar_modificar(parent):
+    cfg = TEXTOS["confirmar_modificar"]
+    return VentanaModal(
+        parent, titulo=cfg["titulo"], mensaje=cfg["mensaje"],
+        icono_nombre=cfg["icono"], es_confirmacion=True,
+        texto_aceptar=cfg["aceptar"], texto_cancelar=cfg["cancelar"],
+        color_aceptar=cfg["color"], icono_aceptar=cfg["icono_boton"],
+        texto_color_aceptar=cfg["texto_boton"]).mostrar()
+
+
+def confirmar_generar(parent, tipo):
+    clave = "generar_pdf" if str(tipo).lower() == "pdf" else "generar_excel"
+    cfg = TEXTOS[clave]
+    return VentanaModal(
+        parent, titulo=cfg["titulo"], mensaje=cfg["mensaje"],
+        icono_nombre=cfg["icono"], es_confirmacion=True,
+        ancho_tarjeta=cfg["ancho"], texto_aceptar=cfg["aceptar"],
+        texto_cancelar=cfg["cancelar"], color_aceptar=cfg["color"],
+        icono_aceptar=cfg["icono_boton"],
+        texto_color_aceptar=cfg["texto_boton"]).mostrar()
+
+
+def aviso_exito(parent, titulo, mensaje):
+    return VentanaModal(
+        parent, titulo=titulo, mensaje=mensaje,
+        icono_nombre="dialog_success").mostrar()
+
+
+def aviso_error(parent, titulo, mensaje):
+    return VentanaModal(
+        parent, titulo=titulo, mensaje=mensaje,
+        icono_nombre="dialog_error").mostrar()
+
+
+def exito_guardado(parent):
+    cfg = TEXTOS["exito_guardado"]
+    return aviso_exito(parent, cfg["titulo"], cfg["mensaje"])
+
+
+def error_guardado(parent, titulo=None):
+    cfg = TEXTOS["error_guardado"]
+    return aviso_error(parent, titulo or cfg["titulo"], cfg["mensaje"])
+
+
+def exito_eliminado(parent):
+    cfg = TEXTOS["exito_eliminado"]
+    return aviso_exito(parent, cfg["titulo"], cfg["mensaje"])
+
+
+def exito_documento(parent):
+    cfg = TEXTOS["exito_documento"]
+    return aviso_exito(parent, cfg["titulo"], cfg["mensaje"])
+
+
+def error_documento(parent):
+    cfg = TEXTOS["error_documento"]
+    return aviso_error(parent, cfg["titulo"], cfg["mensaje"])
