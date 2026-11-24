@@ -1,7 +1,22 @@
 class Empleados:
-    def __init__(self, numero_empleado, nombre1, nombre2, apellido1, apellido2,
-                 correo, CP, calle, colonia, estatus, telefono, tipo, area,
-                 especialidad, fecha_ingreso):
+    def __init__(
+        self,
+        numero_empleado,
+        nombre1,
+        nombre2,
+        apellido1,
+        apellido2,
+        correo,
+        CP,
+        calle,
+        colonia,
+        estatus,
+        telefono,
+        tipo,
+        area,
+        especialidad,
+        fecha_ingreso,
+    ):
         self._numero_empleado = numero_empleado
         self._nombre1 = nombre1
         self._nombre2 = nombre2
@@ -20,10 +35,13 @@ class Empleados:
 
     def agregar(self):
         pass
+
     def consultar(self):
         return ()
+
     def modificar(self):
         pass
+
     def eliminar(self):
         pass
 
@@ -33,7 +51,7 @@ class Empleados:
 
     @numero_empleado.setter
     def numero_empleado(self, numero_empleado):
-        self._numero_empleado=numero_empleado
+        self._numero_empleado = numero_empleado
 
     @property
     def nombre(self):
@@ -41,7 +59,7 @@ class Empleados:
 
     @nombre.setter
     def nombre(self, nombre):
-        self._nombre=nombre
+        self._nombre = nombre
 
     @property
     def apellido1(self):
@@ -49,31 +67,31 @@ class Empleados:
 
     @apellido1.setter
     def apellido1(self, apellido1):
-        self._apellido1=apellido1
-    
+        self._apellido1 = apellido1
+
     @property
     def apellido2(self):
         return self._apellido2
-    
+
     @apellido2.setter
     def apellido2(self, apellido2):
-        self._apellido2=apellido2
+        self._apellido2 = apellido2
 
     @property
     def cp(self):
         return self._cp
 
     @cp.setter
-    def CP(self,cp):
-        self._cp =cp
-    
+    def CP(self, cp):
+        self._cp = cp
+
     @property
     def calle(self):
         return self._calle
 
     @calle.setter
     def calle(self, calle):
-        self._calle=calle    
+        self._calle = calle
 
     @property
     def colonia(self):
@@ -89,7 +107,7 @@ class Empleados:
 
     @estatus.setter
     def estatus(self, estatus):
-        self._estatus=estatus
+        self._estatus = estatus
 
     @property
     def telefono(self):
@@ -104,7 +122,7 @@ class Empleados:
         return self._tipo
 
     @tipo.setter
-    def tipo(self,tipo):
+    def tipo(self, tipo):
         self._tipo = tipo
 
     @property
@@ -112,8 +130,8 @@ class Empleados:
         return self._area
 
     @area.setter
-    def area(self,area):
-        self._area=area    
+    def area(self, area):
+        self._area = area
 
     @property
     def especialidad(self):
@@ -121,5 +139,4 @@ class Empleados:
 
     @especialidad.setter
     def especialidad(self, especialidad):
-        self._especialidad = especialidad    
-
+        self._especialidad = especialidad

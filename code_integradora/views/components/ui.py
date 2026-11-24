@@ -3,7 +3,9 @@
 Los iconos son PNG de 96x96 generados por ``generar_iconos.py`` y se cargan
 una sola vez como ``CTkImage`` para que escalen bien con el DPI.
 """
+
 import os
+import tkinter
 import tkinter.font as tkfont
 
 import customtkinter as ctk
@@ -31,8 +33,9 @@ def _draw_scrollbar_once(self, *args, **kwargs):
 
 ctk.CTkScrollbar._draw = _draw_scrollbar_once
 
-ICON_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))),
-                        "assets", "icons")
+ICON_DIR = os.path.join(
+    os.path.dirname(os.path.dirname(os.path.dirname(__file__))), "assets", "icons"
+)
 _CACHE = {}
 _FALTANTES = set()
 
@@ -114,7 +117,7 @@ _TAMANOS = {
     "menu": 24,
     "check": 24,
     "chevron_down": (12, 6),
-    "chevron_abajo": (12, 6),
+    "chevron_abajo": 24,
 }
 
 
@@ -156,23 +159,42 @@ def tarjeta(parent, **kwargs):
 
 
 def tarjeta_filtros(parent, **kwargs):
-    return ctk.CTkFrame(parent, fg_color=COLORES["blanco"], border_width=1,
-                        border_color=COLORES["borde_suave"], corner_radius=8, **kwargs)
+    return ctk.CTkFrame(
+        parent,
+        fg_color=COLORES["blanco"],
+        border_width=1,
+        border_color=COLORES["borde_suave"],
+        corner_radius=8,
+        **kwargs,
+    )
 
 
 def boton_primario(parent, text, command=None, **kwargs):
-    params = dict(fg_color=COLORES["amarillo"], hover_color=COLORES["amarillo_hover"],
-                  text_color="#000000", font=FUENTES["boton"], corner_radius=4,
-                  height=40, border_width=1, border_color=COLORES["borde_input"])
+    params = dict(
+        fg_color=COLORES["amarillo"],
+        hover_color=COLORES["amarillo_hover"],
+        text_color="#000000",
+        font=FUENTES["boton"],
+        corner_radius=4,
+        height=40,
+        border_width=1,
+        border_color=COLORES["borde_input"],
+    )
     params.update(kwargs)
     return ctk.CTkButton(parent, text=text, command=command, **params)
 
 
 def boton_secundario(parent, text, command=None, **kwargs):
-    params = dict(fg_color=COLORES["blanco"], hover_color=COLORES["fila_hover"],
-                  text_color=COLORES["texto"], border_width=1,
-                  border_color=COLORES["borde_input"], font=FUENTES["boton"],
-                  corner_radius=4, height=40)
+    params = dict(
+        fg_color=COLORES["blanco"],
+        hover_color=COLORES["fila_hover"],
+        text_color=COLORES["texto"],
+        border_width=1,
+        border_color=COLORES["borde_input"],
+        font=FUENTES["boton"],
+        corner_radius=4,
+        height=40,
+    )
     params.update(kwargs)
     return ctk.CTkButton(parent, text=text, command=command, **params)
 
@@ -181,48 +203,83 @@ def boton_volver(parent, app, **kwargs):
     """Botón de regreso 46x40 del encabezado de las pantallas 03-10."""
     params = dict(width=46, height=40, border_spacing=0)
     params.update(kwargs)
-    return boton_secundario(parent, "", command=lambda: app.show_page("menu"),
-                            image=icono("volver", 24), compound="left",
-                            anchor="center", **params)
+    return boton_secundario(
+        parent,
+        "",
+        command=lambda: app.show_page("menu"),
+        image=icono("volver", 24),
+        compound="left",
+        anchor="center",
+        **params,
+    )
 
 
-def boton_con_icono(parent, text, nombre_icono, command=None, primario=True,
-                    size=18, **kwargs):
+def boton_con_icono(
+    parent, text, nombre_icono, command=None, primario=True, size=18, **kwargs
+):
     fabrica = boton_primario if primario else boton_secundario
     kwargs.setdefault("border_spacing", 8)
     kwargs.setdefault("anchor", "w")
-    return fabrica(parent, text=text, image=icono(nombre_icono, size),
-                   compound="left", command=command, **kwargs)
+    return fabrica(
+        parent,
+        text=text,
+        image=icono(nombre_icono, size),
+        compound="left",
+        command=command,
+        **kwargs,
+    )
 
 
 def barra_superior(parent, app, texto="Control de asistencia"):
     """Barra roja de 72 px usada por el menú principal y el Centro de Ayuda."""
-    top = ctk.CTkFrame(parent, fg_color=COLORES["rojo"], height=72, corner_radius=0,
-                       border_width=1, border_color=COLORES["borde_input"])
+    top = ctk.CTkFrame(
+        parent,
+        fg_color=COLORES["rojo"],
+        height=72,
+        corner_radius=0,
+        border_width=1,
+        border_color=COLORES["borde_input"],
+    )
     top.pack(fill="x", side="top")
     top.pack_propagate(False)
 
     left = ctk.CTkFrame(top, fg_color="transparent")
     left.pack(side="left", padx=40, pady=6)
     try:
-        assets = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))),
-                              "assets")
-        logo = next((os.path.join(assets, n)
-                     for n in ("logo.png", "logo.jpg", "logo.jpeg")
-                     if os.path.exists(os.path.join(assets, n))), None)
+        assets = os.path.join(
+            os.path.dirname(os.path.dirname(os.path.dirname(__file__))), "assets"
+        )
+        logo = next(
+            (
+                os.path.join(assets, n)
+                for n in ("logo.png", "logo.jpg", "logo.jpeg")
+                if os.path.exists(os.path.join(assets, n))
+            ),
+            None,
+        )
         if logo:
             img = Image.open(logo).convert("RGBA")
-            parent._logo_barra = ctk.CTkImage(light_image=img, dark_image=img,
-                                              size=(60, 60))
+            parent._logo_barra = ctk.CTkImage(
+                light_image=img, dark_image=img, size=(60, 60)
+            )
             ctk.CTkLabel(left, image=parent._logo_barra, text="").pack(
-                side="left", padx=(0, 12))
+                side="left", padx=(0, 12)
+            )
     except Exception:
         pass
-    ctk.CTkLabel(left, text=texto, font=f(16, "bold"),
-                 text_color=COLORES["blanco"]).pack(side="left")
+    ctk.CTkLabel(
+        left, text=texto, font=f(16, "bold"), text_color=COLORES["blanco"]
+    ).pack(side="left")
 
-    boton_con_icono(top, "Cerrar sesión", "logout", command=app.logout,
-                    height=40, width=190, size=18).pack(side="right", padx=40, pady=15)
+    boton_con_icono(
+        top,
+        "Cerrar sesión",
+        "logout",
+        command=app.logout,
+        height=40,
+        width=190,
+        size=18,
+    ).pack(side="right", padx=40, pady=15)
     return top
 
 
@@ -236,20 +293,31 @@ def boton_pdf(parent, command=None, text="Generar Archivo PDF", width=201):
 
 def campo_con_icono(parent, nombre_icono, placeholder="", ancho=220, **kwargs):
     """Un solo contenedor de 40 px: borde, ícono y entry sin borde."""
-    caja = ctk.CTkFrame(parent, fg_color=COLORES["blanco"], border_width=1,
-                        border_color=COLORES["borde_input"], corner_radius=4,
-                        height=40, width=ancho)
+    caja = ctk.CTkFrame(
+        parent,
+        fg_color=COLORES["blanco"],
+        border_width=1,
+        border_color=COLORES["borde_input"],
+        corner_radius=4,
+        height=40,
+        width=ancho,
+    )
     caja.grid_propagate(False)
     caja.pack_propagate(False)
     caja.grid_columnconfigure(1, weight=1)
 
     ctk.CTkLabel(caja, text="", image=icono(nombre_icono)).grid(
-        row=0, column=0, padx=(12, 8), pady=8)
+        row=0, column=0, padx=(12, 8), pady=8
+    )
 
-    params = dict(border_width=0, fg_color="transparent", height=30,
-                  text_color=COLORES["texto"],
-                  placeholder_text_color=COLORES["aux"],
-                  font=FUENTES["texto"])
+    params = dict(
+        border_width=0,
+        fg_color="transparent",
+        height=30,
+        text_color=COLORES["texto"],
+        placeholder_text_color=COLORES["aux"],
+        font=FUENTES["texto"],
+    )
     params.update(kwargs)
     entry = ctk.CTkEntry(caja, placeholder_text=placeholder, **params)
     entry.grid(row=0, column=1, sticky="ew", padx=(0, 12), pady=4)
@@ -257,42 +325,145 @@ def campo_con_icono(parent, nombre_icono, placeholder="", ancho=220, **kwargs):
 
 
 def entrada(parent, placeholder="", show=None, **kwargs):
-    params = dict(fg_color=COLORES["blanco"], border_color=COLORES["borde_input"],
-                  border_width=1, text_color=COLORES["texto"],
-                  placeholder_text_color=COLORES["aux"],
-                  corner_radius=4, height=40, font=FUENTES["texto"])
+    params = dict(
+        fg_color=COLORES["blanco"],
+        border_color=COLORES["borde_input"],
+        border_width=1,
+        text_color=COLORES["texto"],
+        placeholder_text_color=COLORES["aux"],
+        corner_radius=4,
+        height=40,
+        font=FUENTES["texto"],
+    )
     params.update(kwargs)
     return ctk.CTkEntry(parent, placeholder_text=placeholder, show=show, **params)
 
 
+class ComboCampo(ctk.CTkFrame):
+    """Desplegable propio: campo con borde, valor a la izquierda y chevron.
+
+    No usa la flecha interna de ``CTkComboBox``/``CTkOptionMenu`` (glifo roto)
+    ni un ``place`` que tape el campo. El menú es un ``tkinter.Menu`` y el
+    valor se guarda en una ``StringVar`` para conservar la API de los forms.
+    """
+
+    def __init__(
+        self,
+        master,
+        values=(),
+        ancho=200,
+        variable=None,
+        command=None,
+        height=40,
+        font=None,
+        text_color=None,
+        **kwargs,
+    ):
+        super().__init__(
+            master,
+            fg_color=COLORES["blanco"],
+            border_width=1,
+            border_color=COLORES["borde_input"],
+            corner_radius=4,
+            width=ancho,
+            height=height,
+            **kwargs,
+        )
+        self.grid_propagate(False)
+        self.grid_columnconfigure(0, weight=1)
+        self.grid_columnconfigure(1, weight=0)
+        self.grid_rowconfigure(0, weight=1)
+
+        self._valores = [str(v) for v in values]
+        self._variable = variable if variable is not None else tkinter.StringVar(self)
+        self._command = command
+        self._fuente = font or FUENTES["texto"]
+        self._color = text_color or COLORES["texto"]
+
+        self._valor = ctk.CTkLabel(
+            self,
+            text="",
+            anchor="w",
+            font=self._fuente,
+            text_color=self._color,
+            fg_color="transparent",
+        )
+        self._valor.grid(row=0, column=0, sticky="ew", padx=(12, 4))
+        self._flecha = ctk.CTkLabel(
+            self, text="", image=icono("chevron_abajo", 24), fg_color="transparent"
+        )
+        self._flecha.grid(row=0, column=1, sticky="e", padx=(0, 10))
+
+        self._menu = tkinter.Menu(
+            self,
+            tearoff=0,
+            bg=COLORES["blanco"],
+            fg=self._color,
+            activebackground=COLORES["fila_seleccionada"],
+            activeforeground=self._color,
+            font=self._fuente,
+            bd=1,
+            relief="flat",
+        )
+        for valor in self._valores:
+            self._menu.add_command(label=valor, command=lambda v=valor: self._elegir(v))
+
+        for widget in (self, self._valor, self._flecha):
+            widget.bind("<Button-1>", self._abrir)
+        self._trace = self._variable.trace_add(
+            "write", lambda *_evento: self._sincronizar()
+        )
+        if not self._variable.get() and self._valores:
+            self._variable.set(self._valores[0])
+        self._sincronizar()
+
+    def _sincronizar(self):
+        if self.winfo_exists():
+            self._valor.configure(text=self._variable.get())
+
+    def _abrir(self, _evento=None):
+        if self._valores:
+            self._menu.post(
+                self.winfo_rootx(), self.winfo_rooty() + self.winfo_height()
+            )
+        return "break"
+
+    def _elegir(self, valor):
+        self._menu.unpost()
+        self._variable.set(valor)
+        if self._command is not None:
+            self._command(valor)
+
+    def get(self):
+        return self._variable.get()
+
+    def set(self, valor):
+        self._variable.set(str(valor))
+
+    def destroy(self):
+        if getattr(self, "_trace", None):
+            self._variable.trace_remove("write", self._trace)
+        if getattr(self, "_menu", None) is not None and self._menu.winfo_exists():
+            self._menu.unpost()
+            self._menu.destroy()
+        super().destroy()
+
+
 def combo(parent, values, ancho=200, **kwargs):
-    """Lista desplegable con estilo de campo y flecha chevron-down (PNG)."""
-    params = dict(values=list(values), height=40, width=ancho, corner_radius=4,
-                  border_width=1, border_color=COLORES["borde_input"],
-                  fg_color=COLORES["blanco"], button_color=COLORES["blanco"],
-                  button_hover_color=COLORES["blanco"],
-                  dropdown_fg_color=COLORES["blanco"],
-                  dropdown_hover_color=COLORES["fila_seleccionada"],
-                  dropdown_text_color=COLORES["texto"],
-                  dropdown_font=FUENTES["texto"], text_color=COLORES["texto"],
-                  font=FUENTES["texto"], justify="left")
-    params.update(kwargs)
-    w = ctk.CTkComboBox(parent, **params)
-    flecha = ctk.CTkLabel(w, text="", image=icono("chevron_abajo", (12, 6)),
-                          fg_color=COLORES["blanco"])
-    flecha.place(relx=1.0, rely=0.5, anchor="e", x=-10)
-    flecha.bind("<Button-1>", lambda e: w._clicked())
-    return w
+    """Campo desplegable del diseño, con flecha ``chevron_abajo``."""
+    return ComboCampo(parent, values, ancho=ancho, **kwargs)
 
 
 def field_label(parent, texto, obligatorio=True, **kwargs):
     """Etiqueta de campo: texto en #2B2B2B y solo '*' en #D52A2A."""
     cont = ctk.CTkFrame(parent, fg_color="transparent")
-    ctk.CTkLabel(cont, text=texto, font=FUENTES["label"],
-                 text_color=COLORES["texto"], **kwargs).pack(side="left")
+    ctk.CTkLabel(
+        cont, text=texto, font=FUENTES["label"], text_color=COLORES["texto"], **kwargs
+    ).pack(side="left")
     if obligatorio:
-        ctk.CTkLabel(cont, text=" *", font=FUENTES["label"],
-                     text_color=COLORES["obligatorio"]).pack(side="left")
+        ctk.CTkLabel(
+            cont, text=" *", font=FUENTES["label"], text_color=COLORES["obligatorio"]
+        ).pack(side="left")
     return cont
 
 
@@ -306,10 +477,15 @@ def etiqueta(parent, text, bold=False, secundario=False, obligatorio=False, **kw
 
 def titulo_pagina(parent, titulo, subtitulo):
     """Título + subtítulo sin botón volver (compatibilidad)."""
-    ctk.CTkLabel(parent, text=titulo, font=FUENTES["titulo"],
-                 text_color=COLORES["texto"]).pack(anchor="w")
-    ctk.CTkLabel(parent, text=subtitulo, font=FUENTES["subtitulo"],
-                 text_color=COLORES["texto_secundario"]).pack(anchor="w", pady=(4, 0))
+    ctk.CTkLabel(
+        parent, text=titulo, font=FUENTES["titulo"], text_color=COLORES["texto"]
+    ).pack(anchor="w")
+    ctk.CTkLabel(
+        parent,
+        text=subtitulo,
+        font=FUENTES["subtitulo"],
+        text_color=COLORES["texto_secundario"],
+    ).pack(anchor="w", pady=(4, 0))
 
 
 def encabezado_pagina(parent, app, titulo, subtitulo):
@@ -319,10 +495,15 @@ def encabezado_pagina(parent, app, titulo, subtitulo):
     boton_volver(fila, app).pack(side="left")
     bloque = ctk.CTkFrame(fila, fg_color="transparent")
     bloque.pack(side="left", padx=(16, 0))
-    ctk.CTkLabel(bloque, text=titulo, font=FUENTES["titulo"],
-                 text_color=COLORES["texto"]).pack(anchor="w")
-    ctk.CTkLabel(bloque, text=subtitulo, font=FUENTES["subtitulo"],
-                 text_color=COLORES["texto_secundario"]).pack(anchor="w", pady=(4, 0))
+    ctk.CTkLabel(
+        bloque, text=titulo, font=FUENTES["titulo"], text_color=COLORES["texto"]
+    ).pack(anchor="w")
+    ctk.CTkLabel(
+        bloque,
+        text=subtitulo,
+        font=FUENTES["subtitulo"],
+        text_color=COLORES["texto_secundario"],
+    ).pack(anchor="w", pady=(4, 0))
     return fila
 
 
@@ -338,28 +519,49 @@ def _ancho_chip(parent, text):
 
 def chip(parent, text, bg, sizes=None):
     """Chip pastilla: alto 24, radio 12, ancho medido, sin relleno."""
-    return ctk.CTkLabel(parent, text=text, width=_ancho_chip(parent, text),
-                        height=24, fg_color=bg, text_color=COLORES["chip_texto"],
-                        corner_radius=12, border_width=1,
-                        border_color=COLORES["borde_input"], font=FUENTES["chip"])
+    return ctk.CTkLabel(
+        parent,
+        text=text,
+        width=_ancho_chip(parent, text),
+        height=24,
+        fg_color=bg,
+        text_color=COLORES["chip_texto"],
+        corner_radius=12,
+        border_width=1,
+        border_color=COLORES["borde_input"],
+        font=FUENTES["chip"],
+    )
 
 
 def chip_tipo_fijo(parent, text, bg, ancho=64, alto=22):
     """Chip de tipo de ancho fijo para la lista de últimos registros."""
-    return ctk.CTkLabel(parent, text=text, width=ancho, height=alto,
-                        fg_color=bg, text_color=COLORES["chip_texto"],
-                        corner_radius=alto // 2, border_width=1,
-                        border_color=COLORES["borde_input"],
-                        font=FUENTES["chip_tipo_fijo"])
+    return ctk.CTkLabel(
+        parent,
+        text=text,
+        width=ancho,
+        height=alto,
+        fg_color=bg,
+        text_color=COLORES["chip_texto"],
+        corner_radius=alto // 2,
+        border_width=1,
+        border_color=COLORES["borde_input"],
+        font=FUENTES["chip_tipo_fijo"],
+    )
 
 
 class SelectorTipo(ctk.CTkFrame):
     """Selector Entrada/Salida de 202x42, una sola pieza sin borde interno."""
 
     def __init__(self, master, variable=None, command=None, ancho=202, alto=42):
-        super().__init__(master, width=ancho, height=alto,
-                         fg_color=COLORES["blanco"], border_width=1,
-                         border_color=COLORES["borde_input"], corner_radius=4)
+        super().__init__(
+            master,
+            width=ancho,
+            height=alto,
+            fg_color=COLORES["blanco"],
+            border_width=1,
+            border_color=COLORES["borde_input"],
+            corner_radius=4,
+        )
         self.grid_propagate(False)
         self.pack_propagate(False)
         self.variable = variable or ctk.StringVar(value="Entrada")
@@ -371,10 +573,16 @@ class SelectorTipo(ctk.CTkFrame):
 
         for columna, texto in enumerate(("Entrada", "Salida")):
             boton = ctk.CTkButton(
-                self, text=texto, width=100, height=40, corner_radius=0,
-                border_width=0, anchor="center",
+                self,
+                text=texto,
+                width=100,
+                height=40,
+                corner_radius=0,
+                border_width=0,
+                anchor="center",
                 font=f(13, "semibold"),
-                command=lambda t=texto: self._elegir(t))
+                command=lambda t=texto: self._elegir(t),
+            )
             boton.grid(row=0, column=columna, sticky="nsew")
             self.botones[texto] = boton
         self.set(self.variable.get())
@@ -390,9 +598,11 @@ class SelectorTipo(ctk.CTkFrame):
             activo = texto == valor
             boton.configure(
                 fg_color=COLORES["amarillo"] if activo else COLORES["blanco"],
-                hover_color=(COLORES["amarillo_hover"] if activo
-                             else COLORES["blanco"]),
-                text_color=COLORES["texto_fuerte"])
+                hover_color=(
+                    COLORES["amarillo_hover"] if activo else COLORES["blanco"]
+                ),
+                text_color=COLORES["texto_fuerte"],
+            )
 
 
 def pill(parent, text, bg, fg):
@@ -401,19 +611,31 @@ def pill(parent, text, bg, fg):
 
 def chip_boton(parent, text, bg, command=None, **kwargs):
     """Chip clicable: alto 24, radio 12, ancho medido, sin relleno."""
-    params = dict(fg_color=bg, hover_color=bg, text_color=COLORES["chip_texto"],
-                  corner_radius=12, border_width=1,
-                  border_color=COLORES["borde_input"], font=FUENTES["chip"],
-                  height=24, width=_ancho_chip(parent, text))
+    params = dict(
+        fg_color=bg,
+        hover_color=bg,
+        text_color=COLORES["chip_texto"],
+        corner_radius=12,
+        border_width=1,
+        border_color=COLORES["borde_input"],
+        font=FUENTES["chip"],
+        height=24,
+        width=_ancho_chip(parent, text),
+    )
     params.update(kwargs)
     return ctk.CTkButton(parent, text=text, command=command, **params)
 
 
 def circulo_icono(parent, nombre, size=72, imagen=36):
-    circulo = ctk.CTkLabel(parent, text="", image=icono(nombre, imagen),
-                           width=size, height=size,
-                           fg_color=COLORES["gris_icono"],
-                           corner_radius=size // 2)
+    circulo = ctk.CTkLabel(
+        parent,
+        text="",
+        image=icono(nombre, imagen),
+        width=size,
+        height=size,
+        fg_color=COLORES["gris_icono"],
+        corner_radius=size // 2,
+    )
     circulo.pack_propagate(False)
     circulo.grid_propagate(False)
     # CTkLabel reserva `corner_radius` de padx para el texto; aquí el círculo

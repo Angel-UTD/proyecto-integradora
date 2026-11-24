@@ -5,17 +5,19 @@ from dotenv import load_dotenv
 load_dotenv()
 
 try:
-    host = os.getenv('DB_HOST', '127.0.0.1')
-    port = int(os.getenv('DB_PORT', '3306') or 3306)
-    user = os.getenv('DB_USER', 'root')
-    password = os.getenv('MYSQL_ROOT_PASSWORD', '')
-    database = os.getenv('MYSQL_DATABASE', 'control_asistencias')
-    safe_db = database.replace('`', '``')
+    host = os.getenv("DB_HOST", "127.0.0.1")
+    port = int(os.getenv("DB_PORT", "3306") or 3306)
+    user = os.getenv("DB_USER", "root")
+    password = os.getenv("MYSQL_ROOT_PASSWORD", "")
+    database = os.getenv("MYSQL_DATABASE", "control_asistencias")
+    safe_db = database.replace("`", "``")
 
     temp = mysql.connector.connect(host=host, port=port, user=user, password=password)
     tcur = temp.cursor()
     tcur.execute(f"CREATE DATABASE IF NOT EXISTS `{safe_db}`")
-    tcur.close(); temp.commit(); temp.close()
+    tcur.close()
+    temp.commit()
+    temp.close()
 
     conexion = mysql.connector.connect(
         host=host, port=port, user=user, password=password, database=database
@@ -53,4 +55,6 @@ try:
 except Exception as e:
     conexion = None
     cursor = None
-    print(f"... ¡Por el momento no es posible conectarse a la base de datos, intentelo mas tarde! ... ({e})")
+    print(
+        f"... ¡Por el momento no es posible conectarse a la base de datos, intentelo mas tarde! ... ({e})"
+    )

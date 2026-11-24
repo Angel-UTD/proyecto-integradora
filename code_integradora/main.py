@@ -10,12 +10,21 @@ from PIL import Image
 
 from views.theme import COLORES, FUENTES
 from views.components.ui import (
-    tarjeta, boton_primario, campo_con_icono, icono,
+    tarjeta,
+    boton_primario,
+    campo_con_icono,
+    icono,
 )
 from views.components.sidebar import BarraLateral
 from views.pages import (
-    MenuPrincipal, RegistrarPersonal, RegistrarChecado, TablaPage,
-    ConsultarPersonal, ActualizarPersonal, ModificarChecado, HistorialChecados,
+    MenuPrincipal,
+    RegistrarPersonal,
+    RegistrarChecado,
+    TablaPage,
+    ConsultarPersonal,
+    ActualizarPersonal,
+    ModificarChecado,
+    HistorialChecados,
     EliminarChecado,
 )
 from views.ayuda import CentroAyuda
@@ -52,11 +61,24 @@ class App(ctk.CTk):
         self.minsize(1100, 700)
         self.resizable(True, True)
         self.configure(fg_color=COLORES["fondo"])
+        # La X debe liberar la ventana aunque haya pendientes `after` de la UI.
+        self.protocol("WM_DELETE_WINDOW", self.cerrar_aplicacion)
         data_store.init_db()
         self.current_user = None
         self.container = ctk.CTkFrame(self, fg_color=COLORES["fondo"])
         self.container.pack(fill="both", expand=True)
         self.show_login()
+        # CustomTkinter revierte state("zoomed") si se aplica dentro de
+        # __init__; se programa después de que termine de configurarse.
+        self.after(200, self._maximizar)
+
+    def _maximizar(self):
+        if self.winfo_exists():
+            self.state("zoomed")
+
+    def cerrar_aplicacion(self):
+        """Cierre limpio: BD y cámara no guardan handles persistentes."""
+        self.destroy()
 
     def clear(self):
         for w in self.container.winfo_children():
@@ -81,54 +103,98 @@ class App(ctk.CTk):
         logo_area.pack_propagate(False)
         try:
             assets = os.path.join(os.path.dirname(__file__), "assets")
-            ruta = next((os.path.join(assets, n)
-                         for n in ("logo.png", "logo.jpg", "logo.jpeg")
-                         if os.path.exists(os.path.join(assets, n))), None)
+            ruta = next(
+                (
+                    os.path.join(assets, n)
+                    for n in ("logo.png", "logo.jpg", "logo.jpeg")
+                    if os.path.exists(os.path.join(assets, n))
+                ),
+                None,
+            )
             if ruta:
                 img = Image.open(ruta).convert("RGBA")
                 alto = 168
                 ancho = min(314, round(img.width * alto / img.height))
-                self._login_logo = ctk.CTkImage(light_image=img, dark_image=img,
-                                                size=(ancho, alto))
+                self._login_logo = ctk.CTkImage(
+                    light_image=img, dark_image=img, size=(ancho, alto)
+                )
                 ctk.CTkLabel(logo_area, image=self._login_logo, text="").pack(
-                    expand=True)
+                    expand=True
+                )
             else:
-                ctk.CTkLabel(logo_area, text="Sistema CADI",
-                             font=FUENTES["titulo"],
-                             text_color=COLORES["texto"]).pack(expand=True)
+                ctk.CTkLabel(
+                    logo_area,
+                    text="Sistema CADI",
+                    font=FUENTES["titulo"],
+                    text_color=COLORES["texto"],
+                ).pack(expand=True)
         except Exception:
-            ctk.CTkLabel(logo_area, text="Sistema CADI",
-                         font=FUENTES["titulo"],
-                         text_color=COLORES["texto"]).pack(expand=True)
+            ctk.CTkLabel(
+                logo_area,
+                text="Sistema CADI",
+                font=FUENTES["titulo"],
+                text_color=COLORES["texto"],
+            ).pack(expand=True)
 
-        ctk.CTkLabel(inner, text="Iniciar sesión", font=FUENTES["titulo"],
-                     text_color=COLORES["texto"]).pack(anchor="w")
-        ctk.CTkLabel(inner,
-                     text="Ingresa tu número de empleado y contraseña para continuar.",
-                     font=FUENTES["subtitulo"], text_color=COLORES["texto_secundario"],
-                     wraplength=314, justify="left", anchor="w").pack(
-                         anchor="w", pady=(6, 11))
+        ctk.CTkLabel(
+            inner,
+            text="Iniciar sesión",
+            font=FUENTES["titulo"],
+            text_color=COLORES["texto"],
+        ).pack(anchor="w")
+        ctk.CTkLabel(
+            inner,
+            text="Ingresa tu número de empleado y contraseña para continuar.",
+            font=FUENTES["subtitulo"],
+            text_color=COLORES["texto_secundario"],
+            wraplength=314,
+            justify="left",
+            anchor="w",
+        ).pack(anchor="w", pady=(6, 11))
 
-        ctk.CTkLabel(inner, text="Número de empleado", font=FUENTES["label"],
-                     text_color=COLORES["texto"], anchor="w").pack(anchor="w")
-        caja_user, self.login_user = campo_con_icono(inner, "user", "Ej. 0001",
-                                                     ancho=314)
+        ctk.CTkLabel(
+            inner,
+            text="Número de empleado",
+            font=FUENTES["label"],
+            text_color=COLORES["texto"],
+            anchor="w",
+        ).pack(anchor="w")
+        caja_user, self.login_user = campo_con_icono(
+            inner, "user", "Ej. 0001", ancho=314
+        )
         caja_user.pack(pady=(6, 18))
         self.login_user.bind("<Return>", lambda e: self.do_login())
 
-        ctk.CTkLabel(inner, text="Contraseña", font=FUENTES["label"],
-                     text_color=COLORES["texto"], anchor="w").pack(anchor="w")
+        ctk.CTkLabel(
+            inner,
+            text="Contraseña",
+            font=FUENTES["label"],
+            text_color=COLORES["texto"],
+            anchor="w",
+        ).pack(anchor="w")
         caja_pass, self.login_pass = campo_con_icono(
-            inner, "key", "••••••••", ancho=314, show="•",
-            placeholder_text_color=COLORES["texto"])
+            inner,
+            "key",
+            "••••••••",
+            ancho=314,
+            show="•",
+            placeholder_text_color=COLORES["texto"],
+        )
         caja_pass.pack(pady=(6, 19))
         self.login_pass.bind("<Return>", lambda e: self.do_login())
 
-        boton_primario(inner, "Iniciar sesión", command=self.do_login,
-                       height=44).pack(fill="x")
-        self.login_msg = ctk.CTkLabel(inner, text="", font=FUENTES["texto"],
-                                      text_color=COLORES["obligatorio"],
-                                      wraplength=314, height=32, justify="left")
+        boton_primario(inner, "Iniciar sesión", command=self.do_login, height=44).pack(
+            fill="x"
+        )
+        self.login_msg = ctk.CTkLabel(
+            inner,
+            text="",
+            font=FUENTES["texto"],
+            text_color=COLORES["obligatorio"],
+            wraplength=314,
+            height=32,
+            justify="left",
+        )
         self.login_msg.pack(anchor="w", pady=(8, 0))
         self.login_msg.pack_propagate(False)
 
@@ -147,14 +213,20 @@ class App(ctk.CTk):
             self.current_user = user
             self.show_main_shell("menu")
         else:
-            self.login_msg.configure(text="Credenciales incorrectas. (demo: No. 1 / admin o 1234)")
+            self.login_msg.configure(
+                text="Credenciales incorrectas. (demo: No. 1 / admin o 1234)"
+            )
 
     def show_main_shell(self, page_key):
         self.clear()
         shell = ctk.CTkFrame(self.container, fg_color=COLORES["fondo"])
         shell.pack(fill="both", expand=True)
         if page_key in ("menu", "ayuda"):
-            vista = CentroAyuda(shell, self) if page_key == "ayuda" else MenuPrincipal(shell, self)
+            vista = (
+                CentroAyuda(shell, self)
+                if page_key == "ayuda"
+                else MenuPrincipal(shell, self)
+            )
             vista.pack(fill="both", expand=True)
             return
 

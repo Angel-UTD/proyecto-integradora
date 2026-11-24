@@ -10,22 +10,40 @@ from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from fpdf import FPDF
 from views.theme import COLORES, FUENTES, f
 from views.components.ui import (
-    tarjeta, tarjeta_filtros, boton_primario, boton_secundario, boton_con_icono,
-    boton_excel, boton_pdf, campo_con_icono, entrada, etiqueta, titulo_pagina, pill, icono,
-    barra_superior, circulo_icono, chip_boton, encabezado_pagina, combo, chip,
-    chip_tipo_fijo, SelectorTipo,
+    tarjeta,
+    tarjeta_filtros,
+    boton_primario,
+    boton_secundario,
+    boton_con_icono,
+    boton_excel,
+    boton_pdf,
+    campo_con_icono,
+    entrada,
+    etiqueta,
+    titulo_pagina,
+    pill,
+    icono,
+    barra_superior,
+    circulo_icono,
+    chip_boton,
+    encabezado_pagina,
+    combo,
+    chip,
+    chip_tipo_fijo,
+    SelectorTipo,
 )
 from views.components.tabla import TablaDatos
 from views.components import dialogos
 import data_store
 
 try:
-    locale.setlocale(locale.LC_TIME, 'es_ES.UTF-8')
+    locale.setlocale(locale.LC_TIME, "es_ES.UTF-8")
 except Exception:
     try:
-        locale.setlocale(locale.LC_TIME, 'Spanish_Spain.1252')
+        locale.setlocale(locale.LC_TIME, "Spanish_Spain.1252")
     except Exception:
         pass
+
 
 def _limpio(txt):
     """Normaliza espacios y mayúscula inicial para mostrar en tablas."""
@@ -35,8 +53,21 @@ def _limpio(txt):
 
 def fecha_es(dt=None):
     dt = dt or datetime.now()
-    dias=["Lunes","Martes","Miércoles","Jueves","Viernes","Sábado","Domingo"]
-    meses=["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"]
+    dias = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"]
+    meses = [
+        "enero",
+        "febrero",
+        "marzo",
+        "abril",
+        "mayo",
+        "junio",
+        "julio",
+        "agosto",
+        "septiembre",
+        "octubre",
+        "noviembre",
+        "diciembre",
+    ]
     return f"{dias[dt.weekday()]}, {dt.day} de {meses[dt.month-1]} de {dt.year}"
 
 
@@ -53,6 +84,7 @@ class BasePage(ctk.CTkFrame):
         super().__init__(master, fg_color=COLORES["fondo"])
         self.app = app
 
+
 class MenuPrincipal(BasePage):
     def __init__(self, master, app):
         super().__init__(master, app)
@@ -63,35 +95,67 @@ class MenuPrincipal(BasePage):
         bloque = ctk.CTkFrame(center, fg_color="transparent")
         bloque.pack(expand=True)
 
-        ctk.CTkLabel(bloque, text="Bienvenido", font=FUENTES["bienvenido"],
-                     text_color=COLORES["texto"]).pack()
-        ctk.CTkLabel(bloque,
-                     text="Selecciona el módulo con el que deseas trabajar",
-                     font=FUENTES["subtitulo_grande"],
-                     text_color=COLORES["texto_secundario"]).pack(pady=(8, 0))
+        ctk.CTkLabel(
+            bloque,
+            text="Bienvenido",
+            font=FUENTES["bienvenido"],
+            text_color=COLORES["texto"],
+        ).pack()
+        ctk.CTkLabel(
+            bloque,
+            text="Selecciona el módulo con el que deseas trabajar",
+            font=FUENTES["subtitulo_grande"],
+            text_color=COLORES["texto_secundario"],
+        ).pack(pady=(8, 0))
 
         mosaico = ctk.CTkFrame(bloque, fg_color="transparent")
         mosaico.pack(pady=(40, 0))
 
         self._tarjeta_modulo(
-            mosaico, 0, "user", "Personal",
+            mosaico,
+            0,
+            "user",
+            "Personal",
             "Da de alta empleados, consulta sus datos y actualízalos cuando sea necesario.",
-            (("Registrar", "chip_registrar", "p_reg"),
-             ("Actualizar", "chip_actualizar", "p_act"),
-             ("Consultar", "chip_consultar", "p_con")),
-            "Entrar a Personal", "p_reg", app)
+            (
+                ("Registrar", "chip_registrar", "p_reg"),
+                ("Actualizar", "chip_actualizar", "p_act"),
+                ("Consultar", "chip_consultar", "p_con"),
+            ),
+            "Entrar a Personal",
+            "p_reg",
+            app,
+        )
 
         self._tarjeta_modulo(
-            mosaico, 1, "clipboard_check", "Checados",
+            mosaico,
+            1,
+            "clipboard_check",
+            "Checados",
             "Registra entradas y salidas, corrige registros, consulta el historial o elimina un checado.",
-            (("Registrar", "chip_registrar", "c_reg"),
-             ("Actualizar", "chip_actualizar", "c_act"),
-             ("Consultar", "chip_consultar", "c_hist"),
-             ("Eliminar", "chip_eliminar", "c_del")),
-            "Entrar a Checados", "c_reg", app)
+            (
+                ("Registrar", "chip_registrar", "c_reg"),
+                ("Actualizar", "chip_actualizar", "c_act"),
+                ("Consultar", "chip_consultar", "c_hist"),
+                ("Eliminar", "chip_eliminar", "c_del"),
+            ),
+            "Entrar a Checados",
+            "c_reg",
+            app,
+        )
 
-    def _tarjeta_modulo(self, padre, columna, icono_nombre, titulo, descripcion,
-                        chips, texto_boton, clave, app):
+    def _tarjeta_modulo(
+        self,
+        padre,
+        columna,
+        icono_nombre,
+        titulo,
+        descripcion,
+        chips,
+        texto_boton,
+        clave,
+        app,
+    ):
         card = tarjeta(padre, width=440, height=336)
         card.pack(side="left", padx=0 if columna == 0 else (32, 0))
         card.pack_propagate(False)
@@ -100,29 +164,45 @@ class MenuPrincipal(BasePage):
         inner.pack(fill="both", expand=True, padx=32, pady=32)
 
         circulo_icono(inner, icono_nombre).pack(anchor="w")
-        ctk.CTkLabel(inner, text=titulo, font=FUENTES["titulo_tarjeta"],
-                     text_color=COLORES["texto"]).pack(anchor="w", pady=(18, 0))
-        ctk.CTkLabel(inner, text=descripcion, font=FUENTES["texto"],
-                     text_color=COLORES["texto_secundario"], wraplength=376,
-                     justify="left", anchor="w").pack(anchor="w", pady=(16, 0))
+        ctk.CTkLabel(
+            inner,
+            text=titulo,
+            font=FUENTES["titulo_tarjeta"],
+            text_color=COLORES["texto"],
+        ).pack(anchor="w", pady=(18, 0))
+        ctk.CTkLabel(
+            inner,
+            text=descripcion,
+            font=FUENTES["texto"],
+            text_color=COLORES["texto_secundario"],
+            wraplength=376,
+            justify="left",
+            anchor="w",
+        ).pack(anchor="w", pady=(16, 0))
 
         fila_chips = ctk.CTkFrame(inner, fg_color="transparent")
         fila_chips.pack(anchor="w", pady=(16, 0))
         for texto, color, destino in chips:
-            chip_boton(fila_chips, texto, COLORES[color],
-                       command=lambda k=destino: app.show_page(k)).pack(
-                           side="left", padx=(0, 8))
+            chip_boton(
+                fila_chips,
+                texto,
+                COLORES[color],
+                command=lambda k=destino: app.show_page(k),
+            ).pack(side="left", padx=(0, 8))
 
-        boton_primario(inner, texto_boton, command=lambda: app.show_page(clave),
-                       height=44).pack(fill="x", side="bottom")
+        boton_primario(
+            inner, texto_boton, command=lambda: app.show_page(clave), height=44
+        ).pack(fill="x", side="bottom")
+
 
 class RegistrarPersonal(BasePage):
     def __init__(self, master, app):
         super().__init__(master, app)
         wrap = ctk.CTkFrame(self, fg_color="transparent")
         wrap.pack(fill="both", expand=True)
-        encabezado_pagina(wrap, app, "Registrar personal",
-                          "Agrega a un nuevo empleado al sistema")
+        encabezado_pagina(
+            wrap, app, "Registrar personal", "Agrega a un nuevo empleado al sistema"
+        )
 
         form = tarjeta(wrap)
         form.pack(fill="x", padx=32, pady=(24, 32))
@@ -134,11 +214,25 @@ class RegistrarPersonal(BasePage):
 
         self.vars = {}
 
-        def add(label, key, r, c, placeholder="", colspan=1, widget="entry",
-                values=None, icono_nombre=None):
+        def add(
+            label,
+            key,
+            r,
+            c,
+            placeholder="",
+            colspan=1,
+            widget="entry",
+            values=None,
+            icono_nombre=None,
+        ):
             etiqueta(g, label, obligatorio=True).grid(
-                row=r * 2, column=c, sticky="w", padx=(0, 16),
-                columnspan=colspan, pady=(0, 6))
+                row=r * 2,
+                column=c,
+                sticky="w",
+                padx=(0, 16),
+                columnspan=colspan,
+                pady=(0, 6),
+            )
             if widget == "combo":
                 opts = list(values or [])
                 w = combo(g, opts)
@@ -146,53 +240,104 @@ class RegistrarPersonal(BasePage):
                 destino = w
             elif icono_nombre:
                 destino = ctk.CTkFrame(g, fg_color="transparent")
-                caja, w = campo_con_icono(destino, icono_nombre, placeholder,
-                                          ancho=200)
+                caja, w = campo_con_icono(destino, icono_nombre, placeholder, ancho=200)
                 caja.pack(fill="x")
             else:
                 w = entrada(g, placeholder=placeholder)
                 destino = w
-            destino.grid(row=r * 2 + 1, column=c, sticky="ew", padx=(0, 16),
-                         pady=(0, 20), columnspan=colspan)
+            destino.grid(
+                row=r * 2 + 1,
+                column=c,
+                sticky="ew",
+                padx=(0, 16),
+                pady=(0, 20),
+                columnspan=colspan,
+            )
             self.vars[key] = w
 
-        add("Número de empleado", "numero_empleado", 0, 0, "Ej. 1007",
-            colspan=3, icono_nombre="user")
-        add("Puesto", "puesto", 0, 3, widget="combo", colspan=3,
-            values=["Selecciona un puesto", "Docente", "Administrativo",
-                    "Prefecto", "Intendencia"])
+        add(
+            "Número de empleado",
+            "numero_empleado",
+            0,
+            0,
+            "Ej. 1007",
+            colspan=3,
+            icono_nombre="user",
+        )
+        add(
+            "Puesto",
+            "puesto",
+            0,
+            3,
+            widget="combo",
+            colspan=3,
+            values=[
+                "Selecciona un puesto",
+                "Docente",
+                "Administrativo",
+                "Prefecto",
+                "Intendencia",
+            ],
+        )
         add("Nombre(s)", "nombre1", 1, 0, "Nombre(s)", colspan=2)
         add("Apellido paterno", "apellido1", 1, 2, "Apellido paterno", colspan=2)
         add("Apellido materno", "apellido2", 1, 4, "Apellido materno", colspan=2)
         add("Codigo Postal", "cp", 2, 0, "Codigo postal", colspan=2)
         add("Calle", "calle", 2, 2, "Calle", colspan=2)
         add("Colonia", "colonia", 2, 4, "Colonia", colspan=2)
-        add("Correo electrónico", "correo", 3, 0, "correo@secundaria.edu.mx",
-            colspan=3)
+        add("Correo electrónico", "correo", 3, 0, "correo@secundaria.edu.mx", colspan=3)
         add("Teléfono", "telefono", 3, 3, "618 000 0000", colspan=3)
-        add("Estatus", "estatus", 4, 0, widget="combo", colspan=2,
-            values=["Selecciona un estatus", "Matutino", "Vespertino"])
+        add(
+            "Estatus",
+            "estatus",
+            4,
+            0,
+            widget="combo",
+            colspan=2,
+            values=["Selecciona un estatus", "Matutino", "Vespertino"],
+        )
         add("Área", "area", 4, 2, "Área", colspan=2)
-        add("Fecha de ingreso", "fecha_ingreso", 4, 4, "aaaa/mm/dd",
-            colspan=2, icono_nombre="calendar")
+        add(
+            "Fecha de ingreso",
+            "fecha_ingreso",
+            4,
+            4,
+            "aaaa/mm/dd",
+            colspan=2,
+            icono_nombre="calendar",
+        )
 
         acciones = ctk.CTkFrame(form, fg_color="transparent")
         self.acciones = acciones
         acciones.pack(fill="x", padx=28, pady=(4, 28))
         # OpenCV: se conserva el acceso a la cámara, movido a la misma fila.
-        boton_con_icono(acciones, "Capturar rostro (opcional)", "user",
-                        command=self.capturar_rostro, primario=False,
-                        width=224, height=40).pack(side="left")
+        boton_con_icono(
+            acciones,
+            "Capturar rostro (opcional)",
+            "user",
+            command=self.capturar_rostro,
+            primario=False,
+            width=224,
+            height=40,
+        ).pack(side="left")
         btns = ctk.CTkFrame(acciones, fg_color="transparent")
         btns.pack(side="right")
-        boton_secundario(btns, "Cancelar", command=self.limpiar,
-                         width=120).pack(side="left", padx=(0, 12))
-        boton_con_icono(btns, "Guardar empleado", "check",
-                        command=self.guardar, width=190).pack(side="left")
+        boton_secundario(btns, "Cancelar", command=self.limpiar, width=120).pack(
+            side="left", padx=(0, 12)
+        )
+        boton_con_icono(
+            btns, "Guardar empleado", "check", command=self.guardar, width=190
+        ).pack(side="left")
 
         # El mensaje solo aparece cuando hay algo que reportar (OpenCV).
-        self.msg = ctk.CTkLabel(form, text="", font=FUENTES["texto"],
-                                text_color="#059669", height=18, anchor="e")
+        self.msg = ctk.CTkLabel(
+            form,
+            text="",
+            font=FUENTES["texto"],
+            text_color="#059669",
+            height=18,
+            anchor="e",
+        )
         self.msg.pack_propagate(False)
 
     def set_msg(self, texto, ok=True):
@@ -201,54 +346,74 @@ class RegistrarPersonal(BasePage):
             self.acciones.pack_configure(pady=(4, 28))
             return
         self.acciones.pack_configure(pady=(4, 0))
-        self.msg.configure(text=texto,
-                           text_color=("#059669" if ok
-                                       else COLORES["pill_rojo_texto"]))
+        self.msg.configure(
+            text=texto, text_color=("#059669" if ok else COLORES["pill_rojo_texto"])
+        )
         self.msg.pack(fill="x", padx=28, pady=(0, 8))
 
-    def val(self,k):
-        w=self.vars[k]; return w.get() if hasattr(w,'get') else ""
+    def val(self, k):
+        w = self.vars[k]
+        return w.get() if hasattr(w, "get") else ""
+
     def limpiar(self):
-        for k,w in self.vars.items():
-            try: w.delete(0,'end')
+        for k, w in self.vars.items():
+            try:
+                w.delete(0, "end")
             except Exception:
-                try: w.set("")
-                except Exception: pass
+                try:
+                    w.set("")
+                except Exception:
+                    pass
         self.set_msg("")
+
     def guardar(self):
-        data={k:self.val(k) for k in self.vars}
+        data = {k: self.val(k) for k in self.vars}
         if not data.get("nombre1") or not data.get("apellido1"):
-            dialogos.error_guardado(self); return
-        num=str(data.get("numero_empleado") or "").strip()
+            dialogos.error_guardado(self)
+            return
+        num = str(data.get("numero_empleado") or "").strip()
         if num and not num.isdigit():
-            dialogos.error_guardado(self); return
-        puesto=str(data.get("puesto") or "").strip()
-        area=str(data.get("area") or "").strip()
-        correo=str(data.get("correo") or "").strip()
+            dialogos.error_guardado(self)
+            return
+        puesto = str(data.get("puesto") or "").strip()
+        area = str(data.get("area") or "").strip()
+        correo = str(data.get("correo") or "").strip()
         if not puesto or puesto.lower().startswith("selecciona"):
-            dialogos.error_guardado(self); return
+            dialogos.error_guardado(self)
+            return
         if not area or area.lower().startswith("selecciona"):
-            dialogos.error_guardado(self); return
+            dialogos.error_guardado(self)
+            return
         if correo and ("@" not in correo or correo.isdigit()):
-            dialogos.error_guardado(self); return
+            dialogos.error_guardado(self)
+            return
         try:
             data_store.save_personal(data)
         except Exception:
-            dialogos.error_guardado(self); return
+            dialogos.error_guardado(self)
+            return
         self.set_msg("")
         dialogos.exito_guardado(self)
+
     def capturar_rostro(self):
         num = self.val("numero_empleado").strip()
-        nombre = (self.val("nombre1") + " " + self.val("apellido1")).strip() or "Empleado"
+        nombre = (
+            self.val("nombre1") + " " + self.val("apellido1")
+        ).strip() or "Empleado"
         if not num:
-            self.set_msg("Ingresa o guarda el número de empleado antes de capturar el rostro.", ok=False)
+            self.set_msg(
+                "Ingresa o guarda el número de empleado antes de capturar el rostro.",
+                ok=False,
+            )
             return
         try:
             import opencv_face
+
             ok, msg = opencv_face.capture_faces(num, nombre)
             self.set_msg(msg, ok=ok)
         except Exception as e:
             self.set_msg(f"No se pudo abrir cámara/OpenCV: {e}", ok=False)
+
 
 class RegistrarChecado(BasePage):
     OBS_PLACEHOLDER = "Escribe una observación..."
@@ -258,8 +423,12 @@ class RegistrarChecado(BasePage):
         self._tick_id = None
         wrap = ctk.CTkFrame(self, fg_color="transparent")
         wrap.pack(fill="both", expand=True)
-        encabezado_pagina(wrap, app, "Registrar checado",
-                          "Registra la entrada o salida de un empleado")
+        encabezado_pagina(
+            wrap,
+            app,
+            "Registrar checado",
+            "Registra la entrada o salida de un empleado",
+        )
 
         body = ctk.CTkFrame(wrap, fg_color="transparent")
         body.pack(fill="both", expand=True, padx=32, pady=(24, 32))
@@ -277,7 +446,8 @@ class RegistrarChecado(BasePage):
 
         etiqueta(lf, "Número de empleado", obligatorio=True).pack(anchor="w")
         marco_num, self.emp_num = campo_con_icono(
-            lf, "user", placeholder="Ej. 1007", ancho=300)
+            lf, "user", placeholder="Ej. 1007", ancho=300
+        )
         marco_num.pack(fill="x", pady=(0, 14))
         self.emp_num.bind("<FocusOut>", lambda e: self.autollenar())
 
@@ -295,25 +465,32 @@ class RegistrarChecado(BasePage):
         colh.grid(row=0, column=1, sticky="ew", padx=(8, 0))
         etiqueta(colf, "Fecha", obligatorio=True).pack(anchor="w")
         marco_f, self.fecha_e = campo_con_icono(
-            colf, "calendar", placeholder="aaaa/mm/dd", ancho=220)
+            colf, "calendar", placeholder="aaaa/mm/dd", ancho=220
+        )
         marco_f.pack(fill="x", pady=(0, 14))
         etiqueta(colh, "Hora", obligatorio=True).pack(anchor="w")
         marco_h, self.hora_e = campo_con_icono(
-            colh, "timer", placeholder="07:02 a. m.", ancho=220)
+            colh, "timer", placeholder="07:02 a. m.", ancho=220
+        )
         marco_h.pack(fill="x", pady=(0, 14))
         self.set_now()
 
         etiqueta(lf, "Tipo de registro", obligatorio=True).pack(anchor="w")
         self.tipo_var = ctk.StringVar(value="Entrada")
-        self.selector = SelectorTipo(lf, variable=self.tipo_var,
-                                     command=self.set_tipo)
+        self.selector = SelectorTipo(lf, variable=self.tipo_var, command=self.set_tipo)
         self.selector.pack(anchor="w", pady=(6, 14))
 
         etiqueta(lf, "Observaciones (opcional)").pack(anchor="w")
-        self.obs = ctk.CTkTextbox(lf, height=80, border_width=1,
-                                  border_color=COLORES["borde_input"],
-                                  fg_color=COLORES["blanco"], corner_radius=4,
-                                  font=FUENTES["texto"], text_color=COLORES["texto"])
+        self.obs = ctk.CTkTextbox(
+            lf,
+            height=80,
+            border_width=1,
+            border_color=COLORES["borde_input"],
+            fg_color=COLORES["blanco"],
+            corner_radius=4,
+            font=FUENTES["texto"],
+            text_color=COLORES["texto"],
+        )
         self.obs.pack(fill="x", pady=(6, 16))
         self._poner_placeholder_obs()
         self.obs.bind("<FocusIn>", self._obs_focus_in)
@@ -330,33 +507,62 @@ class RegistrarChecado(BasePage):
         acciones.grid_columnconfigure(2, weight=0)
         acciones.grid_columnconfigure(3, weight=0)
         # OpenCV: se conserva el reconocimiento facial en la misma fila.
-        boton_con_icono(acciones, "Registrar con cámara", "user",
-                        command=self.registrar_camara, primario=False,
-                        width=216, height=40).grid(row=0, column=0, sticky="w")
-        boton_secundario(acciones, "Cancelar", command=self.limpiar,
-                         width=100, height=40).grid(
-                             row=0, column=2, sticky="e", padx=(0, 12))
-        boton_con_icono(acciones, "Registrar checado", "check",
-                        command=self.registrar,
-                        width=189, height=40).grid(row=0, column=3, sticky="e")
+        boton_con_icono(
+            acciones,
+            "Registrar con cámara",
+            "user",
+            command=self.registrar_camara,
+            primario=False,
+            width=216,
+            height=40,
+        ).grid(row=0, column=0, sticky="w")
+        boton_secundario(
+            acciones, "Cancelar", command=self.limpiar, width=100, height=40
+        ).grid(row=0, column=2, sticky="e", padx=(0, 12))
+        boton_con_icono(
+            acciones,
+            "Registrar checado",
+            "check",
+            command=self.registrar,
+            width=189,
+            height=40,
+        ).grid(row=0, column=3, sticky="e")
         # Los mensajes de OpenCV se muestran debajo solo cuando existen.
-        self.msg = ctk.CTkLabel(lf, text="", font=FUENTES["texto"],
-                                text_color="#059669")
+        self.msg = ctk.CTkLabel(
+            lf, text="", font=FUENTES["texto"], text_color="#059669"
+        )
 
         rf = ctk.CTkFrame(right, fg_color="transparent")
         rf.pack(fill="both", expand=True, padx=20, pady=20)
-        ctk.CTkLabel(rf, text="Hora actual", font=FUENTES["label_bold"],
-                     text_color=COLORES["texto"]).pack(anchor="w")
-        self.clock_lbl = ctk.CTkLabel(rf, text="--:--:-- --", font=FUENTES["reloj"],
-                                      text_color=COLORES["texto_fuerte"])
+        ctk.CTkLabel(
+            rf,
+            text="Hora actual",
+            font=FUENTES["label_bold"],
+            text_color=COLORES["texto"],
+        ).pack(anchor="w")
+        self.clock_lbl = ctk.CTkLabel(
+            rf,
+            text="--:--:-- --",
+            font=FUENTES["reloj"],
+            text_color=COLORES["texto_fuerte"],
+        )
         self.clock_lbl.pack(anchor="w", pady=(4, 0))
-        self.date_lbl = ctk.CTkLabel(rf, text=fecha_es(), font=f(13, "regular"),
-                                     text_color=COLORES["texto_secundario"])
+        self.date_lbl = ctk.CTkLabel(
+            rf,
+            text=fecha_es(),
+            font=f(13, "regular"),
+            text_color=COLORES["texto_secundario"],
+        )
         self.date_lbl.pack(anchor="w", pady=(0, 16))
         ctk.CTkFrame(rf, height=1, fg_color=COLORES["borde_claro"]).pack(
-            fill="x", pady=16)
-        ctk.CTkLabel(rf, text="Últimos registros", font=FUENTES["label_bold"],
-                     text_color=COLORES["texto"]).pack(anchor="w")
+            fill="x", pady=16
+        )
+        ctk.CTkLabel(
+            rf,
+            text="Últimos registros",
+            font=FUENTES["label_bold"],
+            text_color=COLORES["texto"],
+        ).pack(anchor="w")
         self.list_frame = ctk.CTkFrame(rf, fg_color="transparent")
         self.list_frame.pack(fill="x", pady=(6, 0))
         self.refresh_list()
@@ -367,9 +573,9 @@ class RegistrarChecado(BasePage):
         if not texto:
             self.msg.pack_forget()
             return
-        self.msg.configure(text=texto,
-                           text_color=("#059669" if ok
-                                       else COLORES["pill_rojo_texto"]))
+        self.msg.configure(
+            text=texto, text_color=("#059669" if ok else COLORES["pill_rojo_texto"])
+        )
         self.msg.pack(anchor="w", fill="x", pady=(8, 0))
 
     def _poner_placeholder_obs(self):
@@ -396,61 +602,94 @@ class RegistrarChecado(BasePage):
         self.selector.set(tipo)
 
     def set_now(self):
-        now=datetime.now()
-        self.fecha_e.delete(0,'end'); self.fecha_e.insert(0, now.strftime("%Y/%m/%d"))
-        self.hora_e.delete(0,'end'); self.hora_e.insert(0, hora_12h(now))
+        now = datetime.now()
+        self.fecha_e.delete(0, "end")
+        self.fecha_e.insert(0, now.strftime("%Y/%m/%d"))
+        self.hora_e.delete(0, "end")
+        self.hora_e.insert(0, hora_12h(now))
 
     def autollenar(self):
-        num=self.emp_num.get().strip()
-        if not num: return
-        p=data_store.get_personal(num)
+        num = self.emp_num.get().strip()
+        if not num:
+            return
+        p = data_store.get_personal(num)
         if p:
-            nombre=f"{p.get('nombre1','')} {p.get('apellido1','')}".strip()
-            self.emp_nom.delete(0,'end'); self.emp_nom.insert(0,nombre)
+            nombre = f"{p.get('nombre1', '')} {p.get('apellido1', '')}".strip()
+            self.emp_nom.delete(0, "end")
+            self.emp_nom.insert(0, nombre)
 
     def tick(self):
-        now=datetime.now()
+        now = datetime.now()
         self.clock_lbl.configure(text=hora_12h(now, segundos=True))
         self.date_lbl.configure(text=fecha_es(now))
         self._tick_id = self.after(1000, self.tick)
 
     def refresh_list(self):
-        for w in self.list_frame.winfo_children(): w.destroy()
-        rows=data_store.list_checados(limit=3)
+        for w in self.list_frame.winfo_children():
+            w.destroy()
+        rows = data_store.list_checados(limit=3)
         if not rows:
-            ctk.CTkLabel(self.list_frame, text="Sin registros aún",
-                         font=FUENTES["texto"],
-                         text_color=COLORES["aux"]).grid(row=0, column=0, sticky="w")
+            ctk.CTkLabel(
+                self.list_frame,
+                text="Sin registros aún",
+                font=FUENTES["texto"],
+                text_color=COLORES["aux"],
+            ).grid(row=0, column=0, sticky="w")
             return
         for fila, registro in enumerate(rows):
-            item=ctk.CTkFrame(self.list_frame, fg_color="transparent")
+            item = ctk.CTkFrame(self.list_frame, fg_color="transparent")
             item.grid(row=fila, column=0, sticky="ew", pady=(0, 12))
             item.grid_columnconfigure(1, weight=1)
-            tipo = "Entrada" if str(registro.get('tipo','')).lower().startswith('e') else "Salida"
-            tagbg = COLORES["activo_menu"] if tipo == "Entrada" else COLORES["chip_tipo"]
+            tipo = (
+                "Entrada"
+                if str(registro.get("tipo", "")).lower().startswith("e")
+                else "Salida"
+            )
+            tagbg = (
+                COLORES["activo_menu"] if tipo == "Entrada" else COLORES["chip_tipo"]
+            )
             chip_tipo_fijo(item, tipo, tagbg).grid(row=0, column=0)
-            ctk.CTkLabel(item, text=_recortar(_nombre_checado(registro)),
-                         font=FUENTES["texto"], text_color=COLORES["texto"],
-                         anchor="w").grid(row=0, column=1, sticky="w", padx=(12, 0))
-            ctk.CTkLabel(item, text=_hora_mostrar(registro.get('hora')),
-                         font=FUENTES["texto"], text_color=COLORES["aux"],
-                         anchor="e").grid(row=0, column=2, sticky="e")
+            ctk.CTkLabel(
+                item,
+                text=_recortar(_nombre_checado(registro)),
+                font=FUENTES["texto"],
+                text_color=COLORES["texto"],
+                anchor="w",
+            ).grid(row=0, column=1, sticky="w", padx=(12, 0))
+            ctk.CTkLabel(
+                item,
+                text=_hora_mostrar(registro.get("hora")),
+                font=FUENTES["texto"],
+                text_color=COLORES["aux"],
+                anchor="e",
+            ).grid(row=0, column=2, sticky="e")
 
     def limpiar(self):
-        self.emp_num.delete(0,'end'); self.emp_nom.delete(0,'end')
-        self._poner_placeholder_obs(); self.set_now(); self.set_msg("")
+        self.emp_num.delete(0, "end")
+        self.emp_nom.delete(0, "end")
+        self._poner_placeholder_obs()
+        self.set_now()
+        self.set_msg("")
 
     def registrar(self):
-        num=self.emp_num.get().strip(); nombre=self.emp_nom.get().strip() or "(sin nombre)"
+        num = self.emp_num.get().strip()
+        nombre = self.emp_nom.get().strip() or "(sin nombre)"
         if not num:
-            dialogos.error_guardado(self); return
-        data={"numero_empleado":num,"nombre":nombre,"fecha":self.fecha_e.get(),
-              "hora":self.hora_e.get(),"tipo":self.tipo_var.get(),
-              "observacion":self.observable()}
+            dialogos.error_guardado(self)
+            return
+        data = {
+            "numero_empleado": num,
+            "nombre": nombre,
+            "fecha": self.fecha_e.get(),
+            "hora": self.hora_e.get(),
+            "tipo": self.tipo_var.get(),
+            "observacion": self.observable(),
+        }
         try:
             data_store.add_checado(data)
         except Exception:
-            dialogos.error_guardado(self); return
+            dialogos.error_guardado(self)
+            return
         dialogos.exito_guardado(self)
         self.limpiar()
         self.refresh_list()
@@ -458,10 +697,13 @@ class RegistrarChecado(BasePage):
     def registrar_camara(self):
         try:
             import opencv_face
+
             ok, res = opencv_face.recognize_face()
             if ok and isinstance(res, dict):
-                self.emp_num.delete(0,'end'); self.emp_num.insert(0, str(res.get('numero_empleado','')))
-                self.emp_nom.delete(0,'end'); self.emp_nom.insert(0, res.get('nombre',''))
+                self.emp_num.delete(0, "end")
+                self.emp_num.insert(0, str(res.get("numero_empleado", "")))
+                self.emp_nom.delete(0, "end")
+                self.emp_nom.insert(0, res.get("nombre", ""))
                 self.set_now()
                 self.set_msg("Rostro reconocido: verifica Entrada/Salida y confirma.")
             else:
@@ -477,8 +719,10 @@ class RegistrarChecado(BasePage):
                 pass
         super().destroy()
 
+
 class TablaPage(BasePage):
     """Página genérica con tabla para consultar/historial/actualizar/eliminar."""
+
     def __init__(self, master, app, titulo, subtitulo, modo="consultar"):
         super().__init__(master, app)
         self.modo = modo
@@ -492,49 +736,84 @@ class TablaPage(BasePage):
         top.pack(fill="x", padx=20, pady=20)
 
         marco, self.q = campo_con_icono(
-            top, "search", placeholder="Buscar por número o nombre...",
-            ancho=260)
+            top, "search", placeholder="Buscar por número o nombre...", ancho=260
+        )
         marco.pack(side="left", fill="x", expand=True)
-        boton_con_icono(top, "Buscar", "search", command=self.refresh,
-                        width=130, height=40).pack(side="left", padx=(16, 0))
+        boton_con_icono(
+            top, "Buscar", "search", command=self.refresh, width=130, height=40
+        ).pack(side="left", padx=(16, 0))
         if modo in ("actualizar", "eliminar", "c_act"):
             es_checado = modo.startswith("c_")
-            etiqueta(top, "ID del checado" if es_checado else "Número de empleado",
-                     bold=True).pack(anchor="w", pady=(16, 6))
+            etiqueta(
+                top, "ID del checado" if es_checado else "Número de empleado", bold=True
+            ).pack(anchor="w", pady=(16, 6))
             fila = ctk.CTkFrame(top, fg_color="transparent")
             fila.pack(fill="x")
             marco, self.sel_entry = campo_con_icono(
-                fila, "clipboard_check" if es_checado else "user",
+                fila,
+                "clipboard_check" if es_checado else "user",
                 placeholder="Ej. 2051" if es_checado else "Ej. 1001",
-                ancho=260)
+                ancho=260,
+            )
             marco.pack(side="left")
             acciones = ctk.CTkFrame(fila, fg_color="transparent")
             acciones.pack(side="left", padx=(16, 0))
             if es_checado:
-                boton_con_icono(acciones, "Cargar checado", "clipboard_check",
-                                command=self.cargar_checado,
-                                width=170, height=40).pack(side="left")
-                boton_con_icono(acciones, "Eliminar", "trash",
-                                command=self.eliminar,
-                                width=120, height=40).pack(side="left", padx=(8, 0))
+                boton_con_icono(
+                    acciones,
+                    "Cargar checado",
+                    "clipboard_check",
+                    command=self.cargar_checado,
+                    width=170,
+                    height=40,
+                ).pack(side="left")
+                boton_con_icono(
+                    acciones,
+                    "Eliminar",
+                    "trash",
+                    command=self.eliminar,
+                    width=120,
+                    height=40,
+                ).pack(side="left", padx=(8, 0))
             else:
-                boton_con_icono(acciones, "Cargar para editar", "pencil",
-                                command=self.cargar,
-                                width=170, height=40).pack(side="left")
+                boton_con_icono(
+                    acciones,
+                    "Cargar para editar",
+                    "pencil",
+                    command=self.cargar,
+                    width=170,
+                    height=40,
+                ).pack(side="left")
 
-        self.msg = ctk.CTkLabel(card, text="", font=FUENTES["texto"],
-                                text_color="#059669")
+        self.msg = ctk.CTkLabel(
+            card, text="", font=FUENTES["texto"], text_color="#059669"
+        )
         self.msg.pack(anchor="w", padx=20)
 
         if self.modo in ("historial", "c_act", "eliminar_checado"):
-            columnas = ["ID", "NÚM. EMPLEADO", "NOMBRE", "FECHA", "HORA",
-                        "TIPO", "ESTADO", "OBSERVACIÓN"]
+            columnas = [
+                "ID",
+                "NÚM. EMPLEADO",
+                "NOMBRE",
+                "FECHA",
+                "HORA",
+                "TIPO",
+                "ESTADO",
+                "OBSERVACIÓN",
+            ]
             anchos = [55, 110, 190, 100, 80, 90, 90, 160]
-            self.table = TablaDatos(card, columnas=columnas, anchos=anchos,
-                                    columna_pill=5)
+            self.table = TablaDatos(
+                card, columnas=columnas, anchos=anchos, columna_pill=5
+            )
         else:
-            columnas = ["NO.", "NOMBRE", "PUESTO / ÁREA", "ESTATUS",
-                        "CORREO", "TELÉFONO"]
+            columnas = [
+                "NO.",
+                "NOMBRE",
+                "PUESTO / ÁREA",
+                "ESTATUS",
+                "CORREO",
+                "TELÉFONO",
+            ]
             anchos = [60, 220, 180, 110, 220, 120]
             self.table = TablaDatos(card, columnas=columnas, anchos=anchos)
         self.table.pack(fill="both", expand=True, padx=20, pady=(8, 20))
@@ -542,28 +821,48 @@ class TablaPage(BasePage):
         self.refresh()
 
     def refresh(self):
-        qv = self.q.get().strip() if hasattr(self,'q') else ""
-        if self.modo in ("historial","c_act","eliminar_checado"):
-            rows = data_store.list_checados(limit=100, include_deleted=(self.modo=="historial"))
-            filas = [(
-                r.get("id", ""), r.get("numero_empleado", ""),
-                _limpio(r.get("nombre")), _fecha_mostrar(r.get("fecha")),
-                _hora_mostrar(r.get("hora")),
-                "Entrada" if str(r.get("tipo", "")).lower().startswith("e") else "Salida",
-                _limpio(r.get("estatus")), _limpio(r.get("observacion")),
-            ) for r in rows]
+        qv = self.q.get().strip() if hasattr(self, "q") else ""
+        if self.modo in ("historial", "c_act", "eliminar_checado"):
+            rows = data_store.list_checados(
+                limit=100, include_deleted=(self.modo == "historial")
+            )
+            filas = [
+                (
+                    r.get("id", ""),
+                    r.get("numero_empleado", ""),
+                    _limpio(r.get("nombre")),
+                    _fecha_mostrar(r.get("fecha")),
+                    _hora_mostrar(r.get("hora")),
+                    (
+                        "Entrada"
+                        if str(r.get("tipo", "")).lower().startswith("e")
+                        else "Salida"
+                    ),
+                    _limpio(r.get("estatus")),
+                    _limpio(r.get("observacion")),
+                )
+                for r in rows
+            ]
         else:
             rows = data_store.list_personal(qv)
             filas = []
             for r in rows:
-                nombre = _limpio(" ".join(str(r.get(k) or "")
-                                          for k in ("nombre1", "apellido1", "apellido2")))
-                filas.append((
-                    r.get("numero_empleado", ""), nombre,
-                    f"{_limpio(r.get('puesto'))} / {_limpio(r.get('area'))}",
-                    _limpio(r.get("estatus")), _limpio(r.get("correo")),
-                    _limpio(r.get("telefono")),
-                ))
+                nombre = _limpio(
+                    " ".join(
+                        str(r.get(k) or "")
+                        for k in ("nombre1", "apellido1", "apellido2")
+                    )
+                )
+                filas.append(
+                    (
+                        r.get("numero_empleado", ""),
+                        nombre,
+                        f"{_limpio(r.get('puesto'))} / {_limpio(r.get('area'))}",
+                        _limpio(r.get("estatus")),
+                        _limpio(r.get("correo")),
+                        _limpio(r.get("telefono")),
+                    )
+                )
         if filas:
             self.table.set_filas(filas)
         else:
@@ -574,42 +873,93 @@ class TablaPage(BasePage):
             cid = int(self.sel_entry.get().strip())
             data_store.delete_checado(cid)
             self.refresh()
-            self.msg.configure(text=f"Checado {cid} eliminado.",
-                               text_color="#059669")
+            self.msg.configure(text=f"Checado {cid} eliminado.", text_color="#059669")
         except Exception:
-            self.msg.configure(text="Ingresa un ID de checado válido.",
-                               text_color=COLORES["pill_rojo_texto"])
+            self.msg.configure(
+                text="Ingresa un ID de checado válido.",
+                text_color=COLORES["pill_rojo_texto"],
+            )
+
     def cargar(self):
         try:
-            num=self.sel_entry.get().strip(); p=data_store.get_personal(num)
-            if not p or self.edit_frame: return
-            self.edit_frame = tarjeta(self); self.edit_frame.pack(fill="x", padx=24, pady=(0,12))
-            f=ctk.CTkFrame(self.edit_frame, fg_color="transparent"); f.pack(fill="x", padx=12, pady=12)
-            self.e_nombre=entrada(f, placeholder="Nombre(s)"); self.e_nombre.insert(0,p.get('nombre1','')); self.e_nombre.pack(side="left", padx=4)
-            self.e_ap1=entrada(f, placeholder="Apellido paterno"); self.e_ap1.insert(0,p.get('apellido1','')); self.e_ap1.pack(side="left", padx=4)
-            self.e_area=entrada(f, placeholder="Área"); self.e_area.insert(0,p.get('area','')); self.e_area.pack(side="left", padx=4)
-            self.e_puesto=entrada(f, placeholder="Puesto"); self.e_puesto.insert(0,p.get('puesto','')); self.e_puesto.pack(side="left", padx=4)
+            num = self.sel_entry.get().strip()
+            p = data_store.get_personal(num)
+            if not p or self.edit_frame:
+                return
+            self.edit_frame = tarjeta(self)
+            self.edit_frame.pack(fill="x", padx=24, pady=(0, 12))
+            f = ctk.CTkFrame(self.edit_frame, fg_color="transparent")
+            f.pack(fill="x", padx=12, pady=12)
+            self.e_nombre = entrada(f, placeholder="Nombre(s)")
+            self.e_nombre.insert(0, p.get("nombre1", ""))
+            self.e_nombre.pack(side="left", padx=4)
+            self.e_ap1 = entrada(f, placeholder="Apellido paterno")
+            self.e_ap1.insert(0, p.get("apellido1", ""))
+            self.e_ap1.pack(side="left", padx=4)
+            self.e_area = entrada(f, placeholder="Área")
+            self.e_area.insert(0, p.get("area", ""))
+            self.e_area.pack(side="left", padx=4)
+            self.e_puesto = entrada(f, placeholder="Puesto")
+            self.e_puesto.insert(0, p.get("puesto", ""))
+            self.e_puesto.pack(side="left", padx=4)
+
             def save():
-                data=dict(p); data['nombre1']=self.e_nombre.get(); data['apellido1']=self.e_ap1.get(); data['area']=self.e_area.get(); data['puesto']=self.e_puesto.get()
-                data_store.save_personal(data, num); self.edit_frame.destroy(); self.edit_frame=None; self.refresh()
-            boton_primario(f, "Guardar cambios", command=save, width=140).pack(side="left", padx=6)
-        except Exception: pass
+                data = dict(p)
+                data["nombre1"] = self.e_nombre.get()
+                data["apellido1"] = self.e_ap1.get()
+                data["area"] = self.e_area.get()
+                data["puesto"] = self.e_puesto.get()
+                data_store.save_personal(data, num)
+                self.edit_frame.destroy()
+                self.edit_frame = None
+                self.refresh()
+
+            boton_primario(f, "Guardar cambios", command=save, width=140).pack(
+                side="left", padx=6
+            )
+        except Exception:
+            pass
 
     def cargar_checado(self):
         try:
-            cid=int(self.sel_entry.get().strip()); r=data_store.get_checado(cid)
-            if not r or self.edit_frame: return
-            self.edit_frame = tarjeta(self); self.edit_frame.pack(fill="x", padx=24, pady=(0,12))
-            f=ctk.CTkFrame(self.edit_frame, fg_color="transparent"); f.pack(fill="x", padx=12, pady=12)
-            self.e_fecha=entrada(f, placeholder="Fecha"); self.e_fecha.insert(0,str(r.get('fecha',''))); self.e_fecha.pack(side="left", padx=4)
-            self.e_hora=entrada(f, placeholder="Hora"); self.e_hora.insert(0,str(r.get('hora',''))); self.e_hora.pack(side="left", padx=4)
-            self.e_tipo=ctk.CTkComboBox(f, values=["Entrada","Salida"], width=120); self.e_tipo.set(r.get('tipo','Entrada')); self.e_tipo.pack(side="left", padx=4)
-            self.e_obs=entrada(f, placeholder="Observación", width=260); self.e_obs.insert(0,str(r.get('observacion',''))); self.e_obs.pack(side="left", padx=4)
+            cid = int(self.sel_entry.get().strip())
+            r = data_store.get_checado(cid)
+            if not r or self.edit_frame:
+                return
+            self.edit_frame = tarjeta(self)
+            self.edit_frame.pack(fill="x", padx=24, pady=(0, 12))
+            f = ctk.CTkFrame(self.edit_frame, fg_color="transparent")
+            f.pack(fill="x", padx=12, pady=12)
+            self.e_fecha = entrada(f, placeholder="Fecha")
+            self.e_fecha.insert(0, str(r.get("fecha", "")))
+            self.e_fecha.pack(side="left", padx=4)
+            self.e_hora = entrada(f, placeholder="Hora")
+            self.e_hora.insert(0, str(r.get("hora", "")))
+            self.e_hora.pack(side="left", padx=4)
+            self.e_tipo = ctk.CTkComboBox(f, values=["Entrada", "Salida"], width=120)
+            self.e_tipo.set(r.get("tipo", "Entrada"))
+            self.e_tipo.pack(side="left", padx=4)
+            self.e_obs = entrada(f, placeholder="Observación", width=260)
+            self.e_obs.insert(0, str(r.get("observacion", "")))
+            self.e_obs.pack(side="left", padx=4)
+
             def save():
-                data={'fecha':self.e_fecha.get(),'hora':self.e_hora.get(),'tipo':self.e_tipo.get(),'observacion':self.e_obs.get()}
-                data_store.update_checado(cid, data); self.edit_frame.destroy(); self.edit_frame=None; self.refresh()
-            boton_primario(f, "Guardar checado", command=save, width=140).pack(side="left", padx=6)
-        except Exception: pass
+                data = {
+                    "fecha": self.e_fecha.get(),
+                    "hora": self.e_hora.get(),
+                    "tipo": self.e_tipo.get(),
+                    "observacion": self.e_obs.get(),
+                }
+                data_store.update_checado(cid, data)
+                self.edit_frame.destroy()
+                self.edit_frame = None
+                self.refresh()
+
+            boton_primario(f, "Guardar checado", command=save, width=140).pack(
+                side="left", padx=6
+            )
+        except Exception:
+            pass
 
 
 class EliminarChecado(BasePage):
@@ -619,20 +969,24 @@ class EliminarChecado(BasePage):
         super().__init__(master, app)
         wrap = ctk.CTkFrame(self, fg_color="transparent")
         wrap.pack(fill="both", expand=True)
-        encabezado_pagina(wrap, app, "Eliminar checado",
-                          "Busca el checado por su ID para eliminarlo")
+        encabezado_pagina(
+            wrap, app, "Eliminar checado", "Busca el checado por su ID para eliminarlo"
+        )
 
         busqueda = tarjeta_filtros(wrap)
         busqueda.pack(fill="x", padx=32, pady=(24, 24))
         bf = ctk.CTkFrame(busqueda, fg_color="transparent")
         bf.pack(fill="x", padx=20, pady=20)
         etiqueta(bf, "ID del checado", obligatorio=True).grid(
-            row=0, column=0, sticky="w", pady=(0, 6))
+            row=0, column=0, sticky="w", pady=(0, 6)
+        )
         marco, self.id_entry = campo_con_icono(
-            bf, "clipboard_check", placeholder="Ej. 2051", ancho=260)
+            bf, "clipboard_check", placeholder="Ej. 2051", ancho=260
+        )
         marco.grid(row=1, column=0, sticky="w")
-        boton_con_icono(bf, "Buscar", "search", command=self.buscar,
-                        width=130, height=40).grid(row=1, column=1, padx=(16, 0))
+        boton_con_icono(
+            bf, "Buscar", "search", command=self.buscar, width=130, height=40
+        ).grid(row=1, column=1, padx=(16, 0))
         self.id_entry.bind("<Return>", lambda e: self.buscar())
 
         detalle = tarjeta(wrap)
@@ -641,10 +995,12 @@ class EliminarChecado(BasePage):
         d.pack(fill="x", padx=28, pady=28)
         for i in range(3):
             d.grid_columnconfigure(i, weight=1, uniform="col")
-        ctk.CTkLabel(d, text="Registro encontrado",
-                     font=FUENTES["titulo_secundario"],
-                     text_color=COLORES["texto"]).grid(
-                         row=0, column=0, columnspan=3, sticky="w", pady=(0, 20))
+        ctk.CTkLabel(
+            d,
+            text="Registro encontrado",
+            font=FUENTES["titulo_secundario"],
+            text_color=COLORES["texto"],
+        ).grid(row=0, column=0, columnspan=3, sticky="w", pady=(0, 20))
 
         self.campos = {}
         self._solo(d, "ID del checado", "id", 1, 0)
@@ -657,52 +1013,68 @@ class EliminarChecado(BasePage):
         self.tipo_box.grid(row=4, column=2, sticky="w", pady=(0, 20))
         self._poner_tipo("—")
 
-        aviso = ctk.CTkFrame(wrap, fg_color=COLORES["aviso_fondo"],
-                             corner_radius=6, border_width=1,
-                             border_color=COLORES["aviso_borde"])
+        aviso = ctk.CTkFrame(
+            wrap,
+            fg_color=COLORES["aviso_fondo"],
+            corner_radius=6,
+            border_width=1,
+            border_color=COLORES["aviso_borde"],
+        )
         aviso.pack(fill="x", padx=32, pady=(0, 24))
         fila_aviso = ctk.CTkFrame(aviso, fg_color="transparent")
         fila_aviso.pack(fill="x", padx=16, pady=16)
-        ctk.CTkLabel(fila_aviso, text="",
-                     image=icono("warning_triangle", 24)).pack(
-                         side="left", padx=(0, 12), anchor="n")
+        ctk.CTkLabel(fila_aviso, text="", image=icono("warning_triangle", 24)).pack(
+            side="left", padx=(0, 12), anchor="n"
+        )
         textos = ctk.CTkFrame(fila_aviso, fg_color="transparent")
         textos.pack(side="left", fill="x", expand=True)
-        ctk.CTkLabel(textos, text="Antes de continuar",
-                     font=FUENTES["aviso_titulo"],
-                     text_color=COLORES["texto"]).pack(anchor="w")
         ctk.CTkLabel(
             textos,
-            text=("El checado se marcará como eliminado y dejará de mostrarse "
-                  "en los registros vigentes. Podrás consultarlo en el historial."),
-            font=FUENTES["aviso_texto"], text_color=COLORES["texto_secundario"],
-            anchor="w", justify="left", wraplength=850).pack(anchor="w", pady=(4, 0))
+            text="Antes de continuar",
+            font=FUENTES["aviso_titulo"],
+            text_color=COLORES["texto"],
+        ).pack(anchor="w")
+        ctk.CTkLabel(
+            textos,
+            text=(
+                "El checado se marcará como eliminado y dejará de mostrarse "
+                "en los registros vigentes. Podrás consultarlo en el historial."
+            ),
+            font=FUENTES["aviso_texto"],
+            text_color=COLORES["texto_secundario"],
+            anchor="w",
+            justify="left",
+            wraplength=850,
+        ).pack(anchor="w", pady=(4, 0))
 
         acciones = ctk.CTkFrame(wrap, fg_color="transparent")
         acciones.pack(fill="x", padx=32, pady=(0, 32))
-        self.msg = ctk.CTkLabel(acciones, text="", font=FUENTES["texto"],
-                                text_color="#059669")
+        self.msg = ctk.CTkLabel(
+            acciones, text="", font=FUENTES["texto"], text_color="#059669"
+        )
         self.msg.pack(side="left")
         btns = ctk.CTkFrame(acciones, fg_color="transparent")
         btns.pack(side="right")
-        boton_secundario(btns, "Cancelar", command=self.limpiar,
-                         width=120).pack(side="left", padx=(0, 12))
+        boton_secundario(btns, "Cancelar", command=self.limpiar, width=120).pack(
+            side="left", padx=(0, 12)
+        )
         self.btn_eliminar = boton_con_icono(
-            btns, "Eliminar checado", "trash", command=self.eliminar, width=190)
+            btns, "Eliminar checado", "trash", command=self.eliminar, width=190
+        )
         self.btn_eliminar.pack(side="left")
         self.btn_eliminar.configure(state="disabled")
         self.actual = None
 
     def _solo(self, padre, texto, clave, fila, columna, icono_nombre=None):
         padx = (0, 16) if columna < 2 else (0, 0)
-        etiqueta(padre, texto).grid(row=fila, column=columna, sticky="w",
-                                    padx=padx, pady=(0, 6))
+        etiqueta(padre, texto).grid(
+            row=fila, column=columna, sticky="w", padx=padx, pady=(0, 6)
+        )
         if icono_nombre:
             marco, widget = campo_con_icono(padre, icono_nombre, ancho=200)
         else:
             marco = widget = entrada(padre)
-        marco.grid(row=fila + 1, column=columna, sticky="ew",
-                   padx=padx, pady=(0, 20))
+        marco.grid(row=fila + 1, column=columna, sticky="ew", padx=padx, pady=(0, 20))
         widget.configure(state="disabled")
         self.campos[clave] = widget
 
@@ -731,8 +1103,9 @@ class EliminarChecado(BasePage):
             cid = int(texto)
         except Exception:
             self._limpiar_campos()
-            self.msg.configure(text="Ingresa un ID numérico.",
-                               text_color=COLORES["pill_rojo_texto"])
+            self.msg.configure(
+                text="Ingresa un ID numérico.", text_color=COLORES["pill_rojo_texto"]
+            )
             return
         try:
             registro = data_store.get_checado(cid)
@@ -740,8 +1113,10 @@ class EliminarChecado(BasePage):
             registro = None
         if not registro:
             self._limpiar_campos()
-            self.msg.configure(text=f"No existe el checado {cid}.",
-                               text_color=COLORES["pill_rojo_texto"])
+            self.msg.configure(
+                text=f"No existe el checado {cid}.",
+                text_color=COLORES["pill_rojo_texto"],
+            )
             return
         self.actual = registro
         self._poner("id", cid)
@@ -750,7 +1125,9 @@ class EliminarChecado(BasePage):
             persona = data_store.get_personal(registro.get("numero_empleado"))
         except Exception:
             persona = None
-        self._poner("nombre", _nombre_completo(persona) or registro.get("nombre") or "—")
+        self._poner(
+            "nombre", _nombre_completo(persona) or registro.get("nombre") or "—"
+        )
         self._poner("fecha", _fecha_mostrar(registro.get("fecha")))
         self._poner("hora", _hora_am_pm(registro.get("hora")))
         self._poner_tipo(registro.get("tipo"))
@@ -760,8 +1137,9 @@ class EliminarChecado(BasePage):
     def eliminar(self):
         registro = getattr(self, "actual", None)
         if not registro:
-            self.msg.configure(text="Primero busca un checado.",
-                               text_color=COLORES["pill_rojo_texto"])
+            self.msg.configure(
+                text="Primero busca un checado.", text_color=COLORES["pill_rojo_texto"]
+            )
             return
         if not dialogos.confirmar_eliminar(self):
             return
@@ -770,7 +1148,8 @@ class EliminarChecado(BasePage):
             data_store.delete_checado(cid)
         except Exception:
             dialogos.error_guardado(
-                self, titulo=dialogos.TEXTOS["error_eliminar_titulo"])
+                self, titulo=dialogos.TEXTOS["error_eliminar_titulo"]
+            )
             return
         dialogos.exito_eliminado(self)
         self._limpiar_campos()
@@ -787,11 +1166,14 @@ class EliminarChecado(BasePage):
 # Pantallas de la especificación visual (Consultar / Modificar / Historial)
 # ---------------------------------------------------------------------------
 
+
 def _nombre_completo(persona):
     if not persona:
         return ""
-    return " ".join(str(persona.get(k) or "").strip()
-                    for k in ("nombre1", "nombre2", "apellido1", "apellido2")).strip()
+    return " ".join(
+        str(persona.get(k) or "").strip()
+        for k in ("nombre1", "nombre2", "apellido1", "apellido2")
+    ).strip()
 
 
 def _nombre_checado(registro):
@@ -872,9 +1254,12 @@ def _guardar_excel(ruta, titulo, encabezados, filas):
             celda.border = borde
             celda.font = Font(size=11, color="262626")
     for i, enc in enumerate(encabezados, 1):
-        valores = [len(str(enc))] + [len(str(f[i - 1])) for f in filas if i - 1 < len(f)]
+        valores = [len(str(enc))] + [
+            len(str(f[i - 1])) for f in filas if i - 1 < len(f)
+        ]
         ws.column_dimensions[ws.cell(row=1, column=i).column_letter].width = min(
-            max(max(valores) + 3, 11), 42)
+            max(max(valores) + 3, 11), 42
+        )
     ws.freeze_panes = "A2"
     wb.save(ruta)
     return ruta
@@ -902,8 +1287,8 @@ def _guardar_pdf(ruta, filas, encabezados=("ID EMP", "NOMBRE", "PUESTO")):
         pdf.ln(4)
 
     def cabecera_tabla():
-        pdf.set_fill_color(223, 148, 148)   # #DF9494
-        pdf.set_draw_color(207, 207, 207)   # #CFCFCF
+        pdf.set_fill_color(223, 148, 148)  # #DF9494
+        pdf.set_draw_color(207, 207, 207)  # #CFCFCF
         pdf.set_text_color(0, 0, 0)
         pdf.set_font("Helvetica", "B", 10)
         for ancho, texto in zip(ANCHOS_PDF, encabezados):
@@ -925,8 +1310,9 @@ def _guardar_pdf(ruta, filas, encabezados=("ID EMP", "NOMBRE", "PUESTO")):
     return ruta
 
 
-def _exportar_documento(parent, tipo, filas, nombre_archivo, extension,
-                        filetypes, titulo_selector, guardar):
+def _exportar_documento(
+    parent, tipo, filas, nombre_archivo, extension, filetypes, titulo_selector, guardar
+):
     """Confirma, valida que haya filas y muestra el aviso final de exportación."""
     if not dialogos.confirmar_generar(parent, tipo):
         return None
@@ -934,8 +1320,11 @@ def _exportar_documento(parent, tipo, filas, nombre_archivo, extension,
         dialogos.error_documento(parent)
         return None
     ruta = filedialog.asksaveasfilename(
-        defaultextension=extension, filetypes=filetypes,
-        initialfile=nombre_archivo, title=titulo_selector)
+        defaultextension=extension,
+        filetypes=filetypes,
+        initialfile=nombre_archivo,
+        title=titulo_selector,
+    )
     if not ruta:
         return None
     try:
@@ -949,18 +1338,28 @@ def _exportar_documento(parent, tipo, filas, nombre_archivo, extension,
 
 def exportar_excel(parent, titulo, encabezados, filas, nombre_archivo):
     return _exportar_documento(
-        parent, "excel", filas, nombre_archivo, ".xlsx",
+        parent,
+        "excel",
+        filas,
+        nombre_archivo,
+        ".xlsx",
         [("Archivo de Excel (*.xlsx)", "*.xlsx"), ("Todos los archivos", "*.*")],
         "Generar Archivo EXCEL",
-        lambda ruta: _guardar_excel(ruta, titulo, encabezados, filas))
+        lambda ruta: _guardar_excel(ruta, titulo, encabezados, filas),
+    )
 
 
 def exportar_pdf(parent, filas, encabezados, nombre_archivo):
     return _exportar_documento(
-        parent, "pdf", filas, nombre_archivo, ".pdf",
+        parent,
+        "pdf",
+        filas,
+        nombre_archivo,
+        ".pdf",
         [("Archivo PDF (*.pdf)", "*.pdf"), ("Todos los archivos", "*.*")],
         "Generar Archivo PDF",
-        lambda ruta: _guardar_pdf(ruta, filas, tuple(encabezados)))
+        lambda ruta: _guardar_pdf(ruta, filas, tuple(encabezados)),
+    )
 
 
 class ConsultarPersonal(BasePage):
@@ -970,8 +1369,12 @@ class ConsultarPersonal(BasePage):
         super().__init__(master, app)
         wrap = ctk.CTkFrame(self, fg_color="transparent")
         wrap.pack(fill="both", expand=True)
-        encabezado_pagina(wrap, app, "Consultar personal",
-                          "Busca por número de empleado y consulta sus datos")
+        encabezado_pagina(
+            wrap,
+            app,
+            "Consultar personal",
+            "Busca por número de empleado y consulta sus datos",
+        )
 
         busqueda = tarjeta_filtros(wrap)
         busqueda.pack(fill="x", padx=32, pady=(24, 24))
@@ -980,12 +1383,15 @@ class ConsultarPersonal(BasePage):
         bf.grid_columnconfigure(0, weight=1)
 
         etiqueta(bf, "Número de empleado/Nombre").grid(
-            row=0, column=0, sticky="w", pady=(0, 6))
+            row=0, column=0, sticky="w", pady=(0, 6)
+        )
         marco, self.numero = campo_con_icono(
-            bf, "user", placeholder="Número de empleado o nombre", ancho=260)
+            bf, "user", placeholder="Número de empleado o nombre", ancho=260
+        )
         marco.grid(row=1, column=0, sticky="ew")
-        boton_con_icono(bf, "Buscar", "search", command=self.buscar,
-                        width=130, height=40).grid(row=1, column=1, padx=(16, 0))
+        boton_con_icono(
+            bf, "Buscar", "search", command=self.buscar, width=130, height=40
+        ).grid(row=1, column=1, padx=(16, 0))
         self.numero.bind("<Return>", lambda e: self.buscar())
 
         pie = ctk.CTkFrame(wrap, fg_color="transparent")
@@ -1008,8 +1414,13 @@ class ConsultarPersonal(BasePage):
         self.tabla.grid(row=0, column=0, sticky="nsew", padx=(0, 24))
 
         self.detalle = ctk.CTkFrame(
-            cuerpo, fg_color=COLORES["blanco"], border_width=1,
-            border_color=COLORES["borde_suave"], corner_radius=8, width=340)
+            cuerpo,
+            fg_color=COLORES["blanco"],
+            border_width=1,
+            border_color=COLORES["borde_suave"],
+            corner_radius=8,
+            width=340,
+        )
         self.detalle.grid(row=0, column=1, sticky="new")
         self._construir_detalle()
 
@@ -1020,41 +1431,68 @@ class ConsultarPersonal(BasePage):
     def _construir_detalle(self):
         interior = ctk.CTkFrame(self.detalle, fg_color="transparent")
         interior.pack(fill="both", expand=True, padx=16, pady=16)
-        self.d_nombre = ctk.CTkLabel(interior, text="—", font=FUENTES["detalle_titulo"],
-                                     text_color=COLORES["texto"], wraplength=300,
-                                     justify="center", height=26)
+        self.d_nombre = ctk.CTkLabel(
+            interior,
+            text="—",
+            font=FUENTES["detalle_titulo"],
+            text_color=COLORES["texto"],
+            wraplength=300,
+            justify="center",
+            height=26,
+        )
         self.d_nombre.pack(anchor="center", pady=(0, 2))
         self.d_nombre.pack_propagate(False)
-        self.d_numero = ctk.CTkLabel(interior, text="Núm. de empleado —",
-                                     font=FUENTES["texto"],
-                                     text_color=COLORES["aux"], height=20)
+        self.d_numero = ctk.CTkLabel(
+            interior,
+            text="Núm. de empleado —",
+            font=FUENTES["texto"],
+            text_color=COLORES["aux"],
+            height=20,
+        )
         self.d_numero.pack(anchor="center")
         self.d_numero.pack_propagate(False)
         ctk.CTkFrame(interior, height=1, fg_color=COLORES["borde_suave"]).pack(
-            fill="x", pady=8)
+            fill="x", pady=8
+        )
 
         self.d_vals = {}
         for texto, clave in (
-            ("Puesto", "puesto"), ("Area", "area"),
-            ("Estatus", "estatus"), ("Correo electrónico", "correo"),
-            ("Teléfono", "telefono"), ("Fecha de ingreso", "fecha_ingreso"),
+            ("Puesto", "puesto"),
+            ("Area", "area"),
+            ("Estatus", "estatus"),
+            ("Correo electrónico", "correo"),
+            ("Teléfono", "telefono"),
+            ("Fecha de ingreso", "fecha_ingreso"),
             ("Dirección", "direccion"),
         ):
             rotulo = etiqueta(interior, texto, secundario=True, height=18)
             rotulo.pack(anchor="w")
             rotulo.pack_propagate(False)
-            valor = ctk.CTkLabel(interior, text="—", font=FUENTES["label_bold"],
-                                 text_color=COLORES["texto"], anchor="w",
-                                 wraplength=300, justify="left", height=20)
+            valor = ctk.CTkLabel(
+                interior,
+                text="—",
+                font=FUENTES["label_bold"],
+                text_color=COLORES["texto"],
+                anchor="w",
+                wraplength=300,
+                justify="left",
+                height=20,
+            )
             valor.pack(anchor="w", pady=(0, 6))
             valor.pack_propagate(False)
             self.d_vals[clave] = valor
 
         acciones = ctk.CTkFrame(self.detalle, fg_color="transparent")
         acciones.pack(fill="x", padx=16, pady=(0, 16))
-        boton_con_icono(acciones, "Editar datos", "pencil",
-                        command=self.editar, height=36,
-                        border_width=1, border_color=COLORES["borde_input"]).pack(fill="x")
+        boton_con_icono(
+            acciones,
+            "Editar datos",
+            "pencil",
+            command=self.editar,
+            height=36,
+            border_width=1,
+            border_color=COLORES["borde_input"],
+        ).pack(fill="x")
 
     @staticmethod
     def _num(persona):
@@ -1071,11 +1509,14 @@ class ConsultarPersonal(BasePage):
         self._dibujar()
 
     def _dibujar(self, seleccion=None):
-        filas = [(
-            p.get("numero_empleado", ""),
-            _limpio(_nombre_completo(p)),
-            _limpio(p.get("puesto") or p.get("area")),
-        ) for p in self.empleados]
+        filas = [
+            (
+                p.get("numero_empleado", ""),
+                _limpio(_nombre_completo(p)),
+                _limpio(p.get("puesto") or p.get("area")),
+            )
+            for p in self.empleados
+        ]
         if filas:
             self.tabla.set_filas(filas, seleccion=seleccion)
         else:
@@ -1109,7 +1550,8 @@ class ConsultarPersonal(BasePage):
         self.d_vals["puesto"].configure(text=_limpio(p.get("puesto")) or "—")
         self.d_vals["area"].configure(text=_limpio(p.get("area")) or "—")
         self.d_vals["estatus"].configure(
-            text="Inactivo" if str(turno).lower() == "inactivo" else "Activo")
+            text="Inactivo" if str(turno).lower() == "inactivo" else "Activo"
+        )
         self.d_vals["correo"].configure(text=_limpio(p.get("correo")) or "—")
         self.d_vals["telefono"].configure(text=_limpio(p.get("telefono")) or "—")
         ingreso = str(p.get("fecha_ingreso") or "").strip()
@@ -1117,15 +1559,30 @@ class ConsultarPersonal(BasePage):
         if ingreso.lower() in ("matutino", "vespertino", "nocturno"):
             ingreso = ""
         self.d_vals["fecha_ingreso"].configure(
-            text=_fecha_mostrar(ingreso) if ingreso else "—")
-        direccion = " ".join(filter(None, (
-            f"Calle {str(p.get('calle') or '').strip()}".strip() or None
-            if p.get('calle') else None,
-            f"Col. {str(p.get('colonia') or '').strip()}".strip() or None
-            if p.get('colonia') else None,
-            f"C.P. {str(p.get('cp') or '').strip()}".strip() or None
-            if p.get('cp') else None,
-        )))
+            text=_fecha_mostrar(ingreso) if ingreso else "—"
+        )
+        direccion = " ".join(
+            filter(
+                None,
+                (
+                    (
+                        f"Calle {str(p.get('calle') or '').strip()}".strip() or None
+                        if p.get("calle")
+                        else None
+                    ),
+                    (
+                        f"Col. {str(p.get('colonia') or '').strip()}".strip() or None
+                        if p.get("colonia")
+                        else None
+                    ),
+                    (
+                        f"C.P. {str(p.get('cp') or '').strip()}".strip() or None
+                        if p.get("cp")
+                        else None
+                    ),
+                ),
+            )
+        )
         self.d_vals["direccion"].configure(text=direccion or "—")
 
     def editar(self):
@@ -1149,8 +1606,12 @@ class ConsultarPersonal(BasePage):
 
     def exportar(self):
         return exportar_excel(
-            self, "Personal", ["ID EMP", "NOMBRE", "PUESTO"],
-            self._filas_exportacion(), "personal.xlsx")
+            self,
+            "Personal",
+            ["ID EMP", "NOMBRE", "PUESTO"],
+            self._filas_exportacion(),
+            "personal.xlsx",
+        )
 
     def exportar_pdf(self):
         filas = self._filas_exportacion()
@@ -1162,15 +1623,26 @@ class ActualizarPersonal(BasePage):
     """PERSONAL > Actualizar: filtros, TablaDatos y editor en tarjeta."""
 
     PUESTOS = ["Docente", "Administrativo", "Prefecto", "Intendencia"]
-    AREAS = ["Matemáticas", "Español", "Ciencias", "Historia",
-             "Inglés", "Educación Física", "General"]
+    AREAS = [
+        "Matemáticas",
+        "Español",
+        "Ciencias",
+        "Historia",
+        "Inglés",
+        "Educación Física",
+        "General",
+    ]
 
     def __init__(self, master, app):
         super().__init__(master, app)
         wrap = ctk.CTkFrame(self, fg_color="transparent")
         wrap.pack(fill="both", expand=True)
-        encabezado_pagina(wrap, app, "Actualizar personal",
-                          "Busca al empleado por su número y modifica sus datos")
+        encabezado_pagina(
+            wrap,
+            app,
+            "Actualizar personal",
+            "Busca al empleado por su número y modifica sus datos",
+        )
 
         filtros = tarjeta_filtros(wrap)
         filtros.pack(fill="x", padx=32, pady=(24, 24))
@@ -1178,19 +1650,21 @@ class ActualizarPersonal(BasePage):
         f.pack(fill="x", padx=20, pady=20)
         f.grid_columnconfigure(0, weight=1)
 
-        etiqueta(f, "Número de empleado").grid(
-            row=0, column=0, sticky="w", pady=(0, 6))
+        etiqueta(f, "Número de empleado").grid(row=0, column=0, sticky="w", pady=(0, 6))
         marco, self.sel_entry = campo_con_icono(
-            f, "user", placeholder="Ej. 1001", ancho=260)
+            f, "user", placeholder="Ej. 1001", ancho=260
+        )
         marco.grid(row=1, column=0, sticky="ew")
-        boton_con_icono(f, "Buscar", "search", command=self.cargar,
-                        width=130, height=40).grid(row=1, column=1, padx=(16, 0))
+        boton_con_icono(
+            f, "Buscar", "search", command=self.cargar, width=130, height=40
+        ).grid(row=1, column=1, padx=(16, 0))
         self.sel_entry.bind("<Return>", lambda e: self.cargar())
         # Compatibilidad con código que aún usa ``q`` como cuadro de búsqueda.
         self.q = self.sel_entry
 
-        self.msg = ctk.CTkLabel(wrap, text="", anchor="w", font=FUENTES["texto"],
-                                text_color="#059669")
+        self.msg = ctk.CTkLabel(
+            wrap, text="", anchor="w", font=FUENTES["texto"], text_color="#059669"
+        )
         # Los mensajes aparecen solo cuando hay algo que reportar.
 
         # El formulario es más alto que el cuerpo: se envuelve en scroll.
@@ -1217,11 +1691,25 @@ class ActualizarPersonal(BasePage):
 
         self.editor = {}
 
-        def add(label, key, r, c, placeholder="", widget="entry", values=None,
-                icono_nombre=None, colspan=2):
+        def add(
+            label,
+            key,
+            r,
+            c,
+            placeholder="",
+            widget="entry",
+            values=None,
+            icono_nombre=None,
+            colspan=2,
+        ):
             etiqueta(g, label, obligatorio=True).grid(
-                row=r * 2, column=c, sticky="w", padx=(0, 16), pady=(0, 6),
-                columnspan=colspan)
+                row=r * 2,
+                column=c,
+                sticky="w",
+                padx=(0, 16),
+                pady=(0, 6),
+                columnspan=colspan,
+            )
             if widget == "combo":
                 opts = list(values or [])
                 w = combo(g, opts)
@@ -1229,56 +1717,90 @@ class ActualizarPersonal(BasePage):
                 destino = w
             elif icono_nombre:
                 destino = ctk.CTkFrame(g, fg_color="transparent")
-                caja, w = campo_con_icono(destino, icono_nombre, placeholder,
-                                          ancho=200)
+                caja, w = campo_con_icono(destino, icono_nombre, placeholder, ancho=200)
                 caja.pack(fill="x")
             else:
                 w = entrada(g, placeholder=placeholder)
                 destino = w
-            destino.grid(row=r * 2 + 1, column=c, sticky="ew", padx=(0, 16),
-                         pady=(0, 20), columnspan=colspan)
+            destino.grid(
+                row=r * 2 + 1,
+                column=c,
+                sticky="ew",
+                padx=(0, 16),
+                pady=(0, 20),
+                columnspan=colspan,
+            )
             self.editor[key] = w
 
-        add("Número de empleado", "numero_empleado", 0, 0, "Ej. 1007",
-            icono_nombre="user", colspan=3)
-        add("Puesto", "puesto", 0, 3, widget="combo", colspan=3,
-            values=["Selecciona un puesto"] + self.PUESTOS)
+        add(
+            "Número de empleado",
+            "numero_empleado",
+            0,
+            0,
+            "Ej. 1007",
+            icono_nombre="user",
+            colspan=3,
+        )
+        add(
+            "Puesto",
+            "puesto",
+            0,
+            3,
+            widget="combo",
+            colspan=3,
+            values=["Selecciona un puesto"] + self.PUESTOS,
+        )
         add("Nombre(s)", "nombre1", 1, 0, "Nombre(s)")
         add("Apellido paterno", "apellido1", 1, 2, "Apellido paterno")
         add("Apellido materno", "apellido2", 1, 4, "Apellido materno")
         add("Codigo Postal", "cp", 2, 0, "Codigo postal")
         add("Calle", "calle", 2, 2, "Calle")
         add("Colonia", "colonia", 2, 4, "Colonia")
-        add("Correo electrónico", "correo", 3, 0, "correo@secundaria.edu.mx",
-            colspan=3)
+        add("Correo electrónico", "correo", 3, 0, "correo@secundaria.edu.mx", colspan=3)
         add("Teléfono", "telefono", 3, 3, "618 000 0000", colspan=3)
-        add("Estatus", "estatus", 4, 0, widget="combo",
-            values=["Selecciona un estatus", "Matutino", "Vespertino"])
+        add(
+            "Estatus",
+            "estatus",
+            4,
+            0,
+            widget="combo",
+            values=["Selecciona un estatus", "Matutino", "Vespertino"],
+        )
         add("Área", "area", 4, 2, "Área")
-        add("Fecha de ingreso", "fecha_ingreso", 4, 4, "aaaa/mm/dd",
-            icono_nombre="calendar")
+        add(
+            "Fecha de ingreso",
+            "fecha_ingreso",
+            4,
+            4,
+            "aaaa/mm/dd",
+            icono_nombre="calendar",
+        )
 
         acciones = ctk.CTkFrame(form, fg_color="transparent")
         acciones.pack(fill="x", side="bottom", padx=28, pady=(4, 20))
         btns = ctk.CTkFrame(acciones, fg_color="transparent")
         btns.pack(side="right")
-        boton_secundario(btns, "Cancelar", command=self._cerrar_editor,
-                         width=120).pack(side="left", padx=(0, 12))
-        boton_con_icono(btns, "Guardar empleado", "check",
-                        command=self.guardar, width=190).pack(side="left")
+        boton_secundario(btns, "Cancelar", command=self._cerrar_editor, width=120).pack(
+            side="left", padx=(0, 12)
+        )
+        boton_con_icono(
+            btns, "Guardar empleado", "check", command=self.guardar, width=190
+        ).pack(side="left")
 
     def set_msg(self, texto, ok=True):
         if not texto:
             self.msg.pack_forget()
             return
-        self.msg.configure(text=texto,
-                           text_color=("#059669" if ok
-                                       else COLORES["pill_rojo_texto"]))
+        self.msg.configure(
+            text=texto, text_color=("#059669" if ok else COLORES["pill_rojo_texto"])
+        )
         self.msg.pack(anchor="w", padx=32, pady=(0, 4))
 
     def cargar_todos(self):
         try:
-            self.personal = sorted(data_store.list_personal(), key=lambda p: self._num(p))
+            self.personal = sorted(
+                data_store.list_personal(), key=lambda p: self._num(p)
+            )
         except Exception:
             self.personal = []
         self.filtrados = list(self.personal)
@@ -1292,16 +1814,23 @@ class ActualizarPersonal(BasePage):
             return 0
 
     def _dibujar(self):
-        filas = [(
-            p.get("numero_empleado", ""),
-            _limpio(" ".join(str(p.get(k) or "")
-                             for k in ("nombre1", "apellido1", "apellido2"))),
-            _limpio(p.get("puesto")),
-            _limpio(p.get("area")),
-            _limpio(p.get("estatus")),
-            _limpio(p.get("correo")),
-            _limpio(p.get("telefono")),
-        ) for p in self.filtrados]
+        filas = [
+            (
+                p.get("numero_empleado", ""),
+                _limpio(
+                    " ".join(
+                        str(p.get(k) or "")
+                        for k in ("nombre1", "apellido1", "apellido2")
+                    )
+                ),
+                _limpio(p.get("puesto")),
+                _limpio(p.get("area")),
+                _limpio(p.get("estatus")),
+                _limpio(p.get("correo")),
+                _limpio(p.get("telefono")),
+            )
+            for p in self.filtrados
+        ]
         if self.tabla is None:
             return
         if filas:
@@ -1314,9 +1843,12 @@ class ActualizarPersonal(BasePage):
         if not consulta:
             self.filtrados = list(self.personal)
         else:
-            self.filtrados = [p for p in self.personal
-                              if consulta in str(p.get("numero_empleado", "")).lower()
-                              or consulta in _nombre_completo(p).lower()]
+            self.filtrados = [
+                p
+                for p in self.personal
+                if consulta in str(p.get("numero_empleado", "")).lower()
+                or consulta in _nombre_completo(p).lower()
+            ]
         self._dibujar()
 
     def _seleccionar(self, indice, fila=None):
@@ -1365,23 +1897,28 @@ class ActualizarPersonal(BasePage):
             return
         persona = getattr(self, "actual", None)
         if not persona:
-            dialogos.error_guardado(self); return
+            dialogos.error_guardado(self)
+            return
         datos = dict(persona)
         for clave, widget in self.editor.items():
             datos[clave] = widget.get().strip()
         puesto, area = datos.get("puesto", ""), datos.get("area", "")
         correo = datos.get("correo", "")
         if not puesto or puesto.lower().startswith("selecciona"):
-            dialogos.error_guardado(self); return
+            dialogos.error_guardado(self)
+            return
         if not area or area.lower().startswith("selecciona"):
-            dialogos.error_guardado(self); return
+            dialogos.error_guardado(self)
+            return
         if correo and ("@" not in correo or correo.isdigit()):
-            dialogos.error_guardado(self); return
+            dialogos.error_guardado(self)
+            return
         numero = str(persona.get("numero_empleado", ""))
         try:
             data_store.save_personal(datos, numero)
         except Exception:
-            dialogos.error_guardado(self); return
+            dialogos.error_guardado(self)
+            return
         self._cerrar_editor()
         self.cargar_todos()
         dialogos.exito_guardado(self)
@@ -1394,8 +1931,12 @@ class ModificarChecado(BasePage):
         super().__init__(master, app)
         wrap = ctk.CTkFrame(self, fg_color="transparent")
         wrap.pack(fill="both", expand=True)
-        encabezado_pagina(wrap, app, "Modificar checado",
-                          "Busca el checado por su ID y corrige la información")
+        encabezado_pagina(
+            wrap,
+            app,
+            "Modificar checado",
+            "Busca el checado por su ID y corrige la información",
+        )
 
         busqueda = tarjeta_filtros(wrap)
         busqueda.pack(fill="x", padx=32, pady=(24, 24))
@@ -1404,12 +1945,15 @@ class ModificarChecado(BasePage):
         bf.grid_columnconfigure(0, weight=1)
 
         etiqueta(bf, "ID del checado", obligatorio=True).grid(
-            row=0, column=0, sticky="w", pady=(0, 6))
-        marco, self.id_entry = campo_con_icono(bf, "clipboard_check",
-                                               placeholder="Ej. 2051", ancho=260)
+            row=0, column=0, sticky="w", pady=(0, 6)
+        )
+        marco, self.id_entry = campo_con_icono(
+            bf, "clipboard_check", placeholder="Ej. 2051", ancho=260
+        )
         marco.grid(row=1, column=0, sticky="ew")
-        boton_con_icono(bf, "Buscar", "search", command=self.buscar,
-                        width=130, height=40).grid(row=1, column=1, padx=(16, 0))
+        boton_con_icono(
+            bf, "Buscar", "search", command=self.buscar, width=130, height=40
+        ).grid(row=1, column=1, padx=(16, 0))
         self.id_entry.bind("<Return>", lambda e: self.buscar())
 
         form = tarjeta(wrap)
@@ -1427,38 +1971,44 @@ class ModificarChecado(BasePage):
         self._campo(g, "Hora", "hora", 2, 1, icono_nombre="timer")
 
         etiqueta(g, "Tipo de registro", obligatorio=True).grid(
-            row=2, column=2, sticky="w", pady=(0, 6))
+            row=2, column=2, sticky="w", pady=(0, 6)
+        )
         self.tipo_var = ctk.StringVar(value="Entrada")
-        self.selector = SelectorTipo(g, variable=self.tipo_var,
-                                     command=self.set_tipo)
+        self.selector = SelectorTipo(g, variable=self.tipo_var, command=self.set_tipo)
         self.selector.grid(row=3, column=2, sticky="w", pady=(0, 20))
 
         acciones = ctk.CTkFrame(form, fg_color="transparent")
         acciones.pack(fill="x", padx=28, pady=(0, 28))
-        self.msg = ctk.CTkLabel(acciones, text="", font=FUENTES["texto"],
-                                text_color="#059669")
+        self.msg = ctk.CTkLabel(
+            acciones, text="", font=FUENTES["texto"], text_color="#059669"
+        )
         self.msg.pack(side="left")
         btns = ctk.CTkFrame(acciones, fg_color="transparent")
         btns.pack(side="right")
-        boton_secundario(btns, "Cancelar", command=self.limpiar,
-                         width=120).pack(side="left", padx=(0, 12))
-        boton_con_icono(btns, "Guardar cambios", "check", command=self.guardar,
-                        width=190).pack(side="left")
+        boton_secundario(btns, "Cancelar", command=self.limpiar, width=120).pack(
+            side="left", padx=(0, 12)
+        )
+        boton_con_icono(
+            btns, "Guardar cambios", "check", command=self.guardar, width=190
+        ).pack(side="left")
 
         self.campos["numero"].bind("<FocusOut>", self.autollenar)
         self.actual = None
 
-    def _campo(self, padre, texto, clave, fila, columna,
-               icono_nombre=None, solo_lectura=False):
+    def _campo(
+        self, padre, texto, clave, fila, columna, icono_nombre=None, solo_lectura=False
+    ):
         padx = (0, 16) if columna < 2 else (0, 0)
         etiqueta(padre, texto, obligatorio=True).grid(
-            row=fila, column=columna, sticky="w", padx=padx, pady=(0, 6))
+            row=fila, column=columna, sticky="w", padx=padx, pady=(0, 6)
+        )
         if icono_nombre:
             contenedor, widget = campo_con_icono(padre, icono_nombre, ancho=200)
         else:
             contenedor = widget = entrada(padre)
-        contenedor.grid(row=fila + 1, column=columna, sticky="ew",
-                        padx=padx, pady=(0, 20))
+        contenedor.grid(
+            row=fila + 1, column=columna, sticky="ew", padx=padx, pady=(0, 20)
+        )
         if solo_lectura:
             widget.configure(state="disabled")
         self.campos[clave] = widget
@@ -1490,22 +2040,27 @@ class ModificarChecado(BasePage):
         try:
             cid = int(texto)
         except Exception:
-            self.msg.configure(text="Ingresa un ID numérico.",
-                               text_color=COLORES["pill_rojo_texto"])
+            self.msg.configure(
+                text="Ingresa un ID numérico.", text_color=COLORES["pill_rojo_texto"]
+            )
             return
         try:
             registro = data_store.get_checado(cid)
         except Exception:
             registro = None
         if not registro:
-            self.msg.configure(text=f"No existe el checado {cid}.",
-                               text_color=COLORES["pill_rojo_texto"])
+            self.msg.configure(
+                text=f"No existe el checado {cid}.",
+                text_color=COLORES["pill_rojo_texto"],
+            )
             return
         self.actual = registro
         self._poner("id", cid)
         self._poner("numero", registro.get("numero_empleado", ""))
         persona = data_store.get_personal(registro.get("numero_empleado"))
-        self._poner("nombre", _nombre_completo(persona) or registro.get("nombre") or "—")
+        self._poner(
+            "nombre", _nombre_completo(persona) or registro.get("nombre") or "—"
+        )
         self._poner("fecha", _fecha_mostrar(registro.get("fecha")))
         self._poner("hora", _hora_am_pm(registro.get("hora")))
         self.set_tipo(registro.get("tipo", "Entrada"))
@@ -1527,7 +2082,8 @@ class ModificarChecado(BasePage):
             return
         registro = getattr(self, "actual", None)
         if not registro:
-            dialogos.error_guardado(self); return
+            dialogos.error_guardado(self)
+            return
         datos = {
             "fecha": self._valor("fecha").strip(),
             "hora": self._valor("hora").strip(),
@@ -1537,13 +2093,15 @@ class ModificarChecado(BasePage):
         numero = self._valor("numero").strip()
         if numero and numero != str(registro.get("numero_empleado", "")):
             if not data_store.get_personal(numero):
-                dialogos.error_guardado(self); return
+                dialogos.error_guardado(self)
+                return
             datos["numero_empleado"] = numero
         try:
             data_store.update_checado(registro["id"], datos)
             self.actual = data_store.get_checado(registro["id"]) or registro
         except Exception:
-            dialogos.error_guardado(self); return
+            dialogos.error_guardado(self)
+            return
         dialogos.exito_guardado(self)
 
     def limpiar(self):
@@ -1567,8 +2125,12 @@ class HistorialChecados(BasePage):
         super().__init__(master, app)
         wrap = ctk.CTkFrame(self, fg_color="transparent")
         wrap.pack(fill="both", expand=True)
-        encabezado_pagina(wrap, app, "Historial de checados",
-                          "Consulta los registros de entrada y salida")
+        encabezado_pagina(
+            wrap,
+            app,
+            "Historial de checados",
+            "Consulta los registros de entrada y salida",
+        )
 
         filtros = tarjeta_filtros(wrap)
         filtros.pack(fill="x", padx=32, pady=(24, 24))
@@ -1578,18 +2140,21 @@ class HistorialChecados(BasePage):
             f.grid_columnconfigure(i, weight=1, minsize=145)
         f.grid_columnconfigure(4, weight=0)
 
-        self.numero = self._filtro(f, "Número de empleado", "user", 0,
-                                   placeholder="Todos")
+        self.numero = self._filtro(
+            f, "Número de empleado", "user", 0, placeholder="Todos"
+        )
         hoy = datetime.now().strftime("%Y/%m/%d")
         self.desde = self._filtro(f, "Fecha inicial", "calendar_up", 1, placeholder=hoy)
         self.hasta = self._filtro(f, "Fecha final", "calendar_down", 2, placeholder=hoy)
         etiqueta(f, "Tipo", obligatorio=True).grid(
-            row=0, column=3, sticky="w", padx=(0, 16), pady=(0, 6))
+            row=0, column=3, sticky="w", padx=(0, 16), pady=(0, 6)
+        )
         self.tipo = combo(f, ["Todos", "Entrada", "Salida"])
         self.tipo.set("Todos")
         self.tipo.grid(row=1, column=3, sticky="ew", padx=(0, 16))
-        boton_con_icono(f, "Buscar", "search", command=self.buscar,
-                        width=130, height=40).grid(row=1, column=4, sticky="w")
+        boton_con_icono(
+            f, "Buscar", "search", command=self.buscar, width=130, height=40
+        ).grid(row=1, column=4, sticky="w")
 
         pie = ctk.CTkFrame(wrap, fg_color="transparent")
         pie.pack(fill="x", side="bottom", padx=32, pady=(12, 32))
@@ -1604,7 +2169,7 @@ class HistorialChecados(BasePage):
             anchos=[80, 130, 230, 120, 90, 110],
             columna_pill=5,
             columna_flexible=2,
-            por_pagina=7,
+            por_pagina=10,
             paginas_visibles=3,
             fila_alto=42,
             corner_radius=10,
@@ -1618,9 +2183,11 @@ class HistorialChecados(BasePage):
 
     def _filtro(self, padre, texto, nombre_icono, columna, placeholder=""):
         etiqueta(padre, texto, obligatorio=True).grid(
-            row=0, column=columna, sticky="w", padx=(0, 16), pady=(0, 6))
-        marco, entry = campo_con_icono(padre, nombre_icono,
-                                       placeholder=placeholder, ancho=180)
+            row=0, column=columna, sticky="w", padx=(0, 16), pady=(0, 6)
+        )
+        marco, entry = campo_con_icono(
+            padre, nombre_icono, placeholder=placeholder, ancho=180
+        )
         marco.grid(row=1, column=columna, sticky="ew", padx=(0, 16))
         entry.bind("<Return>", lambda e: self.buscar())
         return entry
@@ -1639,17 +2206,24 @@ class HistorialChecados(BasePage):
             registros = []
         self.todos = []
         for r in registros:
-            self.todos.append({
-                "id": r.get("id", ""),
-                "numero": r.get("numero_empleado", ""),
-                "nombre": _limpio(r.get("nombre")),
-                "fecha": _fecha_mostrar(r.get("fecha")),
-                "hora": _hora_mostrar(r.get("hora")),
-                "tipo": "Entrada" if str(r.get("tipo", "")).lower().startswith("e") else "Salida",
-            })
+            self.todos.append(
+                {
+                    "id": r.get("id", ""),
+                    "numero": r.get("numero_empleado", ""),
+                    "nombre": _limpio(r.get("nombre")),
+                    "fecha": _fecha_mostrar(r.get("fecha")),
+                    "hora": _hora_mostrar(r.get("hora")),
+                    "tipo": (
+                        "Entrada"
+                        if str(r.get("tipo", "")).lower().startswith("e")
+                        else "Salida"
+                    ),
+                }
+            )
         self.todos.sort(key=self._id)
-        fechas = [datetime.strptime(r["fecha"], "%d/%m/%Y") for r in self.todos
-                  if r["fecha"]]
+        fechas = [
+            datetime.strptime(r["fecha"], "%d/%m/%Y") for r in self.todos if r["fecha"]
+        ]
         if fechas:
             self.desde.delete(0, "end")
             self.desde.insert(0, min(fechas).strftime("%Y/%m/%d"))
@@ -1666,7 +2240,11 @@ class HistorialChecados(BasePage):
         hasta = self._fecha_filtro(self.hasta.get().strip())
         salida = []
         for r in self.todos:
-            if numero and numero not in str(r["numero"]) and numero not in str(r["nombre"]).lower():
+            if (
+                numero
+                and numero not in str(r["numero"])
+                and numero not in str(r["nombre"]).lower()
+            ):
                 continue
             if tipo in ("entrada", "salida") and str(r["tipo"]).lower() != tipo:
                 continue
@@ -1690,8 +2268,10 @@ class HistorialChecados(BasePage):
         return None
 
     def _dibujar(self):
-        filas = [(r["id"], r["numero"], r["nombre"], r["fecha"], r["hora"], r["tipo"])
-                 for r in self.filtrados]
+        filas = [
+            (r["id"], r["numero"], r["nombre"], r["fecha"], r["hora"], r["tipo"])
+            for r in self.filtrados
+        ]
         if filas:
             self.tabla.set_filas(filas)
         else:
@@ -1699,13 +2279,20 @@ class HistorialChecados(BasePage):
 
     def _boton_pagina(self, padre, comando, texto="", imagen=None, activo=False):
         b = ctk.CTkButton(
-            padre, text=texto, image=icono(imagen, 16) if imagen else None,
-            width=32, height=32, corner_radius=4,
-            command=comando, font=FUENTES["label_bold"],
+            padre,
+            text=texto,
+            image=icono(imagen, 16) if imagen else None,
+            width=32,
+            height=32,
+            corner_radius=4,
+            command=comando,
+            font=FUENTES["label_bold"],
             fg_color=COLORES["amarillo"] if activo else COLORES["blanco"],
             hover_color=COLORES["amarillo_hover"] if activo else COLORES["fila_hover"],
             text_color=COLORES["chip_texto"] if activo else COLORES["texto"],
-            border_width=1, border_color=COLORES["borde_input"])
+            border_width=1,
+            border_color=COLORES["borde_input"],
+        )
         b.pack(side="left", padx=(3, 0))
 
     def ir_a(self, pagina):
@@ -1720,30 +2307,19 @@ class HistorialChecados(BasePage):
 
     def exportar(self):
         encabezados = ["ID", "NÚM. EMPLEADO", "NOMBRE", "FECHA", "HORA", "TIPO"]
-        filas = [(r["id"], r["numero"], r["nombre"], r["fecha"], r["hora"], r["tipo"])
-                 for r in self.filtrados]
-        return exportar_excel(self, "Historial de checados", encabezados, filas,
-                              "historial_checados.xlsx")
+        filas = [
+            (r["id"], r["numero"], r["nombre"], r["fecha"], r["hora"], r["tipo"])
+            for r in self.filtrados
+        ]
+        return exportar_excel(
+            self, "Historial de checados", encabezados, filas, "historial_checados.xlsx"
+        )
 
     def exportar_pdf(self):
         encabezados = ["ID", "NÚM. EMPLEADO", "NOMBRE", "FECHA", "HORA", "TIPO"]
-        filas = [(r["id"], r["numero"], r["nombre"], r["fecha"], r["hora"], r["tipo"])
-                 for r in self.filtrados]
+        filas = [
+            (r["id"], r["numero"], r["nombre"], r["fecha"], r["hora"], r["tipo"])
+            for r in self.filtrados
+        ]
         nombre = f"historial_checados_{datetime.now().strftime('%Y-%m-%d')}.pdf"
         return exportar_pdf(self, filas, encabezados, nombre)
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-

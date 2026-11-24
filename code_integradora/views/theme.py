@@ -3,6 +3,7 @@
 Si se coloca un ``Roboto*.ttf`` en ``code_integradora/assets`` se registra con
 ``AddFontResourceExW`` y se usa Roboto; si no, se usa Segoe UI (fallback).
 """
+
 import ctypes
 import glob
 import os
@@ -35,7 +36,11 @@ FAMILIA = _cargar_roboto() or "Segoe UI"
 def f(size, peso="regular"):
     """Tupla de fuente compatible con CustomTkinter."""
     if FAMILIA == "Roboto":
-        return (FAMILIA, size, "bold" if peso in ("bold", "semibold", "medium") else "normal")
+        return (
+            FAMILIA,
+            size,
+            "bold" if peso in ("bold", "semibold", "medium") else "normal",
+        )
     if peso == "semibold":
         return ("Segoe UI Semibold", size)
     return (FAMILIA, size, "bold" if peso == "bold" else "normal")
@@ -107,7 +112,7 @@ FUENTES = {
     "subtitulo_grande": f(16, "regular"),
     "marca": f(11.5, "bold"),
     "marca_sub": f(12, "regular"),
-    "seccion": f(26, "bold"),          # alias usado por titulo_pagina
+    "seccion": f(26, "bold"),  # alias usado por titulo_pagina
     "label": f(13, "medium"),
     "label_bold": f(13, "semibold"),
     "texto": f(14, "regular"),

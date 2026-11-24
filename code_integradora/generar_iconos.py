@@ -11,16 +11,17 @@ Uso:
     python generar_iconos.py ruta/salida          -> ruta/salida/*.png
     python generar_iconos.py ruta/salida "#262626"  (color del trazo)
 """
+
 import math
 import os
 import sys
 
 from PIL import Image, ImageDraw, ImageFont
 
-GRID = 24      # cuadrícula lógica
-SS = 16        # sobremuestreo para suavizar bordes
-OUT = 96       # tamaño final en px
-STROKE = 2.0   # grosor del trazo (unidades de la cuadrícula)
+GRID = 24  # cuadrícula lógica
+SS = 16  # sobremuestreo para suavizar bordes
+OUT = 96  # tamaño final en px
+STROKE = 2.0  # grosor del trazo (unidades de la cuadrícula)
 
 
 def arc(cx, cy, r, a0, a1, n=48):
@@ -96,9 +97,18 @@ def user_plus(c):  # PERSONAL > Registrar
 
 def user_solid(c):  # icono dentro del input "Número de empleado"
     c.fill(circle(12, 7.5, 4.5))
-    c.fill([(p[0], p[1]) for p in
-            [(12 + 8 * math.cos(math.radians(a)), 21.5 + 7.5 * math.sin(math.radians(a)))
-             for a in range(180, 361, 5)]])
+    c.fill(
+        [
+            (p[0], p[1])
+            for p in [
+                (
+                    12 + 8 * math.cos(math.radians(a)),
+                    21.5 + 7.5 * math.sin(math.radians(a)),
+                )
+                for a in range(180, 361, 5)
+            ]
+        ]
+    )
 
 
 def refresh(c):  # PERSONAL > Actualizar
@@ -133,17 +143,32 @@ def history(c):  # CHECADOS > Historial
 
 def trash(c):  # CHECADOS > Eliminar
     c.line([(3, 6), (21, 6)])
-    c.line([(5, 6), (5, 20)] + arc(7, 20, 2, 180, 90, 8) + [(17, 22)]
-           + arc(17, 20, 2, 90, 0, 8) + [(19, 6)])
-    c.line([(8, 6), (8, 4)] + arc(10, 4, 2, 180, 270, 8) + [(14, 2)]
-           + arc(14, 4, 2, 270, 360, 8) + [(16, 6)])
+    c.line(
+        [(5, 6), (5, 20)]
+        + arc(7, 20, 2, 180, 90, 8)
+        + [(17, 22)]
+        + arc(17, 20, 2, 90, 0, 8)
+        + [(19, 6)]
+    )
+    c.line(
+        [(8, 6), (8, 4)]
+        + arc(10, 4, 2, 180, 270, 8)
+        + [(14, 2)]
+        + arc(14, 4, 2, 270, 360, 8)
+        + [(16, 6)]
+    )
     c.line([(10, 11), (10, 17)])
     c.line([(14, 11), (14, 17)])
 
 
 def logout(c):  # Cerrar sesión
-    c.line([(9, 21), (5, 21)] + arc(5, 19, 2, 90, 180, 8) + [(3, 5)]
-           + arc(5, 5, 2, 180, 270, 8) + [(9, 3)])
+    c.line(
+        [(9, 21), (5, 21)]
+        + arc(5, 19, 2, 90, 180, 8)
+        + [(3, 5)]
+        + arc(5, 5, 2, 180, 270, 8)
+        + [(9, 3)]
+    )
     c.line([(16, 17), (21, 12), (16, 7)])
     c.line([(21, 12), (9, 12)])
 
@@ -181,18 +206,30 @@ def clipboard_check(c):  # ID del checado
 
 
 def file_excel(c):  # Generar Archivo EXCEL
-    c.line([(14, 2), (6, 2)] + arc(6, 4, 2, 270, 180, 8) + [(4, 20)]
-           + arc(6, 20, 2, 180, 90, 8) + [(18, 22)] + arc(18, 20, 2, 90, 0, 8)
-           + [(20, 8), (14, 2)])
+    c.line(
+        [(14, 2), (6, 2)]
+        + arc(6, 4, 2, 270, 180, 8)
+        + [(4, 20)]
+        + arc(6, 20, 2, 180, 90, 8)
+        + [(18, 22)]
+        + arc(18, 20, 2, 90, 0, 8)
+        + [(20, 8), (14, 2)]
+    )
     c.line([(14, 2), (14, 8), (20, 8)])
     c.line([(9.5, 12.5), (14.5, 17.5)])
     c.line([(14.5, 12.5), (9.5, 17.5)])
 
 
 def file_pdf(c):  # Generar Archivo PDF
-    c.line([(14, 2), (6, 2)] + arc(6, 4, 2, 270, 180, 8) + [(4, 20)]
-           + arc(6, 20, 2, 180, 90, 8) + [(18, 22)] + arc(18, 20, 2, 90, 0, 8)
-           + [(20, 8), (14, 2)])
+    c.line(
+        [(14, 2), (6, 2)]
+        + arc(6, 4, 2, 270, 180, 8)
+        + [(4, 20)]
+        + arc(6, 20, 2, 180, 90, 8)
+        + [(18, 22)]
+        + arc(18, 20, 2, 90, 0, 8)
+        + [(20, 8), (14, 2)]
+    )
     c.line([(14, 2), (14, 8), (20, 8)])
     c.text((7, 12.5), "PDF", size=5)
 
@@ -214,9 +251,15 @@ def chevron_right(c):
 
 
 def document_list(c):  # Guía rápida
-    c.line([(14, 2), (6, 2)] + arc(6, 4, 2, 270, 180, 8) + [(4, 20)]
-           + arc(6, 20, 2, 180, 90, 8) + [(18, 22)] + arc(18, 20, 2, 90, 0, 8)
-           + [(20, 8), (14, 2)])
+    c.line(
+        [(14, 2), (6, 2)]
+        + arc(6, 4, 2, 270, 180, 8)
+        + [(4, 20)]
+        + arc(6, 20, 2, 180, 90, 8)
+        + [(18, 22)]
+        + arc(18, 20, 2, 90, 0, 8)
+        + [(20, 8), (14, 2)]
+    )
     c.line([(14, 2), (14, 8), (20, 8)])
     for y in (12, 15.5, 19):
         c.line([(8, y), (16, y)])
@@ -266,15 +309,34 @@ def warning_triangle(c):  # Aviso de eliminación
 
 
 ICONS = {
-    "home": home, "user_plus": user_plus, "user": user_solid, "refresh": refresh,
-    "search": search, "clock_plus": clock_plus, "pencil": pencil, "history": history,
-    "trash": trash, "logout": logout, "calendar": calendar, "calendar_up": calendar_up,
-    "calendar_down": calendar_down, "timer": timer, "clipboard_check": clipboard_check,
-    "file_excel": file_excel, "file_pdf": file_pdf, "check": check,
+    "home": home,
+    "user_plus": user_plus,
+    "user": user_solid,
+    "refresh": refresh,
+    "search": search,
+    "clock_plus": clock_plus,
+    "pencil": pencil,
+    "history": history,
+    "trash": trash,
+    "logout": logout,
+    "calendar": calendar,
+    "calendar_up": calendar_up,
+    "calendar_down": calendar_down,
+    "timer": timer,
+    "clipboard_check": clipboard_check,
+    "file_excel": file_excel,
+    "file_pdf": file_pdf,
+    "check": check,
     "chevron_down": chevron_down,
-    "chevron_left": chevron_left, "chevron_right": chevron_right,
-    "document_list": document_list, "question": question, "headset": headset,
-    "help": help, "menu": menu, "undo": undo, "key": key,
+    "chevron_left": chevron_left,
+    "chevron_right": chevron_right,
+    "document_list": document_list,
+    "question": question,
+    "headset": headset,
+    "help": help,
+    "menu": menu,
+    "undo": undo,
+    "key": key,
     "warning_triangle": warning_triangle,
 }
 

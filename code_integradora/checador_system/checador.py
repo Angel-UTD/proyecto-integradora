@@ -1,5 +1,5 @@
 import cv2
-from customtkinter import *
+
 
 class Checador:
     def __init__(self):
@@ -7,12 +7,13 @@ class Checador:
 
     def checar(self):
         pass
+
     def _init_(self, fecha, hora, tipo, numero_empleado, registro_facial):
-         self.__fecha=fecha
-         self.__hora=hora
-         self.__tipo=tipo
-         self.__numero_empleado=numero_empleado
-         self.__registro_facial=registro_facial
+        self.__fecha = fecha
+        self.__hora = hora
+        self.__tipo = tipo
+        self.__numero_empleado = numero_empleado
+        self.__registro_facial = registro_facial
 
     def registrar_entrada(self):
         pass
@@ -29,22 +30,22 @@ class Checador:
 
     @fecha.setter
     def fecha(self, fecha):
-         self.__fecha=fecha
+        self.__fecha = fecha
 
     @property
     def hora(self):
         return self.__hora
 
     @hora.setter
-    def hora(self,hora):
-       self.__hora=hora
+    def hora(self, hora):
+        self.__hora = hora
 
     @property
     def tipo(self):
         return self.__tipo
 
     @tipo.setter
-    def tipo(self,tipo):
+    def tipo(self, tipo):
         self.__tipo = tipo
 
     @property
