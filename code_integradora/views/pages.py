@@ -177,7 +177,8 @@ class RegistrarPersonal(BasePage):
             colspan=2, icono_nombre="calendar")
 
         acciones = ctk.CTkFrame(form, fg_color="transparent")
-        acciones.pack(fill="x", padx=28, pady=(4, 6))
+        self.acciones = acciones
+        acciones.pack(fill="x", padx=28, pady=(4, 28))
         # OpenCV: se conserva el acceso a la cámara, movido a la misma fila.
         boton_con_icono(acciones, "Capturar rostro (opcional)", "user",
                         command=self.capturar_rostro, primario=False,
@@ -189,10 +190,21 @@ class RegistrarPersonal(BasePage):
         boton_con_icono(btns, "Guardar empleado", "check",
                         command=self.guardar, width=190).pack(side="left")
 
+        # El mensaje solo aparece cuando hay algo que reportar (OpenCV).
         self.msg = ctk.CTkLabel(form, text="", font=FUENTES["texto"],
                                 text_color="#059669", height=18, anchor="e")
-        self.msg.pack(fill="x", padx=28, pady=(0, 8))
         self.msg.pack_propagate(False)
+
+    def set_msg(self, texto, ok=True):
+        if not texto:
+            self.msg.pack_forget()
+            self.acciones.pack_configure(pady=(4, 28))
+            return
+        self.acciones.pack_configure(pady=(4, 0))
+        self.msg.configure(text=texto,
+                           text_color=("#059669" if ok
+                                       else COLORES["pill_rojo_texto"]))
+        self.msg.pack(fill="x", padx=28, pady=(0, 8))
 
     def val(self,k):
         w=self.vars[k]; return w.get() if hasattr(w,'get') else ""
@@ -202,7 +214,7 @@ class RegistrarPersonal(BasePage):
             except Exception:
                 try: w.set("")
                 except Exception: pass
-        self.msg.configure(text="")
+        self.set_msg("")
     def guardar(self):
         data={k:self.val(k) for k in self.vars}
         if not data.get("nombre1") or not data.get("apellido1"):
@@ -223,20 +235,20 @@ class RegistrarPersonal(BasePage):
             data_store.save_personal(data)
         except Exception:
             dialogos.error_guardado(self); return
-        self.msg.configure(text="")
+        self.set_msg("")
         dialogos.exito_guardado(self)
     def capturar_rostro(self):
         num = self.val("numero_empleado").strip()
         nombre = (self.val("nombre1") + " " + self.val("apellido1")).strip() or "Empleado"
         if not num:
-            self.msg.configure(text="Ingresa o guarda el número de empleado antes de capturar el rostro.", text_color=COLORES["pill_rojo_texto"])
+            self.set_msg("Ingresa o guarda el número de empleado antes de capturar el rostro.", ok=False)
             return
         try:
             import opencv_face
             ok, msg = opencv_face.capture_faces(num, nombre)
-            self.msg.configure(text=msg, text_color="#059669" if ok else COLORES["pill_rojo_texto"])
+            self.set_msg(msg, ok=ok)
         except Exception as e:
-            self.msg.configure(text=f"No se pudo abrir cámara/OpenCV: {e}", text_color=COLORES["pill_rojo_texto"])
+            self.set_msg(f"No se pudo abrir cámara/OpenCV: {e}", ok=False)
 
 class RegistrarChecado(BasePage):
     OBS_PLACEHOLDER = "Escribe una observación..."
@@ -977,7 +989,7 @@ class ConsultarPersonal(BasePage):
         self.numero.bind("<Return>", lambda e: self.buscar())
 
         pie = ctk.CTkFrame(wrap, fg_color="transparent")
-        pie.pack(fill="x", side="bottom", padx=32, pady=(16, 24))
+        pie.pack(fill="x", side="bottom", padx=32, pady=(16, 32))
         boton_excel(pie, command=self.exportar).pack(side="left")
         boton_pdf(pie, command=self.exportar_pdf).pack(side="left", padx=(12, 0))
 
@@ -998,8 +1010,7 @@ class ConsultarPersonal(BasePage):
         self.detalle = ctk.CTkFrame(
             cuerpo, fg_color=COLORES["blanco"], border_width=1,
             border_color=COLORES["borde_suave"], corner_radius=8, width=340)
-        self.detalle.grid(row=0, column=1, sticky="nsew")
-        self.detalle.grid_propagate(False)
+        self.detalle.grid(row=0, column=1, sticky="new")
         self._construir_detalle()
 
         self.empleados = []
@@ -1180,11 +1191,12 @@ class ActualizarPersonal(BasePage):
 
         self.msg = ctk.CTkLabel(wrap, text="", anchor="w", font=FUENTES["texto"],
                                 text_color="#059669")
-        self.msg.pack(anchor="w", padx=32, pady=(0, 4))
+        # Los mensajes aparecen solo cuando hay algo que reportar.
 
         # El formulario es más alto que el cuerpo: se envuelve en scroll.
+        # El padding inferior se aplica al contenedor, no pegado al borde.
         self.edit_zone = ctk.CTkScrollableFrame(wrap, fg_color="transparent")
-        self.edit_zone.pack(fill="both", expand=True)
+        self.edit_zone.pack(fill="both", expand=True, pady=(0, 32))
 
         self.tabla = None
         self.personal = []
@@ -1195,7 +1207,8 @@ class ActualizarPersonal(BasePage):
     def _construir_formulario(self):
         """Formulario persistente de 13 campos (mismo diseño que la pantalla 03)."""
         form = tarjeta(self.edit_zone)
-        form.pack(fill="x", padx=32, pady=(0, 32))
+        # 9 px a la derecha compensan el ancho reservado por la barra de scroll.
+        form.pack(fill="x", padx=(32, 9), pady=(0, 0))
         g = ctk.CTkFrame(form, fg_color="transparent")
         g.pack(fill="x", padx=28, pady=28)
         # Seis columnas para alternar filas de tercios y de mitades.
@@ -1254,6 +1267,15 @@ class ActualizarPersonal(BasePage):
         boton_con_icono(btns, "Guardar empleado", "check",
                         command=self.guardar, width=190).pack(side="left")
 
+    def set_msg(self, texto, ok=True):
+        if not texto:
+            self.msg.pack_forget()
+            return
+        self.msg.configure(text=texto,
+                           text_color=("#059669" if ok
+                                       else COLORES["pill_rojo_texto"]))
+        self.msg.pack(anchor="w", padx=32, pady=(0, 4))
+
     def cargar_todos(self):
         try:
             self.personal = sorted(data_store.list_personal(), key=lambda p: self._num(p))
@@ -1306,19 +1328,17 @@ class ActualizarPersonal(BasePage):
     def cargar(self):
         numero = self.sel_entry.get().strip()
         if not numero:
-            self.msg.configure(text="Selecciona o escribe un número de empleado.",
-                               text_color=COLORES["pill_rojo_texto"])
+            self.set_msg("Selecciona o escribe un número de empleado.", ok=False)
             return
         try:
             persona = data_store.get_personal(numero)
         except Exception:
             persona = None
         if not persona:
-            self.msg.configure(text=f"No existe el empleado {numero}.",
-                               text_color=COLORES["pill_rojo_texto"])
+            self.set_msg(f"No existe el empleado {numero}.", ok=False)
             return
         self.actual = persona
-        self.msg.configure(text=f"Empleado {numero} cargado.", text_color="#059669")
+        self.set_msg(f"Empleado {numero} cargado.")
         self._mostrar_editor(persona)
 
     def _mostrar_editor(self, persona):
@@ -1338,7 +1358,7 @@ class ActualizarPersonal(BasePage):
             except Exception:
                 widget.delete(0, "end")
         self.actual = None
-        self.msg.configure(text="")
+        self.set_msg("")
 
     def guardar(self):
         if not dialogos.confirmar_modificar(self):
@@ -1408,26 +1428,13 @@ class ModificarChecado(BasePage):
 
         etiqueta(g, "Tipo de registro", obligatorio=True).grid(
             row=2, column=2, sticky="w", pady=(0, 6))
-        segmentado = ctk.CTkFrame(g, width=202, height=40,
-                                  fg_color=COLORES["blanco"], border_width=1,
-                                  border_color=COLORES["borde_input"],
-                                  corner_radius=4)
-        segmentado.grid(row=3, column=2, sticky="w", pady=(0, 20))
-        segmentado.grid_propagate(False)
-        segmentado.pack_propagate(False)
         self.tipo_var = ctk.StringVar(value="Entrada")
-        self.btn_entrada = ctk.CTkButton(
-            segmentado, text="Entrada", width=92, height=32, corner_radius=4,
-            font=FUENTES["boton"], command=lambda: self.set_tipo("Entrada"))
-        self.btn_salida = ctk.CTkButton(
-            segmentado, text="Salida", width=92, height=32, corner_radius=4,
-            font=FUENTES["boton"], command=lambda: self.set_tipo("Salida"))
-        self.btn_entrada.pack(side="left", padx=(3, 0), pady=3)
-        self.btn_salida.pack(side="left", padx=(0, 3), pady=3)
-        self.set_tipo("Entrada")
+        self.selector = SelectorTipo(g, variable=self.tipo_var,
+                                     command=self.set_tipo)
+        self.selector.grid(row=3, column=2, sticky="w", pady=(0, 20))
 
         acciones = ctk.CTkFrame(form, fg_color="transparent")
-        acciones.pack(fill="x", padx=28, pady=(0, 24))
+        acciones.pack(fill="x", padx=28, pady=(0, 28))
         self.msg = ctk.CTkLabel(acciones, text="", font=FUENTES["texto"],
                                 text_color="#059669")
         self.msg.pack(side="left")
@@ -1476,18 +1483,7 @@ class ModificarChecado(BasePage):
 
     def set_tipo(self, tipo):
         self.tipo_var.set(tipo)
-        if tipo == "Entrada":
-            self.btn_entrada.configure(fg_color=COLORES["amarillo"], text_color="#000000",
-                                       hover_color=COLORES["amarillo_hover"])
-            self.btn_salida.configure(fg_color=COLORES["blanco"],
-                                      text_color=COLORES["texto"],
-                                      hover_color="#F3F4F6")
-        else:
-            self.btn_salida.configure(fg_color=COLORES["amarillo"], text_color="#000000",
-                                      hover_color=COLORES["amarillo_hover"])
-            self.btn_entrada.configure(fg_color=COLORES["blanco"],
-                                       text_color=COLORES["texto"],
-                                       hover_color="#F3F4F6")
+        self.selector.set(tipo)
 
     def buscar(self):
         texto = self.id_entry.get().strip()
@@ -1596,7 +1592,7 @@ class HistorialChecados(BasePage):
                         width=130, height=40).grid(row=1, column=4, sticky="w")
 
         pie = ctk.CTkFrame(wrap, fg_color="transparent")
-        pie.pack(fill="x", side="bottom", padx=32, pady=(12, 24))
+        pie.pack(fill="x", side="bottom", padx=32, pady=(12, 32))
         boton_excel(pie, command=self.exportar).pack(side="left")
         boton_pdf(pie, command=self.exportar_pdf).pack(side="left", padx=(27, 0))
 
