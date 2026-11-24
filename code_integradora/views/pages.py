@@ -1605,6 +1605,9 @@ class HistorialChecados(BasePage):
             columna_pill=5,
             columna_flexible=2,
             por_pagina=7,
+            paginas_visibles=3,
+            fila_alto=42,
+            corner_radius=10,
         )
         self.tabla.pack(fill="both", expand=True)
 

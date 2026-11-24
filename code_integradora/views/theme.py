@@ -66,10 +66,11 @@ COLORES = {
     "obligatorio": "#D52A2A",
     # Tablas y selección
     "encabezado_tabla": "#E09292",
-    "encabezado_tabla_texto": "#111111",
+    "encabezado_tabla_texto": "#2B2B2B",
     "fila_seleccionada": "#F9E3E3",
     "fila_hover": "#FCEFEF",
     "separador": "#B8B8B8",
+    "linea_tabla": "#D2D2D2",
     # Grises e iconos
     "gris_icono": "#E4E4E4",
     "scrollbar": "#D9D9D9",
@@ -87,7 +88,7 @@ COLORES = {
     "chip_tipo": "#FAF8CB",
     # Compatibilidad con claves usadas por el código existente
     "pill_entrada": "#FAF8CB",
-    "pill_salida": "#FAF8CB",
+    "pill_salida": "#FFFBE6",
     "pill_morado": "#E9D5FF",
     "pill_morado_texto": "#6B21A8",
     "pill_verde": "#D1FAE5",

@@ -76,7 +76,7 @@ class CentroAyuda(BasePage):
         cab.pack(fill="x", pady=(0, 10))
         boton_secundario(cab, "Volver al Centro de Ayuda",
                          command=self.mostrar_inicio, height=40, width=220,
-                         image=icono("undo", 18), compound="left",
+                         image=icono("volver", 18), compound="left",
                          font=FUENTES["boton"]).pack(anchor="w")
 
         cuerpo = ctk.CTkFrame(cont, fg_color="transparent")
@@ -152,7 +152,7 @@ class VistaPreguntas(ctk.CTkFrame):
             item["boton"].configure(image=icono("chevron_right", 16))
         else:
             item["respuesta"].pack(fill="x", padx=(46, 16), pady=(0, 12))
-            item["boton"].configure(image=icono("chevron_down", 16))
+            item["boton"].configure(image=icono("chevron_abajo", 16))
         item["abierta"] = not item["abierta"]
 
 

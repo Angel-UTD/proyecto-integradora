@@ -19,44 +19,44 @@ TEXTOS = {
         "cancelar": "Cancelar",
     },
     "confirmar_eliminar": {
-        "icono": "dialog_warning",
+        "icono": "advertencia",
         "titulo": "¿Eliminar este registro?",
         "mensaje": "Esta acción borrará el checado de forma permanente y no se puede deshacer.",
         "cancelar": "Cancelar",
         "aceptar": "Sí, eliminar",
         "color": "#FF6B6B",
-        "icono_boton": "check_white",
+        "icono_boton": "check",
         "texto_boton": "#FFFFFF",
     },
     "exito_eliminado": {
-        "icono": "dialog_success",
+        "icono": "exito",
         "titulo": "¡Registro eliminado!",
         "mensaje": "La información se eliminó correctamente del sistema.",
     },
     "confirmar_modificar": {
-        "icono": "dialog_modify",
+        "icono": "pencil",
         "titulo": "¿Modificar este registro?",
         "mensaje": "Se actualizarán los datos del registro seleccionado. ¿Deseas continuar?",
         "cancelar": "Cancelar",
         "aceptar": "Sí, actualizar",
         "color": "#7A6FBF",
-        "icono_boton": "check_white",
+        "icono_boton": "check",
         "texto_boton": "#FFFFFF",
     },
     "exito_guardado": {
-        "icono": "dialog_success",
+        "icono": "exito",
         "titulo": "¡Guardado con éxito!",
         "mensaje": "La información se guardó correctamente en el sistema.",
     },
     "error_guardado": {
-        "icono": "dialog_error",
+        "icono": "advertencia",
         "titulo": "¡Error al guardar!",
         "mensaje": "Verifica que los datos estén completos y correctos e intenta de nuevo.",
     },
     # La pantalla 09 pide reutilizar el mensaje de error de guardado con este título.
     "error_eliminar_titulo": "¡Error al eliminar!",
     "generar_pdf": {
-        "icono": "dialog_pdf",
+        "icono": "file_pdf",
         "titulo": "Generar PDF",
         "mensaje": "Se generará un archivo PDF con los registros actuales",
         "cancelar": "Cancelar",
@@ -67,7 +67,7 @@ TEXTOS = {
         "ancho": 480,
     },
     "generar_excel": {
-        "icono": "dialog_excel",
+        "icono": "file_excel",
         "titulo": "Generar EXCEL",
         "mensaje": "Se generará un archivo excel con los registros actuales",
         "cancelar": "Cancelar",
@@ -78,12 +78,12 @@ TEXTOS = {
         "ancho": 480,
     },
     "exito_documento": {
-        "icono": "dialog_success",
+        "icono": "exito",
         "titulo": "¡Documento generado!",
         "mensaje": "El documento se generó correctamente.",
     },
     "error_documento": {
-        "icono": "dialog_error",
+        "icono": "advertencia",
         "titulo": "¡No se generó...!",
         "mensaje": "El documento no se generó con éxito, verifica que la información esté guardada correctamente.",
     },
@@ -191,7 +191,7 @@ class VentanaModal(ctk.CTkToplevel):
         self.boton_principal.pack(side="left", padx=(12, 0) if es_confirmacion else 0)
 
         ctk.CTkButton(
-            self.tarjeta, text="", image=icono("close", 14),
+            self.tarjeta, text="", image=icono("cerrar", 14),
             command=lambda: self._cerrar(False), width=24, height=24,
             fg_color="transparent", hover_color="#F4F4F4",
             text_color=_COLOR_TITULO, border_width=0, corner_radius=4
@@ -277,13 +277,13 @@ def confirmar_generar(parent, tipo):
 def aviso_exito(parent, titulo, mensaje):
     return VentanaModal(
         parent, titulo=titulo, mensaje=mensaje,
-        icono_nombre="dialog_success").mostrar()
+        icono_nombre="exito").mostrar()
 
 
 def aviso_error(parent, titulo, mensaje):
     return VentanaModal(
         parent, titulo=titulo, mensaje=mensaje,
-        icono_nombre="dialog_error").mostrar()
+        icono_nombre="advertencia").mostrar()
 
 
 def exito_guardado(parent):

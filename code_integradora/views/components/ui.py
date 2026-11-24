@@ -59,7 +59,15 @@ _ALIAS = {
     "menu": "menu",
     "hamburguesa": "menu",
     "undo": "undo",
-    "volver": "undo",
+    # El PNG "volver" viene en el paquete de íconos faltantes.
+    "close": "cerrar",
+    "check_white": "check",
+    "dialog_warning": "advertencia",
+    "dialog_error": "advertencia",
+    "dialog_success": "exito",
+    "dialog_modify": "pencil",
+    "dialog_pdf": "file_pdf",
+    "dialog_excel": "file_excel",
     "help-circle": "help",
     "warning-triangle": "warning_triangle",
     "warning_triangle": "warning_triangle",
@@ -99,9 +107,14 @@ _TAMANOS = {
     "clipboard_check": 24,
     "warning_triangle": 24,
     "undo": 24,
+    "volver": 24,
+    "cerrar": 14,
+    "advertencia": 32,
+    "exito": 32,
     "menu": 24,
     "check": 24,
     "chevron_down": (12, 6),
+    "chevron_abajo": (12, 6),
 }
 
 
@@ -169,7 +182,7 @@ def boton_volver(parent, app, **kwargs):
     params = dict(width=46, height=40, border_spacing=0)
     params.update(kwargs)
     return boton_secundario(parent, "", command=lambda: app.show_page("menu"),
-                            image=icono("undo", 24), compound="left",
+                            image=icono("volver", 24), compound="left",
                             anchor="center", **params)
 
 
@@ -265,7 +278,7 @@ def combo(parent, values, ancho=200, **kwargs):
                   font=FUENTES["texto"], justify="left")
     params.update(kwargs)
     w = ctk.CTkComboBox(parent, **params)
-    flecha = ctk.CTkLabel(w, text="", image=icono("chevron_down", (12, 6)),
+    flecha = ctk.CTkLabel(w, text="", image=icono("chevron_abajo", (12, 6)),
                           fg_color=COLORES["blanco"])
     flecha.place(relx=1.0, rely=0.5, anchor="e", x=-10)
     flecha.bind("<Button-1>", lambda e: w._clicked())

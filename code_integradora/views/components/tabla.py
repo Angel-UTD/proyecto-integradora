@@ -21,15 +21,18 @@ class TablaDatos(ctk.CTkFrame):
 
     def __init__(self, master, columnas, anchos, fila_alto=48, on_select=None,
                  columna_pill=None, por_pagina=None, columna_flexible=None,
-                 **kwargs):
+                 paginas_visibles=5, **kwargs):
+        rad = kwargs.pop("corner_radius", 8)
         super().__init__(master, fg_color=COLORES["blanco"], border_width=1,
-                         border_color=COLORES["borde_tarjeta"], corner_radius=8, **kwargs)
+                         border_color=COLORES["borde_tarjeta"], corner_radius=rad,
+                         **kwargs)
         self.columnas = list(columnas)
         self.anchos = list(anchos)
         self.fila_alto = fila_alto
         self.on_select = on_select
         self.columna_pill = columna_pill
         self.por_pagina = por_pagina
+        self.paginas_visibles = paginas_visibles
         self.columna_flexible = (columna_flexible if columna_flexible is not None
                                  else len(anchos) - 1)
         self.filas = []
@@ -114,6 +117,9 @@ class TablaDatos(ctk.CTkFrame):
         visibles = self.filas[inicio:inicio + por]
         for indice, datos in enumerate(visibles, start=inicio):
             self._agregar(datos, indice)
+            if indice < inicio + len(visibles) - 1:
+                ctk.CTkFrame(self.body, fg_color=COLORES["linea_tabla"],
+                             height=1, corner_radius=0).pack(fill="x", side="top")
 
         if self.pie is not None:
             self._dibujar_paginacion()
@@ -139,10 +145,6 @@ class TablaDatos(ctk.CTkFrame):
                        padx=(14 if j == 0 else 8, 6))
             etiquetas.append(celda)
 
-        # La línea va también después de la última fila.
-        ctk.CTkFrame(self.body, fg_color=COLORES["separador"],
-                     height=1, corner_radius=0).pack(fill="x", side="top")
-
         self._fila_frames.append((fila, inner, tuple(datos), indice))
         for w in [fila, inner] + etiquetas:
             for objetivo in (w, getattr(w, "_label", None)):
@@ -157,10 +159,13 @@ class TablaDatos(ctk.CTkFrame):
         texto = str(valor if valor is not None else "")
         if self.columna_pill is not None and indice == self.columna_pill:
             ancho = tkfont.Font(font=FUENTES["chip_tipo"]).measure(texto) + 24
+            entrada = texto.strip().lower() == "entrada"
+            color = COLORES["chip_tipo"] if entrada else COLORES["pill_salida"]
+            borde = COLORES["borde_input"] if entrada else color
             return ctk.CTkLabel(
                 contenedor, text=texto, width=ancho, height=24, corner_radius=12,
-                fg_color=COLORES["chip_tipo"], border_width=1,
-                border_color=COLORES["borde_input"],
+                fg_color=color, border_width=1 if entrada else 0,
+                border_color=borde,
                 text_color=COLORES["chip_texto"], font=FUENTES["chip_tipo"])
         font = FUENTES["label_bold"] if indice == 0 else FUENTES["texto"]
         return ctk.CTkLabel(contenedor, text=texto, anchor="w", font=font,
@@ -174,8 +179,8 @@ class TablaDatos(ctk.CTkFrame):
         botones.pack(side="right", padx=(0, 4))
         self._boton_pagina(botones, self.pagina_anterior,
                            imagen="chevron_left")
-        inicio = max(1, min(self.pagina - 2, total - 4))
-        fin = min(total, inicio + 4)
+        inicio = max(1, min(self.pagina - 1, total - self.paginas_visibles + 1))
+        fin = min(total, inicio + self.paginas_visibles - 1)
         for numero in range(inicio, fin + 1):
             self._boton_pagina(botones, lambda n=numero: self.ir_a(n),
                                texto=str(numero), activo=numero == self.pagina)
@@ -185,12 +190,12 @@ class TablaDatos(ctk.CTkFrame):
     def _boton_pagina(self, padre, comando, texto="", imagen=None, activo=False):
         b = ctk.CTkButton(
             padre, text=texto, image=icono(imagen, 16) if imagen else None,
-            width=32, height=32, corner_radius=4, command=comando,
+            width=28, height=28, corner_radius=4, command=comando,
             font=FUENTES["label_bold"],
             fg_color=COLORES["amarillo"] if activo else COLORES["blanco"],
             hover_color=COLORES["amarillo_hover"] if activo
             else COLORES["fila_hover"],
-            text_color=COLORES["chip_texto"] if activo else COLORES["texto"],
+            text_color=COLORES["texto"],
             border_width=1, border_color=COLORES["borde_input"])
         b.pack(side="left", padx=(3, 0))
 
