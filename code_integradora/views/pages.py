@@ -34,7 +34,7 @@ from views.components.ui import (
 )
 from views.components.tabla import TablaDatos
 from views.components import dialogos
-import data_store
+from models import data_store
 
 try:
     locale.setlocale(locale.LC_TIME, "es_ES.UTF-8")

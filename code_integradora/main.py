@@ -28,7 +28,7 @@ from views.pages import (
     EliminarChecado,
 )
 from views.ayuda import CentroAyuda
-import data_store
+from models import data_store
 
 ctk.set_appearance_mode("light")
 ctk.set_default_color_theme("blue")
