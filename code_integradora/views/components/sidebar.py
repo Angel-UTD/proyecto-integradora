@@ -7,6 +7,7 @@ import customtkinter as ctk
 from PIL import Image
 
 from views.theme import COLORES, FUENTES, f
+from views.components.rutas import ruta_asset
 from views.components.ui import icono
 
 ANCHO = 240
@@ -125,15 +126,11 @@ class BarraLateral(ctk.CTkFrame):
             fila = ctk.CTkFrame(marca, fg_color="transparent")
             fila.pack(fill="both", expand=True, padx=0, pady=0)
             try:
-                base = os.path.join(
-                    os.path.dirname(os.path.dirname(os.path.dirname(__file__))),
-                    "assets",
-                )
                 ruta = next(
                     (
-                        os.path.join(base, n)
+                        ruta_asset(n)
                         for n in ("logo.png", "logo.jpg", "logo.jpeg")
-                        if os.path.exists(os.path.join(base, n))
+                        if os.path.exists(ruta_asset(n))
                     ),
                     None,
                 )

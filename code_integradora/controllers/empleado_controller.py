@@ -18,6 +18,9 @@ class EmpleadoController:
     def guardar(self, data, numero=None):
         return self.modelo.guardar(data, numero)
 
+    def inicializar(self):
+        self.modelo.inicializar()
+
     def validar_registro(self, data):
         if not data.get("nombre1") or not data.get("apellido1"):
             return False

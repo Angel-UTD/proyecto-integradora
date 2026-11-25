@@ -1,6 +1,6 @@
 ﻿"""Tema visual del sistema Checador CADI (tokens del mockup 01-10).
 
-Si se coloca un ``Roboto*.ttf`` en ``code_integradora/assets`` se registra con
+Si se coloca un ``Roboto*.ttf`` en ``views/assets`` se registra con
 ``AddFontResourceExW`` y se usa Roboto; si no, se usa Segoe UI (fallback).
 """
 
@@ -8,17 +8,19 @@ import ctypes
 import glob
 import os
 
+from views.components.rutas import ruta_asset
+
 
 def _cargar_roboto():
     """Registra Roboto desde assets y devuelve el nombre de familia, o None."""
     if os.name != "nt":
         return None
-    base = os.path.join(os.path.dirname(os.path.dirname(__file__)), "assets")
+    base = ruta_asset()
     patrones = ("Roboto*.ttf", "roboto*.ttf", "Roboto-*.ttf", "*Roboto*.ttf")
     ttfs = []
     for patron in patrones:
         ttfs.extend(glob.glob(os.path.join(base, patron)))
-        ttfs.extend(glob.glob(os.path.join(base, "fonts", patron)))
+        ttfs.extend(glob.glob(ruta_asset("fonts", patron)))
     if not ttfs:
         return None
     try:

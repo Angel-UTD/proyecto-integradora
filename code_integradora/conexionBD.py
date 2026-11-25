@@ -14,7 +14,7 @@ from dotenv import load_dotenv
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CODE_DIR = os.path.join(BASE_DIR, "code_integradora")
 SQL_PATH = os.path.join(CODE_DIR, "bd.sql")
-DB_PATH = os.path.join(CODE_DIR, "data", "local.db")
+DB_PATH = os.path.join(CODE_DIR, "views", "assets", "datos", "local.db")
 
 load_dotenv(os.path.join(BASE_DIR, ".env"))
 

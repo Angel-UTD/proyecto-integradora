@@ -6,7 +6,7 @@ import time
 from datetime import datetime
 
 CODE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DATA_DIR = os.path.join(CODE_DIR, "data", "faces")
+DATA_DIR = os.path.join(CODE_DIR, "views", "assets", "faces")
 MODEL_PATH = os.path.join(DATA_DIR, "lbph_model.yml")
 LABELS_PATH = os.path.join(DATA_DIR, "labels.json")
 
@@ -36,9 +36,12 @@ def _load_face_cascade(cv2):
         )
     except Exception:
         pass
-    base = os.path.dirname(os.path.abspath(__file__))
-    paths.append(os.path.join(base, "assets", "haarcascade_frontalface_default.xml"))
-    paths.append(os.path.join(base, "haarcascade_frontalface_default.xml"))
+    paths.append(
+        os.path.join(CODE_DIR, "views", "assets", "haarcascade_frontalface_default.xml")
+    )
+    paths.append(
+        os.path.join(CODE_DIR, "assets", "haarcascade_frontalface_default.xml")
+    )
     for p in paths:
         try:
             if p and os.path.exists(p):

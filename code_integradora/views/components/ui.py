@@ -1,6 +1,6 @@
 ﻿"""Componentes reutilizables UI (CustomTkinter), según tokens del mockup 01-10.
 
-Los iconos son PNG de 96x96 generados por ``generar_iconos.py`` y se cargan
+Los iconos son PNG de 96x96 ubicados en ``views/assets/icons`` y se cargan
 una sola vez como ``CTkImage`` para que escalen bien con el DPI.
 """
 
@@ -12,6 +12,7 @@ import customtkinter as ctk
 from PIL import Image
 
 from views.theme import COLORES, FUENTES, FAMILIA, f
+from views.components.rutas import ruta_asset
 
 # CustomTkinter 6.0: CTkScrollbar._draw() ejecuta update_idletasks(); si el
 # <Configure> de un CTkScrollableFrame vuelve a llamar a set(), se produce una
@@ -33,9 +34,7 @@ def _draw_scrollbar_once(self, *args, **kwargs):
 
 ctk.CTkScrollbar._draw = _draw_scrollbar_once
 
-ICON_DIR = os.path.join(
-    os.path.dirname(os.path.dirname(os.path.dirname(__file__))), "assets", "icons"
-)
+ICON_DIR = ruta_asset("icons")
 _CACHE = {}
 _FALTANTES = set()
 
@@ -246,14 +245,11 @@ def barra_superior(parent, app, texto="Control de asistencia"):
     left = ctk.CTkFrame(top, fg_color="transparent")
     left.pack(side="left", padx=40, pady=6)
     try:
-        assets = os.path.join(
-            os.path.dirname(os.path.dirname(os.path.dirname(__file__))), "assets"
-        )
         logo = next(
             (
-                os.path.join(assets, n)
+                ruta_asset(n)
                 for n in ("logo.png", "logo.jpg", "logo.jpeg")
-                if os.path.exists(os.path.join(assets, n))
+                if os.path.exists(ruta_asset(n))
             ),
             None,
         )

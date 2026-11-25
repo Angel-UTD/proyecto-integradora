@@ -2,7 +2,7 @@
 
 import customtkinter as ctk
 
-from data import ayuda
+from views.components import ayuda_textos as ayuda
 from views.theme import COLORES, FUENTES
 from views.components.ui import (
     barra_superior,
@@ -13,12 +13,21 @@ from views.components.ui import (
     boton_volver,
     circulo_icono,
 )
-from views.pages import BasePage
+from views.components.helpers import BasePage
 
 
 class CentroAyuda(BasePage):
-    def __init__(self, master, app):
-        super().__init__(master, app)
+    def __init__(
+        self,
+        master,
+        app,
+        empleados=None,
+        checados=None,
+        reportes=None,
+        camara=None,
+        auth=None,
+    ):
+        super().__init__(master, app, empleados, checados, reportes, camara, auth)
         barra_superior(self, app)
 
         nav = ctk.CTkFrame(self, fg_color="transparent")
@@ -213,7 +222,7 @@ class VistaPreguntas(ctk.CTkFrame):
 
 
 class VistaSoporte(ctk.CTkFrame):
-    """Datos de contacto leídos desde data/ayuda.py y copia al portapapeles."""
+    """Datos de contacto leídos desde ayuda_textos.py y copia al portapapeles."""
 
     def __init__(self, master, app):
         super().__init__(master, fg_color="transparent")
