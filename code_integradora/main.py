@@ -29,6 +29,7 @@ from views.pages import (
 )
 from views.ayuda import CentroAyuda
 from models import data_store
+from controllers.camara_controller import CamaraController
 
 ctk.set_appearance_mode("light")
 ctk.set_default_color_theme("blue")
@@ -64,6 +65,7 @@ class App(ctk.CTk):
         # La X debe liberar la ventana aunque haya pendientes `after` de la UI.
         self.protocol("WM_DELETE_WINDOW", self.cerrar_aplicacion)
         data_store.init_db()
+        self.camara = CamaraController()
         self.current_user = None
         self.container = ctk.CTkFrame(self, fg_color=COLORES["fondo"])
         self.container.pack(fill="both", expand=True)

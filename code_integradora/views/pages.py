@@ -407,9 +407,7 @@ class RegistrarPersonal(BasePage):
             )
             return
         try:
-            import opencv_face
-
-            ok, msg = opencv_face.capture_faces(num, nombre)
+            ok, msg = self.app.camara.capturar_rostro(num, nombre)
             self.set_msg(msg, ok=ok)
         except Exception as e:
             self.set_msg(f"No se pudo abrir cámara/OpenCV: {e}", ok=False)
@@ -696,9 +694,7 @@ class RegistrarChecado(BasePage):
 
     def registrar_camara(self):
         try:
-            import opencv_face
-
-            ok, res = opencv_face.recognize_face()
+            ok, res = self.app.camara.reconocer()
             if ok and isinstance(res, dict):
                 self.emp_num.delete(0, "end")
                 self.emp_num.insert(0, str(res.get("numero_empleado", "")))

@@ -5,7 +5,8 @@ import os
 import time
 from datetime import datetime
 
-DATA_DIR = os.path.join(os.path.dirname(__file__), "data", "faces")
+CODE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DATA_DIR = os.path.join(CODE_DIR, "data", "faces")
 MODEL_PATH = os.path.join(DATA_DIR, "lbph_model.yml")
 LABELS_PATH = os.path.join(DATA_DIR, "labels.json")
 
@@ -531,3 +532,13 @@ def recognize_face():
         False,
         "No se reconoció. Vuelve a capturar el rostro (mismo Nº de empleado), con buena luz y sin moverte, e intenta de nuevo.",
     )
+
+
+class CamaraController:
+    """Fachada de OpenCV: la vista solo pide capturar o reconocer."""
+
+    def capturar_rostro(self, numero, nombre):
+        return capture_faces(numero, nombre)
+
+    def reconocer(self):
+        return recognize_face()
