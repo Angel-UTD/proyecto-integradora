@@ -39,12 +39,16 @@ def init_db():
     conn.close()
     try:
         _sync_sqlite_to_mysql()
-    except Exception:
-        pass
+    except Exception as exc:
+        # No esconda el error: deja claro por qué no se sincronizó al contenedor.
+        print(f"Aviso: no se pudo sincronizar SQLite -> MySQL: {exc}")
 
 
 # --- MySQL helpers (opcional) ---
 _MYSQL_READY = False
+_MYSQL_CONFIG = None
+_MYSQL_WARNED = False
+_MYSQL_LAST_ERROR = ""
 
 
 def _mysql_ensure_schema(cn):
@@ -52,20 +56,25 @@ def _mysql_ensure_schema(cn):
     cur = cn.cursor()
     cur.execute("""CREATE TABLE IF NOT EXISTS Personal(
         numero_empleado INT AUTO_INCREMENT PRIMARY KEY,
-        nombre1 VARCHAR(50) NOT NULL,
+        nombre1 VARCHAR(50) NOT NULL DEFAULT '',
         nombre2 VARCHAR(50),
-        apellido1 VARCHAR(50) NOT NULL,
-        apellido2 VARCHAR(50) NOT NULL,
+        apellido1 VARCHAR(50) NOT NULL DEFAULT '',
+        apellido2 VARCHAR(50) NOT NULL DEFAULT '',
         CP VARCHAR(10),
         calle VARCHAR(50),
         colonia VARCHAR(50),
         estatus ENUM('activo', 'inactivo') NOT NULL DEFAULT 'activo',
-        telefono VARCHAR(20) NOT NULL,
-        correo VARCHAR(100) NOT NULL UNIQUE,
-        tipo ENUM('docente', 'administrativo') NOT NULL,
-        area VARCHAR(50) NOT NULL,
+        telefono VARCHAR(20) NOT NULL DEFAULT '',
+        correo VARCHAR(100) NOT NULL DEFAULT '',
+        tipo ENUM('docente', 'administrativo') NOT NULL DEFAULT 'docente',
+        area VARCHAR(50) NOT NULL DEFAULT '',
         especialidad VARCHAR(50)
     )""")
+    # MySQL 8 estricto rechaza correos repetidos; el historial local los tiene.
+    try:
+        cur.execute("ALTER TABLE Personal DROP INDEX correo")
+    except Exception:
+        pass
     cur.execute("""CREATE TABLE IF NOT EXISTS Checados(
         id_checados INT AUTO_INCREMENT PRIMARY KEY,
         fecha DATE NOT NULL,
@@ -81,45 +90,86 @@ def _mysql_ensure_schema(cn):
     cn.commit()
 
 
+def _mysql_configs():
+    """Configuraciones a probar: contenedor (3307) y MariaDB local (3306)."""
+    from dotenv import load_dotenv
+
+    base = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    load_dotenv(os.path.join(base, ".env"))
+    host = os.getenv("DB_HOST", "127.0.0.1")
+    port = int(os.getenv("DB_PORT", "3307") or 3307)
+    user = os.getenv("DB_USER", "root")
+    password = os.getenv("MYSQL_ROOT_PASSWORD", "")
+    dbname = os.getenv("MYSQL_DATABASE", "control_asistencias")
+
+    configs = [(host, port, user, password, dbname)]
+    # Si el contenedor no está levantado, permite usar un MariaDB local.
+    for alternativa in (
+        ("127.0.0.1", 3306, user, "", dbname),
+        ("127.0.0.1", 3306, user, password, dbname),
+    ):
+        if alternativa not in configs:
+            configs.append(alternativa)
+    return configs
+
+
+def _connect_mysql(cfg):
+    host, port, user, password, dbname = cfg
+    import mysql.connector
+
+    # Primero sin base: así se puede crear si todavía no existe.
+    cn = mysql.connector.connect(
+        host=host, port=port, user=user, password=password, connection_timeout=2
+    )
+    safe_db = dbname.replace("`", "``")
+    cur = cn.cursor()
+    cur.execute(f"CREATE DATABASE IF NOT EXISTS `{safe_db}`")
+    cur.close()
+    cn.commit()
+    cn.close()
+
+    return mysql.connector.connect(
+        host=host,
+        port=port,
+        user=user,
+        password=password,
+        database=dbname,
+        connection_timeout=2,
+    )
+
+
 def _mysql():
-    global _MYSQL_READY
+    """Conecta al contenedor MySQL; si no está, usa MariaDB/MySQL local."""
+    global _MYSQL_CONFIG, _MYSQL_READY, _MYSQL_WARNED, _MYSQL_LAST_ERROR
     try:
-        import mysql.connector
-        from dotenv import load_dotenv
+        configs = [_MYSQL_CONFIG] if _MYSQL_CONFIG else _mysql_configs()
+    except Exception as exc:
+        _MYSQL_LAST_ERROR = str(exc)
+        configs = []
 
-        base = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-        load_dotenv(os.path.join(base, ".env"))
-        host = os.getenv("DB_HOST", "127.0.0.1")
-        port = int(os.getenv("DB_PORT", "3306") or 3306)
-        user = os.getenv("DB_USER", "root")
-        password = os.getenv("MYSQL_ROOT_PASSWORD", "")
-        dbname = os.getenv("MYSQL_DATABASE", "control_asistencias")
-        safe_db = dbname.replace("`", "``")
+    errores = []
+    for cfg in configs:
+        cn = None
+        try:
+            cn = _connect_mysql(cfg)
+            if not _MYSQL_READY:
+                _mysql_ensure_schema(cn)
+                _MYSQL_READY = True
+            _MYSQL_CONFIG = cfg
+            return cn
+        except Exception as exc:
+            errores.append(f"{cfg[0]}:{cfg[1]} -> {exc}")
+            if cn is not None:
+                try:
+                    cn.close()
+                except Exception:
+                    pass
 
-        # Primero sin base: asi se puede crear si todavia no existe.
-        cn = mysql.connector.connect(
-            host=host, port=port, user=user, password=password, connection_timeout=2
-        )
-        cur = cn.cursor()
-        cur.execute(f"CREATE DATABASE IF NOT EXISTS `{safe_db}`")
-        cur.close()
-        cn.commit()
-        cn.close()
-
-        cn = mysql.connector.connect(
-            host=host,
-            port=port,
-            user=user,
-            password=password,
-            database=dbname,
-            connection_timeout=2,
-        )
-        if not _MYSQL_READY:
-            _mysql_ensure_schema(cn)
-            _MYSQL_READY = True
-        return cn
-    except Exception:
-        return None
+    _MYSQL_LAST_ERROR = " | ".join(errores)
+    if not _MYSQL_WARNED:
+        _MYSQL_WARNED = True
+        print("Aviso: MySQL no disponible; se usa SQLite local. " + _MYSQL_LAST_ERROR)
+    return None
 
 
 def _mysql_query(cn, sql, params=None, fetch=False, one=False, commit=False):
@@ -338,7 +388,8 @@ def save_personal(data, numero=None):
             except Exception:
                 pass
             return nid
-        except Exception:
+        except Exception as exc:
+            print(f"Aviso: no se pudo guardar Personal en MySQL; se usa SQLite: {exc}")
             try:
                 cn.close()
             except Exception:
@@ -636,21 +687,61 @@ def _sync_sqlite_to_mysql():
             pass
 
 
+def _asegurar_empleado_mysql(cn, numero, nombre):
+    """Crea un empleado mínimo si el número no existe (FK de Checados)."""
+    emp = _mysql_query(
+        cn,
+        "SELECT 1 FROM Personal WHERE numero_empleado=%s",
+        (numero,),
+        fetch=True,
+        one=True,
+    )
+    if emp:
+        return
+    m = _ui_to_mysql_personal(
+        {
+            "numero_empleado": numero,
+            "nombre1": nombre or "Empleado",
+            "apellido1": "",
+            "apellido2": "",
+            "correo": "",
+            "telefono": "",
+            "puesto": "Docente",
+        }
+    )
+    _mysql_query(
+        cn,
+        "INSERT INTO Personal(numero_empleado,nombre1,apellido1,apellido2,correo,"
+        "telefono,tipo,area) VALUES(%s,%s,%s,%s,%s,%s,%s,%s)",
+        (
+            numero,
+            m["nombre1"],
+            m["apellido1"],
+            m["apellido2"],
+            m["correo"],
+            m["telefono"],
+            m["tipo"],
+            m["area"],
+        ),
+        commit=True,
+    )
+
+
 def add_checado(data):
     cn = _mysql()
     tipo = "entrada" if str(data.get("tipo", "")).lower().startswith("e") else "salida"
+    numero = data.get("numero_empleado")
+    fecha = _norm_fecha(data.get("fecha"))
+    hora = _norm_hora(data.get("hora"))
+    observacion = data.get("observacion", "")
     if cn:
         try:
+            _asegurar_empleado_mysql(cn, numero, data.get("nombre"))
             nid = _mysql_query(
                 cn,
-                "INSERT INTO Checados(fecha,hora,tipo,numero_empleado,observacion,estado) VALUES(%s,%s,%s,%s,%s,'vigente')",
-                (
-                    _norm_fecha(data.get("fecha")),
-                    _norm_hora(data.get("hora")),
-                    tipo,
-                    data.get("numero_empleado"),
-                    data.get("observacion", ""),
-                ),
+                "INSERT INTO Checados(fecha,hora,tipo,numero_empleado,observacion,estado) "
+                "VALUES(%s,%s,%s,%s,%s,'vigente')",
+                (fecha, hora, tipo, numero, observacion),
                 commit=True,
             )
             cn.close()
@@ -658,26 +749,26 @@ def add_checado(data):
                 conn = get_conn()
                 try:
                     c = conn.cursor()
-                    fecha = _norm_fecha(data.get("fecha"))
-                    hora = _norm_hora(data.get("hora"))
                     vals = (
-                        data.get("numero_empleado"),
+                        numero,
                         data.get("nombre"),
                         fecha,
                         hora,
                         tipo,
-                        data.get("observacion", ""),
+                        observacion,
                         "vigente",
                     )
                     try:
                         c.execute(
-                            "INSERT INTO Checados(id,numero_empleado,nombre,fecha,hora,tipo,observacion,estado) VALUES(?,?,?,?,?,?,?,?)",
+                            "INSERT INTO Checados(id,numero_empleado,nombre,fecha,hora,"
+                            "tipo,observacion,estado) VALUES(?,?,?,?,?,?,?,?)",
                             (nid,) + vals,
                         )
                     except Exception:
                         # El id de MySQL puede chocar con un id local existente.
                         c.execute(
-                            "INSERT INTO Checados(numero_empleado,nombre,fecha,hora,tipo,observacion,estado) VALUES(?,?,?,?,?,?,?)",
+                            "INSERT INTO Checados(numero_empleado,nombre,fecha,hora,"
+                            "tipo,observacion,estado) VALUES(?,?,?,?,?,?,?)",
                             vals,
                         )
                     conn.commit()
@@ -686,7 +777,8 @@ def add_checado(data):
             except Exception:
                 pass
             return nid
-        except Exception:
+        except Exception as exc:
+            print(f"Aviso: no se pudo guardar Checado en MySQL; se usa SQLite: {exc}")
             try:
                 cn.close()
             except Exception:
@@ -694,14 +786,15 @@ def add_checado(data):
     conn = get_conn()
     c = conn.cursor()
     c.execute(
-        "INSERT INTO Checados(numero_empleado,nombre,fecha,hora,tipo,observacion,estado) VALUES(?,?,?,?,?,?,?)",
+        "INSERT INTO Checados(numero_empleado,nombre,fecha,hora,tipo,observacion,estado) "
+        "VALUES(?,?,?,?,?,?,?)",
         (
-            data.get("numero_empleado"),
+            numero,
             data.get("nombre"),
             data.get("fecha"),
             data.get("hora"),
             data.get("tipo"),
-            data.get("observacion", ""),
+            observacion,
             "vigente",
         ),
     )
