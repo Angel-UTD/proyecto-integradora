@@ -1,191 +1,26 @@
-"""Almacenamiento de datos: intenta MySQL (si disponible) y usa SQLite local como respaldo."""
+"""Acceso a datos: consultas SQL sobre MySQL (con respaldo SQLite).
 
-import os
+La conexión y la creación del esquema viven en ``conexionBD.py``.
+"""
+
 import re
-import sqlite3
 from datetime import datetime
 
-DB_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "local.db")
+import conexionBD
 
-
-# --- SQLite (respaldo/local) ---
-def get_conn():
-    os.makedirs(os.path.dirname(DB_PATH), exist_ok=True)
-    conn = sqlite3.connect(DB_PATH)
-    conn.row_factory = sqlite3.Row
-    return conn
+get_conn = conexionBD.get_conn
+_mysql = conexionBD.conectar_mysql
+_mysql_query = conexionBD.consultar
 
 
 def init_db():
-    conn = get_conn()
-    c = conn.cursor()
-    c.execute("""CREATE TABLE IF NOT EXISTS Personal(
-        numero_empleado INTEGER PRIMARY KEY AUTOINCREMENT,
-        nombre1 TEXT, nombre2 TEXT, apellido1 TEXT, apellido2 TEXT,
-        correo TEXT, cp TEXT, calle TEXT, colonia TEXT,
-        estatus TEXT, telefono TEXT, puesto TEXT, area TEXT, fecha_ingreso TEXT,
-        password TEXT DEFAULT '1234')""")
-    c.execute("""CREATE TABLE IF NOT EXISTS Checados(
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        numero_empleado INTEGER, nombre TEXT, fecha TEXT, hora TEXT,
-        tipo TEXT, observacion TEXT, estado TEXT DEFAULT 'vigente')""")
-    c.execute("SELECT COUNT(*) as n FROM Personal")
-    if c.fetchone()["n"] == 0:
-        c.execute(
-            "INSERT INTO Personal(nombre1,apellido1,estatus,puesto,area,password) VALUES(?,?,?,?,?,?)",
-            ("Admin", "Sistema", "Matutino", "Administrativo", "General", "admin"),
-        )
-    conn.commit()
-    conn.close()
+    """Inicializa la base local y sincroniza el historico hacia MySQL."""
+    conexionBD.inicializar_sqlite()
     try:
         _sync_sqlite_to_mysql()
     except Exception as exc:
         # No esconda el error: deja claro por qué no se sincronizó al contenedor.
         print(f"Aviso: no se pudo sincronizar SQLite -> MySQL: {exc}")
-
-
-# --- MySQL helpers (opcional) ---
-_MYSQL_READY = False
-_MYSQL_CONFIG = None
-_MYSQL_WARNED = False
-_MYSQL_LAST_ERROR = ""
-
-
-def _mysql_ensure_schema(cn):
-    """Crea las tablas si la base todavia no existe (usado en la primera conexion)."""
-    cur = cn.cursor()
-    cur.execute("""CREATE TABLE IF NOT EXISTS Personal(
-        numero_empleado INT AUTO_INCREMENT PRIMARY KEY,
-        nombre1 VARCHAR(50) NOT NULL DEFAULT '',
-        nombre2 VARCHAR(50),
-        apellido1 VARCHAR(50) NOT NULL DEFAULT '',
-        apellido2 VARCHAR(50) NOT NULL DEFAULT '',
-        CP VARCHAR(10),
-        calle VARCHAR(50),
-        colonia VARCHAR(50),
-        estatus ENUM('activo', 'inactivo') NOT NULL DEFAULT 'activo',
-        telefono VARCHAR(20) NOT NULL DEFAULT '',
-        correo VARCHAR(100) NOT NULL DEFAULT '',
-        tipo ENUM('docente', 'administrativo') NOT NULL DEFAULT 'docente',
-        area VARCHAR(50) NOT NULL DEFAULT '',
-        especialidad VARCHAR(50)
-    )""")
-    # MySQL 8 estricto rechaza correos repetidos; el historial local los tiene.
-    try:
-        cur.execute("ALTER TABLE Personal DROP INDEX correo")
-    except Exception:
-        pass
-    cur.execute("""CREATE TABLE IF NOT EXISTS Checados(
-        id_checados INT AUTO_INCREMENT PRIMARY KEY,
-        fecha DATE NOT NULL,
-        hora TIME NOT NULL,
-        tipo ENUM('entrada', 'salida') NOT NULL,
-        numero_empleado INT NOT NULL,
-        registro_facial LONGBLOB,
-        observacion VARCHAR(200),
-        estado ENUM('vigente', 'eliminado') NOT NULL DEFAULT 'vigente',
-        FOREIGN KEY (numero_empleado) REFERENCES Personal(numero_empleado)
-    )""")
-    cur.close()
-    cn.commit()
-
-
-def _mysql_configs():
-    """Configuraciones a probar: contenedor (3307) y MariaDB local (3306)."""
-    from dotenv import load_dotenv
-
-    base = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    load_dotenv(os.path.join(base, ".env"))
-    host = os.getenv("DB_HOST", "127.0.0.1")
-    port = int(os.getenv("DB_PORT", "3307") or 3307)
-    user = os.getenv("DB_USER", "root")
-    password = os.getenv("MYSQL_ROOT_PASSWORD", "")
-    dbname = os.getenv("MYSQL_DATABASE", "control_asistencias")
-
-    configs = [(host, port, user, password, dbname)]
-    # Si el contenedor no está levantado, permite usar un MariaDB local.
-    for alternativa in (
-        ("127.0.0.1", 3306, user, "", dbname),
-        ("127.0.0.1", 3306, user, password, dbname),
-    ):
-        if alternativa not in configs:
-            configs.append(alternativa)
-    return configs
-
-
-def _connect_mysql(cfg):
-    host, port, user, password, dbname = cfg
-    import mysql.connector
-
-    # Primero sin base: así se puede crear si todavía no existe.
-    cn = mysql.connector.connect(
-        host=host, port=port, user=user, password=password, connection_timeout=2
-    )
-    safe_db = dbname.replace("`", "``")
-    cur = cn.cursor()
-    cur.execute(f"CREATE DATABASE IF NOT EXISTS `{safe_db}`")
-    cur.close()
-    cn.commit()
-    cn.close()
-
-    return mysql.connector.connect(
-        host=host,
-        port=port,
-        user=user,
-        password=password,
-        database=dbname,
-        connection_timeout=2,
-    )
-
-
-def _mysql():
-    """Conecta al contenedor MySQL; si no está, usa MariaDB/MySQL local."""
-    global _MYSQL_CONFIG, _MYSQL_READY, _MYSQL_WARNED, _MYSQL_LAST_ERROR
-    try:
-        configs = [_MYSQL_CONFIG] if _MYSQL_CONFIG else _mysql_configs()
-    except Exception as exc:
-        _MYSQL_LAST_ERROR = str(exc)
-        configs = []
-
-    errores = []
-    for cfg in configs:
-        cn = None
-        try:
-            cn = _connect_mysql(cfg)
-            if not _MYSQL_READY:
-                _mysql_ensure_schema(cn)
-                _MYSQL_READY = True
-            _MYSQL_CONFIG = cfg
-            return cn
-        except Exception as exc:
-            errores.append(f"{cfg[0]}:{cfg[1]} -> {exc}")
-            if cn is not None:
-                try:
-                    cn.close()
-                except Exception:
-                    pass
-
-    _MYSQL_LAST_ERROR = " | ".join(errores)
-    if not _MYSQL_WARNED:
-        _MYSQL_WARNED = True
-        print("Aviso: MySQL no disponible; se usa SQLite local. " + _MYSQL_LAST_ERROR)
-    return None
-
-
-def _mysql_query(cn, sql, params=None, fetch=False, one=False, commit=False):
-    cur = cn.cursor(dictionary=True)
-    cur.execute(sql, params or ())
-    if commit:
-        cn.commit()
-        lid = cur.lastrowid
-        cur.close()
-        return lid
-    if fetch:
-        rows = cur.fetchone() if one else cur.fetchall()
-        cur.close()
-        return rows
-    cur.close()
-    return None
 
 
 # --- Mapeos UI <-> MySQL (best-effort) ---
