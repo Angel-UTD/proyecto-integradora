@@ -58,21 +58,50 @@ instala también:
 
     python -m pip install opencv-contrib-python numpy
 
-Preparación de la base de datos
--------------------------------
+Preparación de la base de datos (Docker)
+----------------------------------------
 
-1. Copia .env.example a .env en la raíz del repositorio y ajusta los valores
-   de DB_HOST, DB_PORT, DB_USER, MYSQL_ROOT_PASSWORD y MYSQL_DATABASE.
-   El valor de ejemplo apunta al contenedor en el puerto 3307.
+1. En la raíz del repositorio está docker-compose.yml: crea el contenedor
+   asistencia_db con MySQL 8.0 y publica el puerto 3307 del host:
 
-2. No hace falta ejecutar bd.sql a mano: conexionBD.py lo ejecuta cuando las
-   tablas todavía no existen. El script crea Personal y Checados con el
-   esquema actual y deja el registro inicial del empleado 1.
+       docker compose up -d
 
-3. Si no hay MySQL/MariaDB disponible, el sistema intenta el MariaDB local en
-   el puerto 3306 y, como último respaldo, usa la base SQLite local en
-   views/assets/datos/local.db. Las carpetas views/assets/faces y
-   views/assets/datos se crean solas y no se suben a git.
+   Comprueba que esté activo con:
+
+       docker compose ps
+
+   La primera vez Docker ejecuta db/init.sql, que crea Personal y Checados
+   con el esquema actual e inserta el empleado 1 (Admin / Sistema). El
+   volumen datos_mysql conserva los datos entre reinicios.
+
+2. Copia .env.example a .env en la raíz del repositorio. Los valores ya
+   coinciden con los defaults del compose; cámbialos solo si modificaste
+   docker-compose.yml:
+
+       DB_HOST=127.0.0.1
+       DB_PORT=3307
+       DB_USER=root
+       MYSQL_ROOT_PASSWORD=root
+       MYSQL_DATABASE=control_asistencias
+
+3. conexionBD.py lee ese .env y se conecta a 127.0.0.1:3307. No hace falta
+   ejecutar bd.sql a mano: si las tablas no existen, conexionBD.py crea el
+   esquema desde code_integradora/bd.sql.
+
+4. Si el contenedor ya se creó con un init.sql anterior, Docker NO vuelve a
+   ejecutar el script de inicialización (solo lo hace con el volumen vacío).
+   Para aplicar el usuario de prueba desde cero, se puede levantar de nuevo:
+
+       docker compose down -v
+       docker compose up -d
+
+   Ojo: "-v" borra el volumen y, por tanto, los datos guardados.
+
+5. Sin Docker, el sistema intenta el MariaDB local en el puerto 3306 y, como
+   último respaldo, usa la base SQLite local en views/assets/datos/local.db.
+   Las carpetas views/assets/faces y views/assets/datos se crean solas y no
+   se suben a git. Si quieres usar Docker, asegúrate de que el contenedor
+   esté activo antes de abrir la app.
 
  Ejecución
 ----------

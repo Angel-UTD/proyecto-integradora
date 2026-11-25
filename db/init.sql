@@ -28,3 +28,10 @@ CREATE TABLE Checados(
     FOREIGN KEY (numero_empleado)
         REFERENCES Personal(numero_empleado)
 );
+
+-- Usuario de prueba que ya existe en el sistema (No. 1 / admin o 1234).
+INSERT INTO Personal(
+    numero_empleado, nombre1, apellido1, estatus, telefono, correo, tipo, area
+)
+SELECT 1, 'Admin', 'Sistema', 'activo', '', 'admin@local', 'administrativo', 'General'
+WHERE NOT EXISTS (SELECT 1 FROM Personal WHERE numero_empleado = 1);
