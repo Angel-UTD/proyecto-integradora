@@ -110,17 +110,30 @@ class App(ctk.CTk):
             fill="both", expand=True
         )
 
+    def crear_vista(self, clave, master=None):
+        """Único punto donde se instancian las vistas y se inyecta el controlador."""
+        pages = {
+            "menu": MenuPrincipal,
+            "ayuda": CentroAyuda,
+            "p_reg": RegistrarPersonal,
+            "p_act": ActualizarPersonal,
+            "p_con": ConsultarPersonal,
+            "c_reg": RegistrarChecado,
+            "c_act": ModificarChecado,
+            "c_hist": HistorialChecados,
+            "c_del": EliminarChecado,
+        }
+        if master is None:
+            master = self.page_area
+        vista = pages.get(clave, RegistrarChecado)
+        return vista(master, self, **self._controllers)
+
     def show_main_shell(self, page_key):
         self.clear()
         shell = ctk.CTkFrame(self.container, fg_color=COLORES["fondo"])
         shell.pack(fill="both", expand=True)
         if page_key in ("menu", "ayuda"):
-            vista = (
-                CentroAyuda(shell, self, **self._controllers)
-                if page_key == "ayuda"
-                else MenuPrincipal(shell, self, **self._controllers)
-            )
-            vista.pack(fill="both", expand=True)
+            self.crear_vista(page_key, shell).pack(fill="both", expand=True)
             return
 
         layout = ctk.CTkFrame(shell, fg_color=COLORES["fondo"])
@@ -135,17 +148,7 @@ class App(ctk.CTk):
         for w in self.page_area.winfo_children():
             w.destroy()
         self.sidebar.set_active(key)
-        pages = {
-            "p_reg": RegistrarPersonal,
-            "p_act": ActualizarPersonal,
-            "p_con": ConsultarPersonal,
-            "c_reg": RegistrarChecado,
-            "c_act": ModificarChecado,
-            "c_hist": HistorialChecados,
-            "c_del": EliminarChecado,
-        }
-        vista = pages.get(key, RegistrarChecado)
-        vista(self.page_area, self, **self._controllers).pack(fill="both", expand=True)
+        self.crear_vista(key).pack(fill="both", expand=True)
 
     def show_page(self, key):
         if key in ("menu", "ayuda"):
