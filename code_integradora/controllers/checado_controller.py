@@ -1,5 +1,6 @@
 """Controlador de Checados: validaciones y acceso al modelo."""
 
+from controllers import validaciones as val
 from models.checado_model import ChecadoModel
 from models.empleado_model import EmpleadoModel
 
@@ -13,7 +14,28 @@ class ChecadoController:
 
     @staticmethod
     def validar_registro(data):
-        return bool(str(data.get("numero_empleado") or "").strip())
+        if not val.entero_valido(data.get("numero_empleado"), obligatorio=True):
+            return False
+        if not val.fecha_valida(data.get("fecha"), obligatoria=True):
+            return False
+        if not val.hora_valida(data.get("hora"), obligatoria=True):
+            return False
+        return val.tipo_valido(data.get("tipo"))
+
+    @staticmethod
+    def validar_actualizacion(data):
+        if not val.fecha_valida(data.get("fecha"), obligatoria=True):
+            return False
+        if not val.hora_valida(data.get("hora"), obligatoria=True):
+            return False
+        if not val.tipo_valido(data.get("tipo")):
+            return False
+        return val.entero_valido(data.get("numero_empleado"))
+
+    @staticmethod
+    def validar_rango(desde, hasta):
+        """Rango de fechas del historial: válido y ordenado."""
+        return val.rango_valido(desde, hasta)
 
     def registrar(self, data):
         return self.modelo.registrar(data)

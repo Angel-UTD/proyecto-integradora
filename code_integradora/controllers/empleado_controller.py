@@ -1,5 +1,6 @@
 """Controlador de Personal: validaciones y acceso al modelo."""
 
+from controllers import validaciones as val
 from models.empleado_model import EmpleadoModel
 
 
@@ -22,25 +23,33 @@ class EmpleadoController:
         self.modelo.inicializar()
 
     def validar_registro(self, data):
-        if not data.get("nombre1") or not data.get("apellido1"):
+        if not str(data.get("nombre1") or "").strip():
             return False
-        numero = str(data.get("numero_empleado") or "").strip()
-        if numero and not numero.isdigit():
+        if not str(data.get("apellido1") or "").strip():
+            return False
+        if not val.entero_valido(data.get("numero_empleado")):
+            return False
+        if not val.telefono_valido(data.get("telefono")):
             return False
         return self._validar_comun(data)
 
     def validar_actualizacion(self, data):
+        if not val.telefono_valido(data.get("telefono")):
+            return False
         return self._validar_comun(data)
 
     @staticmethod
     def _validar_comun(data):
         puesto = str(data.get("puesto") or "").strip()
         area = str(data.get("area") or "").strip()
+        estatus = str(data.get("estatus") or "").strip()
         correo = str(data.get("correo") or "").strip()
         if not puesto or puesto.lower().startswith("selecciona"):
             return False
         if not area or area.lower().startswith("selecciona"):
             return False
-        if correo and ("@" not in correo or correo.isdigit()):
+        if estatus not in ("Matutino", "Vespertino"):
             return False
-        return True
+        if not val.fecha_valida(data.get("fecha_ingreso")):
+            return False
+        return val.correo_valido(correo)
