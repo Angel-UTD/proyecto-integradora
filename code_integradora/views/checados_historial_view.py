@@ -13,6 +13,7 @@ from views.components.ui import (
     boton_excel,
     boton_pdf,
     campo_con_icono,
+    campo_fecha,
     entrada,
     etiqueta,
     titulo_pagina,
@@ -28,6 +29,7 @@ from views.components.ui import (
     SelectorTipo,
 )
 from views.components.tabla import TablaDatos
+from views.components.calendario import asignar_texto
 from views.components import dialogos
 from views.components.helpers import (
     BasePage,
@@ -82,8 +84,12 @@ class HistorialChecados(BasePage):
             f, "Número de empleado", "user", 0, placeholder="Todos"
         )
         hoy = datetime.now().strftime("%Y/%m/%d")
-        self.desde = self._filtro(f, "Fecha inicial", "calendar_up", 1, placeholder=hoy)
-        self.hasta = self._filtro(f, "Fecha final", "calendar_down", 2, placeholder=hoy)
+        self.desde = self._filtro(
+            f, "Fecha inicial", "calendar_up", 1, placeholder=hoy, fecha=True
+        )
+        self.hasta = self._filtro(
+            f, "Fecha final", "calendar_down", 2, placeholder=hoy, fecha=True
+        )
         etiqueta(f, "Tipo", obligatorio=True).grid(
             row=0, column=3, sticky="w", padx=(0, 16), pady=(0, 6)
         )
@@ -119,13 +125,22 @@ class HistorialChecados(BasePage):
         self.pagina = 1
         self.cargar()
 
-    def _filtro(self, padre, texto, nombre_icono, columna, placeholder=""):
+    def _filtro(self, padre, texto, nombre_icono, columna, placeholder="", fecha=False):
         etiqueta(padre, texto, obligatorio=True).grid(
             row=0, column=columna, sticky="w", padx=(0, 16), pady=(0, 6)
         )
-        marco, entry = campo_con_icono(
-            padre, nombre_icono, placeholder=placeholder, ancho=180
-        )
+        if fecha:
+            marco, entry = campo_fecha(
+                padre,
+                placeholder=placeholder,
+                ancho=180,
+                formato="%Y/%m/%d",
+                icono_nombre=nombre_icono,
+            )
+        else:
+            marco, entry = campo_con_icono(
+                padre, nombre_icono, placeholder=placeholder, ancho=180
+            )
         marco.grid(row=1, column=columna, sticky="ew", padx=(0, 16))
         entry.bind("<Return>", lambda e: self.buscar())
         return entry
@@ -163,10 +178,8 @@ class HistorialChecados(BasePage):
             datetime.strptime(r["fecha"], "%d/%m/%Y") for r in self.todos if r["fecha"]
         ]
         if fechas:
-            self.desde.delete(0, "end")
-            self.desde.insert(0, min(fechas).strftime("%Y/%m/%d"))
-            self.hasta.delete(0, "end")
-            self.hasta.insert(0, max(fechas).strftime("%Y/%m/%d"))
+            asignar_texto(self.desde, min(fechas).strftime("%Y/%m/%d"))
+            asignar_texto(self.hasta, max(fechas).strftime("%Y/%m/%d"))
         self.filtrados = list(self.todos)
         self.pagina = 1
         self._dibujar()
@@ -174,8 +187,12 @@ class HistorialChecados(BasePage):
     def buscar(self):
         numero = self.numero.get().strip().lower()
         tipo = self.tipo.get().strip().lower()
-        desde = self._fecha_filtro(self.desde.get().strip())
-        hasta = self._fecha_filtro(self.hasta.get().strip())
+        texto_desde, texto_hasta = self.desde.get().strip(), self.hasta.get().strip()
+        if not self.checados.validar_rango(texto_desde, texto_hasta):
+            dialogos.error_guardado(self)
+            return
+        desde = self._fecha_filtro(texto_desde)
+        hasta = self._fecha_filtro(texto_hasta)
         salida = []
         for r in self.todos:
             if (

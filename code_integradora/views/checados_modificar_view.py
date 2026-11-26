@@ -13,6 +13,7 @@ from views.components.ui import (
     boton_excel,
     boton_pdf,
     campo_con_icono,
+    campo_fecha,
     entrada,
     etiqueta,
     titulo_pagina,
@@ -28,6 +29,7 @@ from views.components.ui import (
     SelectorTipo,
 )
 from views.components.tabla import TablaDatos
+from views.components.calendario import asignar_texto
 from views.components import dialogos
 from views.components.helpers import (
     BasePage,
@@ -97,7 +99,7 @@ class ModificarChecado(BasePage):
         self._campo(g, "ID del checado", "id", 0, 0, solo_lectura=True)
         self._campo(g, "Número de empleado", "numero", 0, 1, icono_nombre="user")
         self._campo(g, "Nombre del empleado", "nombre", 0, 2, solo_lectura=True)
-        self._campo(g, "Fecha", "fecha", 2, 0, icono_nombre="calendar")
+        self._campo(g, "Fecha", "fecha", 2, 0, fecha=True)
         self._campo(g, "Hora", "hora", 2, 1, icono_nombre="timer")
 
         etiqueta(g, "Tipo de registro", obligatorio=True).grid(
@@ -126,13 +128,25 @@ class ModificarChecado(BasePage):
         self.actual = None
 
     def _campo(
-        self, padre, texto, clave, fila, columna, icono_nombre=None, solo_lectura=False
+        self,
+        padre,
+        texto,
+        clave,
+        fila,
+        columna,
+        icono_nombre=None,
+        solo_lectura=False,
+        fecha=False,
     ):
         padx = (0, 16) if columna < 2 else (0, 0)
         etiqueta(padre, texto, obligatorio=True).grid(
             row=fila, column=columna, sticky="w", padx=padx, pady=(0, 6)
         )
-        if icono_nombre:
+        if fecha:
+            contenedor, widget = campo_fecha(
+                padre, placeholder="", ancho=200, formato="%d/%m/%Y"
+            )
+        elif icono_nombre:
             contenedor, widget = campo_con_icono(padre, icono_nombre, ancho=200)
         else:
             contenedor = widget = entrada(padre)
@@ -152,6 +166,9 @@ class ModificarChecado(BasePage):
 
     def _poner(self, clave, valor):
         w = self.campos[clave]
+        if clave == "fecha":
+            asignar_texto(w, valor)
+            return
         try:
             w.configure(state="normal")
             w.delete(0, "end")
@@ -226,6 +243,13 @@ class ModificarChecado(BasePage):
                 dialogos.error_guardado(self)
                 return
             datos["numero_empleado"] = numero
+        comprobacion = {
+            **datos,
+            "numero_empleado": numero or registro.get("numero_empleado", ""),
+        }
+        if not self.checados.validar_actualizacion(comprobacion):
+            dialogos.error_guardado(self)
+            return
         try:
             self.checados.actualizar(registro["id"], datos)
             self.actual = self.checados.obtener(registro["id"]) or registro

@@ -13,6 +13,7 @@ from views.components.ui import (
     boton_excel,
     boton_pdf,
     campo_con_icono,
+    campo_fecha,
     entrada,
     etiqueta,
     titulo_pagina,
@@ -28,6 +29,7 @@ from views.components.ui import (
     SelectorTipo,
 )
 from views.components.tabla import TablaDatos
+from views.components.calendario import asignar_texto
 from views.components import dialogos
 from views.components.helpers import (
     BasePage,
@@ -83,6 +85,7 @@ class RegistrarPersonal(BasePage):
             widget="entry",
             values=None,
             icono_nombre=None,
+            fecha=False,
         ):
             etiqueta(g, label, obligatorio=True).grid(
                 row=r * 2,
@@ -97,6 +100,12 @@ class RegistrarPersonal(BasePage):
                 w = combo(g, opts)
                 w.set(opts[0] if opts else "")
                 destino = w
+            elif fecha:
+                destino = ctk.CTkFrame(g, fg_color="transparent")
+                caja, w = campo_fecha(
+                    destino, placeholder, ancho=200, formato="%Y/%m/%d"
+                )
+                caja.pack(fill="x")
             elif icono_nombre:
                 destino = ctk.CTkFrame(g, fg_color="transparent")
                 caja, w = campo_con_icono(destino, icono_nombre, placeholder, ancho=200)
@@ -164,6 +173,7 @@ class RegistrarPersonal(BasePage):
             "aaaa/mm/dd",
             colspan=2,
             icono_nombre="calendar",
+            fecha=True,
         )
 
         acciones = ctk.CTkFrame(form, fg_color="transparent")
@@ -216,6 +226,9 @@ class RegistrarPersonal(BasePage):
 
     def limpiar(self):
         for k, w in self.vars.items():
+            if k == "fecha_ingreso":
+                asignar_texto(w, "")
+                continue
             try:
                 w.delete(0, "end")
             except Exception:

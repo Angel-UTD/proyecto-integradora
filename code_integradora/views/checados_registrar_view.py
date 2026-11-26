@@ -13,6 +13,7 @@ from views.components.ui import (
     boton_excel,
     boton_pdf,
     campo_con_icono,
+    campo_fecha,
     entrada,
     etiqueta,
     titulo_pagina,
@@ -28,6 +29,7 @@ from views.components.ui import (
     SelectorTipo,
 )
 from views.components.tabla import TablaDatos
+from views.components.calendario import asignar_texto
 from views.components import dialogos
 from views.components.helpers import (
     BasePage,
@@ -103,8 +105,8 @@ class RegistrarChecado(BasePage):
         colf.grid(row=0, column=0, sticky="ew", padx=(0, 8))
         colh.grid(row=0, column=1, sticky="ew", padx=(8, 0))
         etiqueta(colf, "Fecha", obligatorio=True).pack(anchor="w")
-        marco_f, self.fecha_e = campo_con_icono(
-            colf, "calendar", placeholder="aaaa/mm/dd", ancho=220
+        marco_f, self.fecha_e = campo_fecha(
+            colf, placeholder="aaaa/mm/dd", ancho=220, formato="%Y/%m/%d"
         )
         marco_f.pack(fill="x", pady=(0, 14))
         etiqueta(colh, "Hora", obligatorio=True).pack(anchor="w")
@@ -242,8 +244,7 @@ class RegistrarChecado(BasePage):
 
     def set_now(self):
         now = datetime.now()
-        self.fecha_e.delete(0, "end")
-        self.fecha_e.insert(0, now.strftime("%Y/%m/%d"))
+        asignar_texto(self.fecha_e, now.strftime("%Y/%m/%d"))
         self.hora_e.delete(0, "end")
         self.hora_e.insert(0, hora_12h(now))
 

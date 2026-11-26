@@ -320,6 +320,50 @@ def campo_con_icono(parent, nombre_icono, placeholder="", ancho=220, **kwargs):
     return caja, entry
 
 
+def campo_fecha(
+    parent,
+    placeholder="aaaa/mm/dd",
+    ancho=220,
+    formato="%Y/%m/%d",
+    icono_nombre="calendar",
+    **kwargs,
+):
+    """Campo de fecha de solo lectura: se elige con el calendario emergente.
+
+    Conserva el mismo borde, ícono y tipografía que ``campo_con_icono``.
+    El import de ``calendario`` es local para evitar el ciclo con ``icono``.
+    """
+    caja, entry = campo_con_icono(
+        parent,
+        icono_nombre,
+        placeholder=placeholder,
+        ancho=ancho,
+        state="readonly",
+        **kwargs,
+    )
+
+    def abrir(_evento=None):
+        abierto = getattr(entry, "_calendario_abierto", None)
+        if abierto is not None and abierto.winfo_exists():
+            abierto.lift()
+            abierto.focus_set()
+            return
+        from views.components.calendario import Calendario
+
+        entry._calendario_abierto = Calendario(
+            parent.winfo_toplevel(), entry, formato=formato
+        )
+
+    entry.bind("<Button-1>", abrir)
+    # CustomTkinter coloca un tk.Entry interno que se queda con el clic.
+    interno = getattr(entry, "_entry", None)
+    if interno is not None:
+        interno.bind("<Button-1>", abrir)
+    icono_etiqueta = caja.winfo_children()[0]
+    icono_etiqueta.bind("<Button-1>", abrir)
+    return caja, entry
+
+
 def entrada(parent, placeholder="", show=None, **kwargs):
     params = dict(
         fg_color=COLORES["blanco"],
