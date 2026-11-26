@@ -326,6 +326,7 @@ def campo_fecha(
     ancho=220,
     formato="%Y/%m/%d",
     icono_nombre="calendar",
+    al_cambiar=None,
     **kwargs,
 ):
     """Campo de fecha de solo lectura: se elige con el calendario emergente.
@@ -351,7 +352,10 @@ def campo_fecha(
         from views.components.calendario import Calendario
 
         entry._calendario_abierto = Calendario(
-            parent.winfo_toplevel(), entry, formato=formato
+            parent.winfo_toplevel(),
+            entry,
+            formato=formato,
+            al_cambiar=al_cambiar,
         )
 
     entry.bind("<Button-1>", abrir)

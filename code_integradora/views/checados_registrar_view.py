@@ -29,8 +29,44 @@ from views.components.ui import (
     SelectorTipo,
 )
 from views.components.tabla import TablaDatos
-from views.components.calendario import asignar_texto
+from views.components.calendario import asignar_texto, fecha_de
 from views.components import dialogos
+
+
+def _hora_valida(texto):
+    """Acepta 07:02 a. m., 2:03 p. m., 14:00 y 14:00:00 sin depender del idioma."""
+    valor = str(texto or "").strip().lower()
+    for original, corto in (
+        ("a. m.", "am"),
+        ("p. m.", "pm"),
+        ("a.m.", "am"),
+        ("p.m.", "pm"),
+    ):
+        valor = valor.replace(original, corto)
+    valor = " ".join(valor.split())
+    meridiano = ""
+    if valor.endswith(" am"):
+        valor, meridiano = valor[:-3].strip(), "am"
+    elif valor.endswith(" pm"):
+        valor, meridiano = valor[:-3].strip(), "pm"
+    partes = valor.split(":")
+    try:
+        horas, minutos = int(partes[0]), int(partes[1])
+        segundos = int(partes[2]) if len(partes) > 2 else 0
+    except (ValueError, IndexError):
+        return False
+    if len(partes) > 3 or not (0 <= minutos <= 59 and 0 <= segundos <= 59):
+        return False
+    if meridiano:
+        if not 1 <= horas <= 12:
+            return False
+        if meridiano == "pm" and horas != 12:
+            horas += 12
+        elif meridiano == "am" and horas == 12:
+            horas = 0
+    return 0 <= horas <= 23
+
+
 from views.components.helpers import (
     BasePage,
     _limpio,
@@ -85,12 +121,30 @@ class RegistrarChecado(BasePage):
         lf = ctk.CTkFrame(left, fg_color="transparent")
         lf.pack(fill="both", expand=True, padx=28, pady=28)
 
+        self.bordes = {}
+        self.errores = {}
+
+        def mensaje_error(padre, clave):
+            etiqueta_error = ctk.CTkLabel(
+                padre,
+                text="",
+                font=FUENTES["detalle_label"],
+                text_color=COLORES["obligatorio"],
+                anchor="w",
+            )
+            etiqueta_error.pack(anchor="w", pady=(0, 8))
+            etiqueta_error.pack_forget()
+            self.errores[clave] = etiqueta_error
+
         etiqueta(lf, "Número de empleado", obligatorio=True).pack(anchor="w")
         marco_num, self.emp_num = campo_con_icono(
             lf, "user", placeholder="Ej. 1007", ancho=300
         )
         marco_num.pack(fill="x", pady=(0, 14))
+        self.bordes["numero"] = marco_num
+        mensaje_error(lf, "numero")
         self.emp_num.bind("<FocusOut>", lambda e: self.autollenar())
+        self.emp_num.bind("<KeyRelease>", lambda e: self._limpiar_error("numero"))
 
         etiqueta(lf, "Nombre del empleado", obligatorio=True).pack(anchor="w")
         self.emp_nom = entrada(lf, placeholder="Se rellena automáticamente")
@@ -106,14 +160,27 @@ class RegistrarChecado(BasePage):
         colh.grid(row=0, column=1, sticky="ew", padx=(8, 0))
         etiqueta(colf, "Fecha", obligatorio=True).pack(anchor="w")
         marco_f, self.fecha_e = campo_fecha(
-            colf, placeholder="aaaa/mm/dd", ancho=220, formato="%Y/%m/%d"
+            colf,
+            placeholder="aaaa/mm/dd",
+            ancho=220,
+            formato="%Y/%m/%d",
+            al_cambiar=lambda: self._limpiar_error("fecha"),
         )
         marco_f.pack(fill="x", pady=(0, 14))
+        self.bordes["fecha"] = marco_f
+        mensaje_error(colf, "fecha")
         etiqueta(colh, "Hora", obligatorio=True).pack(anchor="w")
         marco_h, self.hora_e = campo_con_icono(
             colh, "timer", placeholder="07:02 a. m.", ancho=220
         )
         marco_h.pack(fill="x", pady=(0, 14))
+        self.bordes["hora"] = marco_h
+        mensaje_error(colh, "hora")
+        self.hora_e.bind("<KeyRelease>", lambda e: self._limpiar_error("hora"))
+        for entry, clave in ((self.emp_num, "numero"), (self.hora_e, "hora")):
+            interno = getattr(entry, "_entry", None)
+            if interno is not None:
+                interno.bind("<KeyRelease>", lambda e, k=clave: self._limpiar_error(k))
         self.set_now()
 
         etiqueta(lf, "Tipo de registro", obligatorio=True).pack(anchor="w")
@@ -237,6 +304,46 @@ class RegistrarChecado(BasePage):
         texto = self.obs.get("1.0", "end").strip()
         return "" if texto == self.OBS_PLACEHOLDER else texto
 
+    # --- validación visible por campo -------------------------------------
+    def _limpiar_error(self, clave):
+        mensaje = self.errores.get(clave)
+        if mensaje is None:
+            return
+        mensaje.configure(text="")
+        mensaje.pack_forget()
+        self.bordes[clave].configure(border_color=COLORES["borde_input"])
+
+    def _limpiar_errores(self):
+        for clave in list(self.errores):
+            self._limpiar_error(clave)
+
+    def _mostrar_errores(self, errores):
+        self._limpiar_errores()
+        for clave, texto in errores.items():
+            self.errores[clave].configure(text=texto)
+            self.errores[clave].pack(anchor="w", pady=(0, 8))
+            self.bordes[clave].configure(border_color=COLORES["obligatorio"])
+
+    def _validar_campos(self):
+        errores = {}
+        numero = self.emp_num.get().strip()
+        if not numero:
+            errores["numero"] = "Ingresa el número de empleado."
+        elif not numero.isdigit():
+            errores["numero"] = "Solo números."
+
+        fecha = self.fecha_e.get().strip()
+        if not fecha:
+            errores["fecha"] = "Selecciona una fecha."
+        elif fecha_de(fecha) is None:
+            errores["fecha"] = "Fecha no válida."
+        elif fecha_de(fecha) > datetime.now().date():
+            errores["fecha"] = "No estamos en esa fecha"
+
+        if not _hora_valida(self.hora_e.get().strip()):
+            errores["hora"] = "Hora no válida."
+        return errores
+
     # -------------------------------------------------------------- acciones
     def set_tipo(self, tipo):
         self.tipo_var.set(tipo)
@@ -309,9 +416,14 @@ class RegistrarChecado(BasePage):
         self.emp_nom.delete(0, "end")
         self._poner_placeholder_obs()
         self.set_now()
+        self._limpiar_errores()
         self.set_msg("")
 
     def registrar(self):
+        errores = self._validar_campos()
+        self._mostrar_errores(errores)
+        if errores:
+            return
         num = self.emp_num.get().strip()
         nombre = self.emp_nom.get().strip() or "(sin nombre)"
         data = {

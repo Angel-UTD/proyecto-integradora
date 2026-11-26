@@ -62,10 +62,11 @@ def asignar_texto(entry, texto):
 class Calendario(ctk.CTkToplevel):
     """Calendario modal pequeño que escribe en el entry indicado."""
 
-    def __init__(self, master, entry, formato="%Y/%m/%d"):
+    def __init__(self, master, entry, formato="%Y/%m/%d", al_cambiar=None):
         super().__init__(master)
         self._entry = entry
         self._formato = formato
+        self._al_cambiar = al_cambiar
         inicial = fecha_de(entry.get()) or date.today()
         self._anio, self._mes = inicial.year, inicial.month
 
@@ -155,6 +156,7 @@ class Calendario(ctk.CTkToplevel):
         hoy = date.today()
         for dia in range(1, total + 1):
             actual = date(self._anio, self._mes, dia)
+            futuro = actual > hoy
             ctk.CTkButton(
                 rejilla,
                 text=str(dia),
@@ -163,8 +165,9 @@ class Calendario(ctk.CTkToplevel):
                 corner_radius=6,
                 font=FUENTES["detalle_label"],
                 fg_color=COLORES["activo_menu"] if actual == hoy else "transparent",
-                text_color=COLORES["texto_fuerte"],
+                text_color=COLORES["aux"] if futuro else COLORES["texto_fuerte"],
                 hover_color=COLORES["fila_hover"],
+                state="disabled" if futuro else "normal",
                 command=lambda elegida=actual: self._elegir(elegida),
             ).grid(row=fila, column=columna, padx=1, pady=1)
             columna += 1
@@ -204,13 +207,21 @@ class Calendario(ctk.CTkToplevel):
         self._dibujar()
 
     def _mes_siguiente(self):
-        self._mes += 1
-        if self._mes == 13:
-            self._mes, self._anio = 1, self._anio + 1
+        anio, mes = (
+            (self._anio + 1, 1) if self._mes == 12 else (self._anio, self._mes + 1)
+        )
+        hoy = date.today()
+        if (anio, mes) > (hoy.year, hoy.month):
+            return
+        self._anio, self._mes = anio, mes
         self._dibujar()
 
     def _elegir(self, elegida):
+        if elegida > date.today():
+            return
         asignar_texto(self._entry, elegida.strftime(self._formato))
+        if self._al_cambiar is not None:
+            self._al_cambiar()
         self._cerrar()
 
     def _cerrar(self):

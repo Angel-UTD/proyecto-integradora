@@ -4,6 +4,7 @@ No dependen de CustomTkinter ni de la base de datos; los controladores las
 usan antes de llamar a los modelos.
 """
 
+import re
 from datetime import datetime
 
 FORMATOS_FECHA = ("%Y/%m/%d", "%d/%m/%Y", "%Y-%m-%d")
@@ -86,20 +87,34 @@ def entero_valido(texto, obligatorio=False):
     return valor.isdigit()
 
 
-def correo_valido(texto):
-    """Correo básico; vacío permitido y se respeta el formato ya usado en BD."""
-    valor = str(texto or "").strip()
-    return not valor or "@" in valor
-
-
-def telefono_valido(texto):
-    """Teléfono opcional: permite espacios, +, - y paréntesis."""
+def nombre_valido(texto, obligatorio=True):
+    """Solo letras (con acentos) y espacios; no vacío si es obligatorio."""
     valor = str(texto or "").strip()
     if not valor:
-        return True
-    digits = "".join(c for c in valor if c.isdigit())
-    permitidos = set("0123456789 +-.()")
-    return all(c in permitidos for c in valor) and bool(digits)
+        return not obligatorio
+    return all(c.isalpha() or c.isspace() for c in valor)
+
+
+def correo_valido(texto):
+    """Formato de correo: usuario@dominio.ext."""
+    valor = str(texto or "").strip()
+    return bool(re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", valor))
+
+
+def telefono_valido(texto, obligatorio=False):
+    """Exactamente 10 dígitos; se toleran espacios como en el placeholder."""
+    valor = str(texto or "").strip()
+    if not valor:
+        return not obligatorio
+    if not all(c.isdigit() or c.isspace() for c in valor):
+        return False
+    return len("".join(c for c in valor if c.isdigit())) == 10
+
+
+def fecha_no_futura(texto):
+    """La fecha no puede ser mayor a hoy (se compara solo la fecha)."""
+    fecha = fecha_como_date(texto)
+    return fecha is not None and fecha <= datetime.now().date()
 
 
 def tipo_valido(texto):

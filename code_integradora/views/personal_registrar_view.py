@@ -29,8 +29,27 @@ from views.components.ui import (
     SelectorTipo,
 )
 from views.components.tabla import TablaDatos
-from views.components.calendario import asignar_texto
+from views.components.calendario import asignar_texto, fecha_de
 from views.components import dialogos
+
+
+def _solo_letras(valor):
+    texto = str(valor or "").strip()
+    return bool(texto) and all(c.isalpha() or c.isspace() for c in texto)
+
+
+def _correo_valido(valor):
+    texto = str(valor or "").strip()
+    return bool(texto) and "@" in texto and "." in texto.rsplit("@", 1)[-1]
+
+
+def _telefono_valido(valor):
+    texto = str(valor or "").strip()
+    if not texto or not all(c.isdigit() or c.isspace() for c in texto):
+        return False
+    return len("".join(c for c in texto if c.isdigit())) == 10
+
+
 from views.components.helpers import (
     BasePage,
     _limpio,
@@ -74,6 +93,8 @@ class RegistrarPersonal(BasePage):
             g.grid_columnconfigure(i, weight=1, uniform="col")
 
         self.vars = {}
+        self.bordes = {}
+        self.errores = {}
 
         def add(
             label,
@@ -87,8 +108,9 @@ class RegistrarPersonal(BasePage):
             icono_nombre=None,
             fecha=False,
         ):
+            fila = r * 3  # etiqueta, campo y mensaje de error
             etiqueta(g, label, obligatorio=True).grid(
-                row=r * 2,
+                row=fila,
                 column=c,
                 sticky="w",
                 padx=(0, 16),
@@ -100,28 +122,66 @@ class RegistrarPersonal(BasePage):
                 w = combo(g, opts)
                 w.set(opts[0] if opts else "")
                 destino = w
+                borde = w
             elif fecha:
                 destino = ctk.CTkFrame(g, fg_color="transparent")
                 caja, w = campo_fecha(
-                    destino, placeholder, ancho=200, formato="%Y/%m/%d"
+                    destino,
+                    placeholder,
+                    ancho=200,
+                    formato="%Y/%m/%d",
+                    al_cambiar=lambda k=key: self._limpiar_error(k),
                 )
                 caja.pack(fill="x")
+                borde = caja
             elif icono_nombre:
                 destino = ctk.CTkFrame(g, fg_color="transparent")
                 caja, w = campo_con_icono(destino, icono_nombre, placeholder, ancho=200)
                 caja.pack(fill="x")
+                borde = caja
             else:
                 w = entrada(g, placeholder=placeholder)
                 destino = w
+                borde = w
             destino.grid(
-                row=r * 2 + 1,
+                row=fila + 1,
                 column=c,
                 sticky="ew",
                 padx=(0, 16),
                 pady=(0, 20),
                 columnspan=colspan,
             )
+            mensaje = ctk.CTkLabel(
+                g,
+                text="",
+                font=FUENTES["detalle_label"],
+                text_color=COLORES["obligatorio"],
+                anchor="w",
+            )
+            mensaje.grid(
+                row=fila + 2,
+                column=c,
+                sticky="w",
+                padx=(0, 16),
+                columnspan=colspan,
+            )
+            mensaje.grid_remove()
             self.vars[key] = w
+            self.bordes[key] = borde
+            self.errores[key] = mensaje
+
+            def aviso(_evento=None, k=key):
+                self._limpiar_error(k)
+
+            if isinstance(w, ctk.CTkEntry):
+                w.bind("<KeyRelease>", aviso)
+                interno = getattr(w, "_entry", None)
+                if interno is not None:
+                    interno.bind("<KeyRelease>", aviso)
+            elif hasattr(w, "_variable"):
+                w._variable.trace_add(
+                    "write", lambda *_e, k=key: self._limpiar_error(k)
+                )
 
         add(
             "Número de empleado",
@@ -224,6 +284,61 @@ class RegistrarPersonal(BasePage):
         w = self.vars[k]
         return w.get() if hasattr(w, "get") else ""
 
+    # --- validación visible por campo -------------------------------------
+    def _limpiar_error(self, clave):
+        mensaje = self.errores.get(clave)
+        if mensaje is None:
+            return
+        mensaje.configure(text="")
+        mensaje.grid_remove()
+        self.bordes[clave].configure(border_color=COLORES["borde_input"])
+
+    def _limpiar_errores(self):
+        for clave in list(self.errores):
+            self._limpiar_error(clave)
+
+    def _mostrar_errores(self, errores):
+        self._limpiar_errores()
+        for clave, texto in errores.items():
+            self.errores[clave].configure(text=texto)
+            self.errores[clave].grid()
+            self.bordes[clave].configure(border_color=COLORES["obligatorio"])
+
+    def _validar_campos(self):
+        v = {clave: str(self.val(clave)).strip() for clave in self.vars}
+        errores = {}
+        if not v["numero_empleado"].isdigit():
+            errores["numero_empleado"] = "Solo números."
+        if not v["puesto"] or v["puesto"].lower().startswith("selecciona"):
+            errores["puesto"] = "Selecciona un puesto."
+        for clave in ("nombre1", "apellido1"):
+            if not _solo_letras(v[clave]):
+                errores[clave] = "Solo letras y espacios; no puede estar vacío."
+        if v["apellido2"] and not _solo_letras(v["apellido2"]):
+            errores["apellido2"] = "Solo letras y espacios."
+        if not v["cp"].isdigit() or len(v["cp"]) != 5:
+            errores["cp"] = "Solo números (5 dígitos)."
+        if not v["calle"]:
+            errores["calle"] = "No puede estar vacío."
+        if not v["colonia"]:
+            errores["colonia"] = "No puede estar vacío."
+        if not _correo_valido(v["correo"]):
+            errores["correo"] = "Correo electrónico no válido."
+        if not _telefono_valido(v["telefono"]):
+            errores["telefono"] = "El teléfono debe tener 10 dígitos."
+        if v["estatus"] not in ("Matutino", "Vespertino"):
+            errores["estatus"] = "Selecciona un estatus."
+        if not v["area"]:
+            errores["area"] = "No puede estar vacío."
+        fecha = v["fecha_ingreso"]
+        if not fecha:
+            errores["fecha_ingreso"] = "Selecciona una fecha."
+        elif fecha_de(fecha) is None:
+            errores["fecha_ingreso"] = "Fecha no válida."
+        elif fecha_de(fecha) > datetime.now().date():
+            errores["fecha_ingreso"] = "No estamos en esa fecha"
+        return errores
+
     def limpiar(self):
         for k, w in self.vars.items():
             if k == "fecha_ingreso":
@@ -236,9 +351,14 @@ class RegistrarPersonal(BasePage):
                     w.set("")
                 except Exception:
                     pass
+        self._limpiar_errores()
         self.set_msg("")
 
     def guardar(self):
+        errores = self._validar_campos()
+        self._mostrar_errores(errores)
+        if errores:
+            return
         data = {k: self.val(k) for k in self.vars}
         if not self.empleados.validar_registro(data):
             dialogos.error_guardado(self)

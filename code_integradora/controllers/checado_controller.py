@@ -18,6 +18,8 @@ class ChecadoController:
             return False
         if not val.fecha_valida(data.get("fecha"), obligatoria=True):
             return False
+        if not val.fecha_no_futura(data.get("fecha")):
+            return False
         if not val.hora_valida(data.get("hora"), obligatoria=True):
             return False
         return val.tipo_valido(data.get("tipo"))
@@ -25,6 +27,8 @@ class ChecadoController:
     @staticmethod
     def validar_actualizacion(data):
         if not val.fecha_valida(data.get("fecha"), obligatoria=True):
+            return False
+        if not val.fecha_no_futura(data.get("fecha")):
             return False
         if not val.hora_valida(data.get("hora"), obligatoria=True):
             return False
