@@ -99,7 +99,7 @@ def telefono_valido(texto):
         return True
     digits = "".join(c for c in valor if c.isdigit())
     permitidos = set("0123456789 +-.()")
-    return all(c in permitidos for c in valor) and 7 <= len(digits) <= 15
+    return all(c in permitidos for c in valor) and bool(digits)
 
 
 def tipo_valido(texto):
