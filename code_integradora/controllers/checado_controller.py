@@ -14,6 +14,8 @@ class ChecadoController:
 
     @staticmethod
     def validar_registro(data):
+        if val.errores_longitud_checado(data):
+            return False
         if not val.entero_valido(data.get("numero_empleado"), obligatorio=True):
             return False
         if not val.fecha_valida(data.get("fecha"), obligatoria=True):
@@ -26,6 +28,8 @@ class ChecadoController:
 
     @staticmethod
     def validar_actualizacion(data):
+        if val.errores_longitud_checado(data):
+            return False
         if not val.fecha_valida(data.get("fecha"), obligatoria=True):
             return False
         if not val.fecha_no_futura(data.get("fecha")):
@@ -46,6 +50,25 @@ class ChecadoController:
 
     def listar(self, limit=50, include_deleted=False):
         return self.modelo.listar(limit=limit, include_deleted=include_deleted)
+
+    def historial(
+        self,
+        desde=None,
+        hasta=None,
+        tipo=None,
+        numero=None,
+        include_deleted=True,
+        limit=10000,
+    ):
+        """Historial con filtros de fecha, tipo y empleado (nombre o número)."""
+        return self.modelo.historial(
+            desde=desde,
+            hasta=hasta,
+            tipo=tipo,
+            numero=numero,
+            include_deleted=include_deleted,
+            limit=limit,
+        )
 
     def obtener(self, cid):
         return self.modelo.obtener(cid)

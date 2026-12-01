@@ -4,6 +4,7 @@ import customtkinter as ctk
 from datetime import datetime
 
 from views.theme import COLORES, FUENTES, f
+from controllers import validaciones as val
 from views.components.ui import (
     tarjeta,
     tarjeta_filtros,
@@ -200,6 +201,9 @@ class RegistrarChecado(BasePage):
             text_color=COLORES["texto"],
         )
         self.obs.pack(fill="x", pady=(6, 16))
+        self.bordes["observacion"] = self.obs
+        mensaje_error(lf, "observacion")
+        self.obs.bind("<KeyRelease>", lambda e: self._limpiar_error("observacion"))
         self._poner_placeholder_obs()
         self.obs.bind("<FocusIn>", self._obs_focus_in)
         self.obs.bind("<FocusOut>", self._obs_focus_out)
@@ -342,6 +346,9 @@ class RegistrarChecado(BasePage):
 
         if not _hora_valida(self.hora_e.get().strip()):
             errores["hora"] = "Hora no válida."
+
+        if len(self.observable()) > val.MAX_OBSERVACION:
+            errores["observacion"] = f"Máximo {val.MAX_OBSERVACION} caracteres."
         return errores
 
     # -------------------------------------------------------------- acciones
@@ -439,8 +446,8 @@ class RegistrarChecado(BasePage):
             return
         try:
             self.checados.registrar(data)
-        except Exception:
-            dialogos.error_guardado(self)
+        except Exception as exc:
+            dialogos.error_guardado(self, mensaje=str(exc))
             return
         dialogos.exito_guardado(self)
         self.limpiar()

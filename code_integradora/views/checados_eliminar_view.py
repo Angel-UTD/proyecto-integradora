@@ -238,9 +238,11 @@ class EliminarChecado(BasePage):
         cid = registro["id"]
         try:
             self.checados.eliminar(cid)
-        except Exception:
+        except Exception as exc:
             dialogos.error_guardado(
-                self, titulo=dialogos.TEXTOS["error_eliminar_titulo"]
+                self,
+                titulo=dialogos.TEXTOS["error_eliminar_titulo"],
+                mensaje=str(exc),
             )
             return
         dialogos.exito_eliminado(self)

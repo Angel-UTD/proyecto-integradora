@@ -134,6 +134,9 @@ class LoginView(BasePage):
         )
         self.login_msg.pack(anchor="w", pady=(8, 0))
         self.login_msg.pack_propagate(False)
+        aviso = getattr(self.app, "bd_error", "")
+        if aviso:
+            self.login_msg.configure(text=aviso)
 
     def do_login(self):
         # Evita un segundo envío (Enter doble / doble clic) cuando la vista
@@ -145,9 +148,14 @@ class LoginView(BasePage):
         if not u or not p:
             self.login_msg.configure(text="Ingresa usuario y contraseña.")
             return
-        if self.auth.verificar(u, p):
+        try:
+            valido = self.auth.verificar(u, p)
+        except Exception as exc:
+            self.login_msg.configure(text=str(exc))
+            return
+        if valido:
             self.app.show_main_shell("menu")
         else:
             self.login_msg.configure(
-                text="Credenciales incorrectas. (demo: No. 1 / admin o 1234)"
+                text="Credenciales incorrectas. Revisa tu número de empleado y contraseña."
             )

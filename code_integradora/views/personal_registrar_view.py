@@ -33,6 +33,9 @@ from views.components.calendario import asignar_texto, fecha_de
 from views.components import dialogos
 
 
+from controllers import validaciones as val
+
+
 def _solo_letras(valor):
     texto = str(valor or "").strip()
     return bool(texto) and all(c.isalpha() or c.isspace() for c in texto)
@@ -47,7 +50,7 @@ def _telefono_valido(valor):
     texto = str(valor or "").strip()
     if not texto or not all(c.isdigit() or c.isspace() for c in texto):
         return False
-    return len("".join(c for c in texto if c.isdigit())) == 10
+    return len("".join(c for c in texto if c.isdigit())) == val.LONGITUD_TELEFONO
 
 
 from views.components.helpers import (
@@ -314,22 +317,36 @@ class RegistrarPersonal(BasePage):
         for clave in ("nombre1", "apellido1"):
             if not _solo_letras(v[clave]):
                 errores[clave] = "Solo letras y espacios; no puede estar vacío."
+            elif len(v[clave]) > val.MAX_NOMBRE:
+                errores[clave] = f"Máximo {val.MAX_NOMBRE} caracteres."
         if v["apellido2"] and not _solo_letras(v["apellido2"]):
             errores["apellido2"] = "Solo letras y espacios."
-        if not v["cp"].isdigit() or len(v["cp"]) != 5:
-            errores["cp"] = "Solo números (5 dígitos)."
+        elif len(v["apellido2"]) > val.MAX_APELLIDO:
+            errores["apellido2"] = f"Máximo {val.MAX_APELLIDO} caracteres."
+        if not v["cp"].isdigit() or len(v["cp"]) != val.LONGITUD_CP:
+            errores["cp"] = f"Solo números ({val.LONGITUD_CP} dígitos)."
         if not v["calle"]:
             errores["calle"] = "No puede estar vacío."
+        elif len(v["calle"]) > val.MAX_CALLE:
+            errores["calle"] = f"Máximo {val.MAX_CALLE} caracteres."
         if not v["colonia"]:
             errores["colonia"] = "No puede estar vacío."
+        elif len(v["colonia"]) > val.MAX_COLONIA:
+            errores["colonia"] = f"Máximo {val.MAX_COLONIA} caracteres."
         if not _correo_valido(v["correo"]):
             errores["correo"] = "Correo electrónico no válido."
+        elif len(v["correo"]) > val.MAX_CORREO:
+            errores["correo"] = f"Máximo {val.MAX_CORREO} caracteres."
         if not _telefono_valido(v["telefono"]):
-            errores["telefono"] = "El teléfono debe tener 10 dígitos."
+            errores["telefono"] = (
+                f"El teléfono debe tener {val.LONGITUD_TELEFONO} dígitos."
+            )
         if v["estatus"] not in ("Matutino", "Vespertino"):
             errores["estatus"] = "Selecciona un estatus."
         if not v["area"]:
             errores["area"] = "No puede estar vacío."
+        elif len(v["area"]) > val.MAX_AREA:
+            errores["area"] = f"Máximo {val.MAX_AREA} caracteres."
         fecha = v["fecha_ingreso"]
         if not fecha:
             errores["fecha_ingreso"] = "Selecciona una fecha."
@@ -365,8 +382,8 @@ class RegistrarPersonal(BasePage):
             return
         try:
             self.empleados.guardar(data)
-        except Exception:
-            dialogos.error_guardado(self)
+        except Exception as exc:
+            dialogos.error_guardado(self, mensaje=str(exc))
             return
         self.set_msg("")
         dialogos.exito_guardado(self)

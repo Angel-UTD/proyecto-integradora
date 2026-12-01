@@ -4,6 +4,7 @@ import customtkinter as ctk
 from datetime import datetime
 
 from views.theme import COLORES, FUENTES
+from controllers import validaciones as val
 from views.components.ui import (
     tarjeta,
     tarjeta_filtros,
@@ -247,14 +248,18 @@ class ModificarChecado(BasePage):
             **datos,
             "numero_empleado": numero or registro.get("numero_empleado", ""),
         }
+        errores = val.errores_longitud_checado(comprobacion)
+        if errores:
+            dialogos.error_guardado(self, mensaje=" ".join(errores.values()))
+            return
         if not self.checados.validar_actualizacion(comprobacion):
             dialogos.error_guardado(self)
             return
         try:
             self.checados.actualizar(registro["id"], datos)
             self.actual = self.checados.obtener(registro["id"]) or registro
-        except Exception:
-            dialogos.error_guardado(self)
+        except Exception as exc:
+            dialogos.error_guardado(self, mensaje=str(exc))
             return
         dialogos.exito_guardado(self)
 

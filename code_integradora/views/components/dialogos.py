@@ -387,9 +387,9 @@ def exito_guardado(parent):
     return aviso_exito(parent, cfg["titulo"], cfg["mensaje"])
 
 
-def error_guardado(parent, titulo=None):
+def error_guardado(parent, titulo=None, mensaje=None):
     cfg = TEXTOS["error_guardado"]
-    return aviso_error(parent, titulo or cfg["titulo"], cfg["mensaje"])
+    return aviso_error(parent, titulo or cfg["titulo"], mensaje or cfg["mensaje"])
 
 
 def exito_eliminado(parent):

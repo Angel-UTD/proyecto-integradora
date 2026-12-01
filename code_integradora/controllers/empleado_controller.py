@@ -30,6 +30,8 @@ class EmpleadoController:
 
     @staticmethod
     def _validar_comun(data, numero_obligatorio=False):
+        if val.errores_longitud_personal(data):
+            return False
         if not val.nombre_valido(data.get("nombre1")):
             return False
         if not val.nombre_valido(data.get("apellido1")):
@@ -42,7 +44,7 @@ class EmpleadoController:
         if numero and not val.entero_valido(numero):
             return False
         cp = str(data.get("cp") or data.get("CP") or "").strip()
-        if not cp.isdigit() or len(cp) != 5:
+        if not cp.isdigit() or len(cp) != val.LONGITUD_CP:
             return False
         if not str(data.get("calle") or "").strip():
             return False

@@ -4,6 +4,7 @@ import customtkinter as ctk
 from datetime import datetime
 
 from views.theme import COLORES, FUENTES
+from controllers import validaciones as val
 from views.components.ui import (
     tarjeta,
     tarjeta_filtros,
@@ -351,14 +352,18 @@ class ActualizarPersonal(BasePage):
         datos = dict(persona)
         for clave, widget in self.editor.items():
             datos[clave] = widget.get().strip()
+        errores = val.errores_longitud_personal(datos)
+        if errores:
+            dialogos.error_guardado(self, mensaje=" ".join(errores.values()))
+            return
         if not self.empleados.validar_actualizacion(datos):
             dialogos.error_guardado(self)
             return
         numero = str(persona.get("numero_empleado", ""))
         try:
             self.empleados.guardar(datos, numero)
-        except Exception:
-            dialogos.error_guardado(self)
+        except Exception as exc:
+            dialogos.error_guardado(self, mensaje=str(exc))
             return
         self._cerrar_editor()
         self.cargar_todos()

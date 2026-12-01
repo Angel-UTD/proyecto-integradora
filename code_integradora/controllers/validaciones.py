@@ -9,6 +9,18 @@ from datetime import datetime
 
 FORMATOS_FECHA = ("%Y/%m/%d", "%d/%m/%Y", "%Y-%m-%d")
 
+# Límites de las columnas de la base de datos (un solo lugar para cambiarlos).
+MAX_NOMBRE = 25
+MAX_APELLIDO = 25
+LONGITUD_CP = 5
+MAX_CALLE = 40
+MAX_COLONIA = 40
+LONGITUD_TELEFONO = 10
+MAX_CORREO = 60
+MAX_AREA = 30
+MAX_ESPECIALIDAD = 30
+MAX_OBSERVACION = 100
+
 
 def fecha_valida(texto, obligatoria=False):
     """True si la fecha usa uno de los formatos que ya acepta la app."""
@@ -108,7 +120,47 @@ def telefono_valido(texto, obligatorio=False):
         return not obligatorio
     if not all(c.isdigit() or c.isspace() for c in valor):
         return False
-    return len("".join(c for c in valor if c.isdigit())) == 10
+    return len("".join(c for c in valor if c.isdigit())) == LONGITUD_TELEFONO
+
+
+def longitud_valida(texto, maximo, obligatorio=False):
+    """True si el texto respeta el máximo de su columna en la base de datos."""
+    valor = str(texto or "").strip()
+    if not valor:
+        return not obligatorio
+    return len(valor) <= maximo
+
+
+def errores_longitud_personal(data):
+    """Diccionario campo -> mensaje para los textos que exceden su columna."""
+    reglas = (
+        ("nombre1", "Nombre", MAX_NOMBRE),
+        ("nombre2", "Segundo nombre", MAX_NOMBRE),
+        ("apellido1", "Apellido paterno", MAX_APELLIDO),
+        ("apellido2", "Apellido materno", MAX_APELLIDO),
+        ("calle", "Calle", MAX_CALLE),
+        ("colonia", "Colonia", MAX_COLONIA),
+        ("correo", "Correo", MAX_CORREO),
+        ("area", "Área", MAX_AREA),
+        ("especialidad", "Fecha de ingreso", MAX_ESPECIALIDAD),
+    )
+    errores = {}
+    for clave, etiqueta, maximo in reglas:
+        if not longitud_valida(data.get(clave), maximo):
+            errores[clave] = f"{etiqueta}: máximo {maximo} caracteres."
+    return errores
+
+
+def errores_longitud_checado(data):
+    """Diccionario campo -> mensaje para los textos del checado."""
+    observacion = str(data.get("observacion") or "").strip()
+    if len(observacion) > MAX_OBSERVACION:
+        return {
+            "observacion": (
+                f"La observación debe tener máximo {MAX_OBSERVACION} caracteres."
+            )
+        }
+    return {}
 
 
 def fecha_no_futura(texto):
