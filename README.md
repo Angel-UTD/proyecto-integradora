@@ -35,7 +35,7 @@ Sistema de control de asistencia (Secundaria).
 **Login demo:** Nº de empleado `1`, contraseña `admin` (o `1234`).
 
 ## Notas importantes
-- **Datos locales (no se suben a git):** se guardan en `code_integradora/data/` (SQLite `local.db` y, si se usa cámara, muestras/modelo en `data/faces/`). `.gitignore` ya los excluye.
+- **Datos locales :** se guardan en `code_integradora/data/` (SQLite `local.db` y, si se usa cámara, muestras/modelo en `data/faces/`). `.gitignore` ya los excluye.
 - **Registro manual:** siempre disponible. "Registrar con cámara" y "Capturar rostro" usan OpenCV (requiere webcam y dependencias; el reconocimiento LBPH requiere `opencv-contrib-python`).
 - **Base de datos MySQL (opcional):** configurar `.env` desde `.env.example` y levantar con Docker según `docker-compose.yml`/docs (puerto 3307). La app incluye modo local (SQLite) para funcionar sin BD.
 
