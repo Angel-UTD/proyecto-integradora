@@ -1,0 +1,16 @@
+# Proyecto CADI - usar Python 3.12 en Windows.
+# Python 3.15 de uv puede tener _tkinter bloqueado por directiva de Windows.
+# Instalar desde la raíz del repositorio (sin venv):
+#   py -3.12 -m pip install -r requirements.txt
+# Dentro de un venv activado, o si no tienes el launcher "py":
+#   python -m pip install -r requirements.txt
+# Ejecutar la app:
+#   py -3.12 main.py
+
+customtkinter>=5.2.0
+pillow>=10.0.0
+mysql-connector-python>=8.0.0
+python-dotenv>=1.0.0
+opencv-python>=4.8.0
+openpyxl>=3.1.0
+fpdf2>=2.9.0
