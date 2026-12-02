@@ -5,14 +5,16 @@ import os
 import customtkinter as ctk
 from PIL import Image
 
+from controllers import validaciones as val
+from views.components.campo_validado import CampoValidado
 from views.components.helpers import BasePage
 from views.components.rutas import ruta_asset
-from views.components.ui import boton_primario, campo_con_icono, tarjeta
+from views.components.ui import boton_primario, tarjeta
 from views.theme import COLORES, FUENTES
 
 
 class LoginView(BasePage):
-    """Formulario de acceso; la validación la hace AuthController."""
+    """Formulario de acceso; valida la captura antes de autenticar."""
 
     def __init__(
         self,
@@ -25,6 +27,7 @@ class LoginView(BasePage):
         auth=None,
     ):
         super().__init__(master, app, empleados, checados, reportes, camara, auth)
+        self._guardando = False
         wrap = ctk.CTkFrame(self, fg_color=COLORES["fondo"])
         wrap.pack(fill="both", expand=True)
 
@@ -89,40 +92,40 @@ class LoginView(BasePage):
             anchor="w",
         ).pack(anchor="w", pady=(6, 11))
 
-        ctk.CTkLabel(
+        self.campos = {}
+        self.campos["usuario"] = CampoValidado(
             inner,
-            text="Número de empleado",
-            font=FUENTES["label"],
-            text_color=COLORES["texto"],
-            anchor="w",
-        ).pack(anchor="w")
-        caja_user, self.login_user = campo_con_icono(
-            inner, "user", "Ej. 0001", ancho=314
-        )
-        caja_user.pack(pady=(6, 18))
-        self.login_user.bind("<Return>", lambda e: self.do_login())
-
-        ctk.CTkLabel(
-            inner,
-            text="Contraseña",
-            font=FUENTES["label"],
-            text_color=COLORES["texto"],
-            anchor="w",
-        ).pack(anchor="w")
-        caja_pass, self.login_pass = campo_con_icono(
-            inner,
-            "key",
-            "••••••••",
+            "usuario",
+            "Número de empleado",
+            formulario=self,
+            tipo="icono",
+            icono="user",
+            placeholder="Ej. 0001",
             ancho=314,
-            show="•",
-            placeholder_text_color=COLORES["texto"],
+            al_enter=self.do_login,
         )
-        caja_pass.pack(pady=(6, 19))
-        self.login_pass.bind("<Return>", lambda e: self.do_login())
+        self.campos["usuario"].pack(fill="x", pady=(0, 18))
 
-        boton_primario(inner, "Iniciar sesión", command=self.do_login, height=44).pack(
-            fill="x"
+        self.campos["contrasena"] = CampoValidado(
+            inner,
+            "contrasena",
+            "Contraseña",
+            formulario=self,
+            tipo="icono",
+            icono="key",
+            placeholder="••••••••",
+            ancho=314,
+            password=True,
+            al_enter=self.do_login,
         )
+        self.campos["contrasena"].pack(fill="x", pady=(0, 19))
+        self.login_user = self.campos["usuario"]
+        self.login_pass = self.campos["contrasena"]
+
+        self.btn_login = boton_primario(
+            inner, "Iniciar sesión", command=self.do_login, height=44
+        )
+        self.btn_login.pack(fill="x")
         self.login_msg = ctk.CTkLabel(
             inner,
             text="",
@@ -137,25 +140,58 @@ class LoginView(BasePage):
         aviso = getattr(self.app, "bd_error", "")
         if aviso:
             self.login_msg.configure(text=aviso)
+        self._recalcular_boton()
+        self.after(100, self.campos["usuario"].enfocar)
+
+    def _recalcular_boton(self):
+        if not hasattr(self, "btn_login"):
+            return
+        valido = all(campo.valido_para_boton() for campo in self.campos.values())
+        self.btn_login.configure(
+            state="normal" if valido and not self._guardando else "disabled"
+        )
+
+    def campo_cambiado(self, campo):
+        self._recalcular_boton()
 
     def do_login(self):
         # Evita un segundo envío (Enter doble / doble clic) cuando la vista
         # de login ya fue destruida al entrar al menú.
-        if self.auth.usuario_actual is not None:
+        if self._guardando or self.auth.usuario_actual is not None:
             return
-        u = self.login_user.get().strip()
-        p = self.login_pass.get().strip()
-        if not u or not p:
-            self.login_msg.configure(text="Ingresa usuario y contraseña.")
+        for campo in self.campos.values():
+            campo.normalizar()
+
+        primero = None
+        hay_errores = False
+        for campo in self.campos.values():
+            if not campo.marcar_si_invalido():
+                hay_errores = True
+                if primero is None:
+                    primero = campo
+        if hay_errores:
+            if primero is not None:
+                primero.enfocar()
+            self.login_msg.configure(text=val.MSG_REVISA)
             return
+
+        self.login_msg.configure(text="")
+        u = self.campos["usuario"].get()
+        p = self.campos["contrasena"].get()
+        self._guardando = True
+        self._recalcular_boton()
         try:
             valido = self.auth.verificar(u, p)
         except Exception as exc:
+            self._guardando = False
+            self._recalcular_boton()
             self.login_msg.configure(text=str(exc))
             return
+        self._guardando = False
         if valido:
             self.app.show_main_shell("menu")
         else:
+            self._recalcular_boton()
             self.login_msg.configure(
                 text="Credenciales incorrectas. Revisa tu número de empleado y contraseña."
             )

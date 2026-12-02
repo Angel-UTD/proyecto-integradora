@@ -191,12 +191,14 @@ class CampoValidado(ctk.CTkFrame):
         self._var.trace_add("write", self._al_escribir)
 
         if tipo in ("fecha", "icono"):
+            kwargs = {"show": "•"} if password else {}
             caja, entry = campo_con_icono(
                 cuerpo,
                 icono or ("calendar" if tipo == "fecha" else "user"),
                 placeholder,
                 ancho=ancho,
                 textvariable=self._var,
+                **kwargs,
             )
             caja.pack(fill="x")
             self._borde = caja
