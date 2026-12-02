@@ -281,7 +281,11 @@ class TestInterfazUnificada(unittest.TestCase):
         self.app.update_idletasks()
         self.app.update()
         self.assertEqual(self.app.pantalla_actual, "login")
-        volver = botones(self.app._vista_actual, "Volver al checador")
+        volver = [
+            b
+            for b in botones(self.app._vista_actual)
+            if getattr(b, "cget", lambda *_a, **_k: "")("command") == self.app.show_checador
+        ]
         self.assertEqual(len(volver), 1)
         volver[0].invoke()
         self.app.update_idletasks()

@@ -6,7 +6,7 @@ from controllers import validaciones as val
 from views.components import logo as logo_cadi
 from views.components.campo_validado import CampoValidado
 from views.components.helpers import BasePage
-from views.components.ui import boton_primario, boton_secundario, tarjeta
+from views.components.ui import boton_primario, boton_secundario, icono, tarjeta
 from views.theme import COLORES, FUENTES
 
 
@@ -27,6 +27,18 @@ class LoginView(BasePage):
         self._guardando = False
         wrap = ctk.CTkFrame(self, fg_color=COLORES["fondo"])
         wrap.pack(fill="both", expand=True)
+
+        top = ctk.CTkFrame(wrap, fg_color="transparent")
+        top.pack(fill="x", padx=32, pady=(32, 0))
+        boton_secundario(
+            top,
+            "",
+            command=self.app.show_checador,
+            image=icono("volver", 24),
+            height=40,
+            width=46,
+            border_spacing=0,
+        ).pack(side="left")
 
         card = tarjeta(wrap, width=394, height=630)
         card.place(relx=0.5, rely=0.5, anchor="center")
@@ -113,12 +125,7 @@ class LoginView(BasePage):
         )
         self.login_msg.pack(anchor="w", pady=(6, 0))
         self.login_msg.pack_propagate(False)
-        boton_secundario(
-            inner,
-            "Volver al checador",
-            command=self.app.show_checador,
-            height=40,
-        ).pack(fill="x", pady=(4, 0))
+        pass
         aviso = getattr(self.app, "bd_error", "")
         if aviso:
             self.login_msg.configure(text=aviso)
