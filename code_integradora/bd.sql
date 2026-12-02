@@ -23,6 +23,7 @@ CREATE TABLE IF NOT EXISTS personal (
     correo VARCHAR(60) NOT NULL DEFAULT '',
     tipo ENUM('docente', 'administrativo') NOT NULL DEFAULT 'docente',
     area VARCHAR(30) NOT NULL DEFAULT '',
+    fecha_ingreso DATE NULL,
     especialidad VARCHAR(30) NULL
 ) ENGINE=InnoDB;
 

@@ -56,7 +56,7 @@ class UsuarioModel:
                     "SELECT p.numero_empleado, p.nombre1, p.nombre2, "
                     "p.apellido1, p.apellido2, p.CP, p.calle, p.colonia, "
                     "p.estatus, p.telefono, p.correo, p.tipo, p.area, "
-                    "p.especialidad, u.contrasena "
+                    "p.fecha_ingreso, u.contrasena "
                     "FROM personal p "
                     "INNER JOIN usuarios u "
                     "ON u.numero_empleado = p.numero_empleado "
@@ -79,7 +79,7 @@ class UsuarioModel:
                 cur.execute(
                     "SELECT numero_empleado, nombre1, nombre2, apellido1, "
                     "apellido2, CP, calle, colonia, estatus, telefono, correo, "
-                    "tipo, area, especialidad FROM personal "
+                    "tipo, area, fecha_ingreso FROM personal "
                     "WHERE numero_empleado = %s",
                     (numero,),
                 )
