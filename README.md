@@ -1,13 +1,11 @@
 ﻿# Proyecto Integradora - Checador CADI
 
-Sistema de control de asistencia (Secundaria) hecho con Python 3.12,
+Sistema de control de asistencia (Secundaria) hecho con Python,
 CustomTkinter y MySQL (XAMPP/phpMyAdmin).
 
 ## Requisitos
 
-- **Python 3.12** en Windows. Si tu `python` es de otra versión sin Tkinter,
-  `code_integradora/main.py` se relanza solo con `py -3.12` cuando está
-  disponible.
+- **Python** en Windows (con Tkinter).
 - **XAMPP** con MySQL encendido (phpMyAdmin).
 - Dependencias de `requirements.txt`.
 
@@ -35,37 +33,33 @@ DB_USER=root
 DB_PASSWORD=
 ```
 
-`.env` no se sube a git. La aplicación lee estos valores en
-`code_integradora/conexionBD.py`, que es el **único** módulo que habla con
-MySQL. Si MySQL está apagado, la app sigue abierta y muestra el mensaje
-"No se pudo conectar a la base de datos...".
+`.env` no se sube a git. La aplicación lee estos valores en `conexionBD.py`,
+que es el **único** módulo que habla con MySQL. Si MySQL está apagado, la app
+sigue abierta y muestra el mensaje "No se pudo conectar a la base de datos...".
 
 ## 3. Instalar dependencias
 
 Desde la raíz del repositorio:
 
 ```powershell
-py -3.12 -m pip install -r requirements.txt
+python -m pip install -r requirements.txt
 ```
 
 Opcional: crear un entorno virtual antes de instalar.
 
 ```powershell
-py -3.12 -m venv .venv
+python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
 ```
 
 ## 4. Ejecutar la aplicación
 
-Hay una sola entrada: `code_integradora/main.py`.
+Hay una sola entrada: `main.py` en la raíz del repositorio.
 
 ```powershell
-cd code_integradora
-py -3.12 main.py
+python main.py
 ```
-
-Si tu `python` apunta a Python 3.12, también funciona `python main.py`.
 
 **Usuarios de prueba:** número de empleado `1`, contraseña `admin`.
 Las contraseñas se guardan con PBKDF2-HMAC-SHA256 (sal + hash), nunca en texto
@@ -73,8 +67,9 @@ plano.
 
 ## Estructura
 
-- `code_integradora/main.py`: punto de entrada (CustomTkinter).
-- `code_integradora/conexionBD.py`: única conexión a MySQL.
+- `main.py`: punto de entrada; solo ejecuta la aplicación.
+- `conexionBD.py`: única conexión a MySQL.
+- `code_integradora/app.py`: clase `App` (ventana, navegación y controladores).
 - `code_integradora/bd.sql`: único script de la base de datos.
 - `code_integradora/models/`: consultas SQL y acceso a MySQL.
 - `code_integradora/controllers/`: validaciones y lógica de negocio.
