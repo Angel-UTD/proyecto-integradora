@@ -132,11 +132,11 @@ class EmpleadoModel:
         params = ()
         if consulta:
             sql += (
-                " WHERE nombre1 LIKE %s OR apellido1 LIKE %s "
-                "OR CAST(numero_empleado AS CHAR) LIKE %s"
+                " WHERE CONCAT_WS(' ', nombre1, nombre2, apellido1, apellido2) "
+                "LIKE %s OR CAST(numero_empleado AS CHAR) LIKE %s"
             )
             like = f"%{consulta}%"
-            params = (like, like, like)
+            params = (like, like)
         sql += " ORDER BY numero_empleado DESC"
         with conexion() as conn:
             cur = conn.cursor(dictionary=True)

@@ -3,46 +3,26 @@
 import customtkinter as ctk
 from datetime import datetime
 
-from views.theme import COLORES, FUENTES
-from views.components.ui import (
-    tarjeta,
-    tarjeta_filtros,
-    boton_primario,
-    boton_secundario,
-    boton_con_icono,
-    boton_excel,
-    boton_pdf,
-    campo_con_icono,
-    entrada,
-    etiqueta,
-    titulo_pagina,
-    pill,
-    icono,
-    barra_superior,
-    circulo_icono,
-    chip_boton,
-    encabezado_pagina,
-    combo,
-    chip,
-    chip_tipo_fijo,
-    SelectorTipo,
-)
-from views.components.tabla import TablaDatos
-from views.components import dialogos
+from conexionBD import ErrorBD
+from views.components.campo_validado import CampoValidado
 from views.components.helpers import (
     BasePage,
     _limpio,
-    fecha_es,
-    hora_12h,
     _nombre_completo,
-    _nombre_checado,
-    _recortar,
     _fecha_mostrar,
-    _hora_mostrar,
-    _hora_am_pm,
     exportar_excel,
     exportar_pdf,
 )
+from views.components.tabla import TablaDatos
+from views.components.ui import (
+    boton_con_icono,
+    boton_excel,
+    boton_pdf,
+    encabezado_pagina,
+    etiqueta,
+    tarjeta_filtros,
+)
+from views.theme import COLORES, FUENTES
 
 
 class ConsultarPersonal(BasePage):
@@ -74,17 +54,21 @@ class ConsultarPersonal(BasePage):
         bf.pack(fill="x", padx=20, pady=20)
         bf.grid_columnconfigure(0, weight=1)
 
-        etiqueta(bf, "Número de empleado/Nombre").grid(
-            row=0, column=0, sticky="w", pady=(0, 6)
+        self.busqueda = CampoValidado(
+            bf,
+            "busqueda",
+            "Número de empleado/Nombre",
+            formulario=self,
+            tipo="icono",
+            icono="user",
+            placeholder="Número de empleado o nombre",
+            ancho=260,
+            al_enter=self.buscar,
         )
-        marco, self.numero = campo_con_icono(
-            bf, "user", placeholder="Número de empleado o nombre", ancho=260
-        )
-        marco.grid(row=1, column=0, sticky="ew")
+        self.busqueda.grid(row=0, column=0, sticky="ew")
         boton_con_icono(
             bf, "Buscar", "search", command=self.buscar, width=130, height=40
-        ).grid(row=1, column=1, padx=(16, 0))
-        self.numero.bind("<Return>", lambda e: self.buscar())
+        ).grid(row=0, column=1, sticky="s", padx=(16, 0))
 
         pie = ctk.CTkFrame(wrap, fg_color="transparent")
         pie.pack(fill="x", side="bottom", padx=32, pady=(16, 32))
@@ -119,6 +103,7 @@ class ConsultarPersonal(BasePage):
         self.lista_empleados = []
         self.actual = None
         self.cargar_todos()
+        self.after(100, self.busqueda.enfocar)
 
     def _construir_detalle(self):
         interior = ctk.CTkFrame(self.detalle, fg_color="transparent")
@@ -196,9 +181,17 @@ class ConsultarPersonal(BasePage):
     def cargar_todos(self):
         try:
             self.lista_empleados = sorted(self.empleados.listar(), key=self._num)
-        except Exception:
+        except ErrorBD as exc:
             self.lista_empleados = []
+            self.busqueda.marcar_error_externo(str(exc))
         self._dibujar()
+
+    def _limpiar_detalle(self, texto="—"):
+        self.actual = None
+        self.d_nombre.configure(text=texto)
+        self.d_numero.configure(text="Núm. de empleado —")
+        for valor in self.d_vals.values():
+            valor.configure(text="—")
 
     def _dibujar(self, seleccion=None):
         filas = [
@@ -213,23 +206,26 @@ class ConsultarPersonal(BasePage):
             self.tabla.set_filas(filas, seleccion=seleccion)
         else:
             self.tabla.limpiar("No hay personal registrado")
-            self.actual = None
-            self.d_nombre.configure(text="—")
-            self.d_numero.configure(text="Núm. de empleado —")
+            self._limpiar_detalle()
 
     def buscar(self):
-        consulta = self.numero.get().strip()
+        if not self.busqueda.marcar_si_invalido():
+            self.busqueda.enfocar()
+            return
+        consulta = self.busqueda.get()
         if not consulta:
             self.cargar_todos()
             return
         try:
-            persona = self.empleados.obtener(consulta)
-        except Exception:
-            persona = None
-        self.lista_empleados = [persona] if persona else []
-        self._dibujar(0 if persona else None)
-        if not persona:
-            self.d_nombre.configure(text="Sin resultados")
+            self.lista_empleados = sorted(
+                self.empleados.listar(consulta), key=self._num
+            )
+        except ErrorBD as exc:
+            self.busqueda.marcar_error_externo(str(exc))
+            return
+        self._dibujar()
+        if not self.lista_empleados:
+            self._limpiar_detalle("Sin resultados")
 
     def mostrar_detalle(self, indice, fila=None):
         if indice is None or indice >= len(self.lista_empleados):
@@ -285,10 +281,9 @@ class ConsultarPersonal(BasePage):
         self.app.show_page("p_act")
         try:
             vista = self.app.page_area.winfo_children()[0]
-            campo = getattr(vista, "sel_entry", None)
+            campo = getattr(vista, "busqueda", None)
             if campo is not None:
-                campo.delete(0, "end")
-                campo.insert(0, numero)
+                campo.set(numero)
                 vista.cargar()
         except Exception:
             pass
