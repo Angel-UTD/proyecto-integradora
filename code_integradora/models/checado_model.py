@@ -174,7 +174,7 @@ class ChecadoModel:
             try:
                 cur.execute(
                     "UPDATE checados SET estado = 'eliminado' "
-                    "WHERE id_checados = %s",
+                    "WHERE id_checados = %s AND estado = 'vigente'",
                     (cid,),
                 )
                 return cur.rowcount
