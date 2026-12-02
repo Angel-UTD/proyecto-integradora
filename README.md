@@ -1,6 +1,6 @@
 ﻿# Proyecto Integradora - Checador CADI
 
-Sistema de control de asistencia (Secundaria) hecho con Python,
+Sistema de control de asistencia (Escuela Secundaria Humanista Erich Fromm) hecho con Python,
 CustomTkinter y MySQL (XAMPP/phpMyAdmin).
 
 ## Requisitos
@@ -79,6 +79,8 @@ plano.
 
 ## Funciones principales
 
+
+### Sistema de Administrador
 - Login con número de empleado y contraseña.
 - Personal: registrar, actualizar y consultar.
 - Checados: registrar, modificar, historial y eliminar (baja lógica).
@@ -86,6 +88,11 @@ plano.
 - Registro con cámara usando OpenCV (requiere webcam).
 - Validaciones por campo: máximo 25 caracteres en nombres y apellidos, CP de
   5 dígitos, teléfono de 10 dígitos y observación de máximo 100 caracteres.
+
+### Sistema de Usuario
+- Registro de asistencia (entradas y salidas) mediante numero de empleado o cámara usando OpenCV.
+
+
 
 ## Equipo
 
