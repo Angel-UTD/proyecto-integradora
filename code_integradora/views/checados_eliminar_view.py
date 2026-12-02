@@ -1,48 +1,30 @@
 """Pantalla 09: Eliminar checado."""
 
 import customtkinter as ctk
-from datetime import datetime
 
-from views.theme import COLORES, FUENTES
-from views.components.ui import (
-    tarjeta,
-    tarjeta_filtros,
-    boton_primario,
-    boton_secundario,
-    boton_con_icono,
-    boton_excel,
-    boton_pdf,
-    campo_con_icono,
-    entrada,
-    etiqueta,
-    titulo_pagina,
-    pill,
-    icono,
-    barra_superior,
-    circulo_icono,
-    chip_boton,
-    encabezado_pagina,
-    combo,
-    chip,
-    chip_tipo_fijo,
-    SelectorTipo,
-)
-from views.components.tabla import TablaDatos
+from conexionBD import ErrorBD
+from controllers import validaciones as val
 from views.components import dialogos
+from views.components.campo_validado import CampoValidado
 from views.components.helpers import (
     BasePage,
-    _limpio,
-    fecha_es,
-    hora_12h,
     _nombre_completo,
-    _nombre_checado,
-    _recortar,
     _fecha_mostrar,
-    _hora_mostrar,
     _hora_am_pm,
-    exportar_excel,
-    exportar_pdf,
 )
+from views.components.ui import (
+    campo_con_icono,
+    chip,
+    encabezado_pagina,
+    entrada,
+    etiqueta,
+    icono,
+    tarjeta,
+    tarjeta_filtros,
+    boton_con_icono,
+    boton_secundario,
+)
+from views.theme import COLORES, FUENTES
 
 
 class EliminarChecado(BasePage):
@@ -59,6 +41,10 @@ class EliminarChecado(BasePage):
         auth=None,
     ):
         super().__init__(master, app, empleados, checados, reportes, camara, auth)
+        self.actual = None
+        self._eliminando = False
+        self.campos = {}
+
         wrap = ctk.CTkFrame(self, fg_color="transparent")
         wrap.pack(fill="both", expand=True)
         encabezado_pagina(
@@ -69,17 +55,23 @@ class EliminarChecado(BasePage):
         busqueda.pack(fill="x", padx=32, pady=(24, 24))
         bf = ctk.CTkFrame(busqueda, fg_color="transparent")
         bf.pack(fill="x", padx=20, pady=20)
-        etiqueta(bf, "ID del checado", obligatorio=True).grid(
-            row=0, column=0, sticky="w", pady=(0, 6)
+        bf.grid_columnconfigure(0, weight=1)
+
+        self.busqueda = CampoValidado(
+            bf,
+            "id_checado",
+            "ID del checado",
+            formulario=self,
+            tipo="icono",
+            icono="clipboard_check",
+            placeholder="Ej. 2051",
+            ancho=260,
+            al_enter=self.buscar,
         )
-        marco, self.id_entry = campo_con_icono(
-            bf, "clipboard_check", placeholder="Ej. 2051", ancho=260
-        )
-        marco.grid(row=1, column=0, sticky="w")
+        self.busqueda.grid(row=0, column=0, sticky="ew")
         boton_con_icono(
             bf, "Buscar", "search", command=self.buscar, width=130, height=40
-        ).grid(row=1, column=1, padx=(16, 0))
-        self.id_entry.bind("<Return>", lambda e: self.buscar())
+        ).grid(row=0, column=1, sticky="s", padx=(16, 0))
 
         detalle = tarjeta(wrap)
         detalle.pack(fill="x", padx=32, pady=(0, 24))
@@ -94,7 +86,6 @@ class EliminarChecado(BasePage):
             text_color=COLORES["texto"],
         ).grid(row=0, column=0, columnspan=3, sticky="w", pady=(0, 20))
 
-        self.campos = {}
         self._solo(d, "ID del checado", "id", 1, 0)
         self._solo(d, "Número de empleado", "numero", 1, 1, icono_nombre="user")
         self._solo(d, "Nombre del empleado", "nombre", 1, 2)
@@ -154,9 +145,10 @@ class EliminarChecado(BasePage):
             btns, "Eliminar checado", "trash", command=self.eliminar, width=190
         )
         self.btn_eliminar.pack(side="left")
-        self.btn_eliminar.configure(state="disabled")
-        self.actual = None
+        self._recalcular_boton()
+        self.after(100, self.busqueda.enfocar)
 
+    # ------------------------------------------------------------------ detalle
     def _solo(self, padre, texto, clave, fila, columna, icono_nombre=None):
         padx = (0, 16) if columna < 2 else (0, 0)
         etiqueta(padre, texto).grid(
@@ -187,35 +179,59 @@ class EliminarChecado(BasePage):
             self._poner(clave, "")
         self._poner_tipo("—")
         self.actual = None
-        self.btn_eliminar.configure(state="disabled")
+        self._recalcular_boton()
 
+    # ------------------------------------------------------------------ estado
+    def set_msg(self, texto, ok=True):
+        if not texto:
+            self.msg.configure(text="")
+            return
+        self.msg.configure(
+            text=texto, text_color=("#059669" if ok else COLORES["pill_rojo_texto"])
+        )
+
+    def _recalcular_boton(self):
+        if not hasattr(self, "btn_eliminar"):
+            return
+        if self._eliminando or self.actual is None:
+            self.btn_eliminar.configure(state="disabled")
+        else:
+            self.btn_eliminar.configure(state="normal")
+
+    # ---------------------------------------------------------------- búsqueda
     def buscar(self):
-        texto = self.id_entry.get().strip()
-        try:
-            cid = int(texto)
-        except Exception:
+        if not self.busqueda.marcar_si_invalido():
             self._limpiar_campos()
-            self.msg.configure(
-                text="Ingresa un ID numérico.", text_color=COLORES["pill_rojo_texto"]
-            )
+            if self.busqueda.es_vacio():
+                self.set_msg("Escribe el ID del checado.", ok=False)
+            self.busqueda.enfocar()
             return
+        cid = self.busqueda.get()
         try:
-            registro = self.checados.obtener(cid)
-        except Exception:
-            registro = None
-        if not registro:
+            registro = self.checados.obtener(int(cid))
+        except ErrorBD as exc:
+            self.busqueda.marcar_error_externo(str(exc))
             self._limpiar_campos()
-            self.msg.configure(
-                text=f"No existe el checado {cid}.",
-                text_color=COLORES["pill_rojo_texto"],
-            )
             return
+        if not registro or str(registro.get("estado") or "").lower() == "eliminado":
+            self.busqueda.marcar_error_externo(val.MSG_NO_EXISTE_CHECADO)
+            self._limpiar_campos()
+            self.set_msg(f"No existe el checado {cid}.", ok=False)
+            return
+        self.busqueda.limpiar_error()
         self.actual = registro
+        self._mostrar(registro)
+        self.set_msg(f"Checado {cid} encontrado.")
+        self._recalcular_boton()
+
+    def _mostrar(self, registro):
+        cid = registro.get("id")
         self._poner("id", cid)
-        self._poner("numero", registro.get("numero_empleado", ""))
+        numero = registro.get("numero_empleado")
+        self._poner("numero", numero)
         try:
-            persona = self.empleados.obtener(registro.get("numero_empleado"))
-        except Exception:
+            persona = self.empleados.obtener(numero)
+        except ErrorBD:
             persona = None
         self._poner(
             "nombre", _nombre_completo(persona) or registro.get("nombre") or "—"
@@ -223,32 +239,48 @@ class EliminarChecado(BasePage):
         self._poner("fecha", _fecha_mostrar(registro.get("fecha")))
         self._poner("hora", _hora_am_pm(registro.get("hora")))
         self._poner_tipo(registro.get("tipo"))
-        self.btn_eliminar.configure(state="normal")
-        self.msg.configure(text=f"Checado {cid} encontrado.", text_color="#059669")
 
+    # ----------------------------------------------------------------- eliminar
     def eliminar(self):
-        registro = getattr(self, "actual", None)
-        if not registro:
-            self.msg.configure(
-                text="Primero busca un checado.", text_color=COLORES["pill_rojo_texto"]
-            )
+        if self._eliminando:
+            return
+        if self.actual is None:
+            self.busqueda.marcar_error_externo(val.MSG_NO_EXISTE_CHECADO)
+            self.set_msg("Busca un checado antes de eliminar.", ok=False)
+            self.busqueda.enfocar()
             return
         if not dialogos.confirmar_eliminar(self):
             return
-        cid = registro["id"]
+
+        cid = self.actual.get("id")
+        self._eliminando = True
+        self._recalcular_boton()
         try:
-            self.checados.eliminar(cid)
-        except Exception:
+            borrados = self.checados.eliminar(cid)
+        except ErrorBD as exc:
+            self._eliminando = False
+            self._recalcular_boton()
             dialogos.error_guardado(
-                self, titulo=dialogos.TEXTOS["error_eliminar_titulo"]
+                self,
+                titulo=dialogos.TEXTOS["error_eliminar_titulo"],
+                mensaje=str(exc),
             )
             return
+        self._eliminando = False
+
+        if not borrados:
+            self.busqueda.marcar_error_externo(val.MSG_NO_EXISTE_CHECADO)
+            self._limpiar_campos()
+            self.set_msg(f"No existe el checado {cid}.", ok=False)
+            return
+
         dialogos.exito_eliminado(self)
-        self._limpiar_campos()
-        self.id_entry.delete(0, "end")
-        self.msg.configure(text="")
+        self.limpiar()
 
     def limpiar(self):
-        self.id_entry.delete(0, "end")
+        self.busqueda.set("")
+        self.busqueda.limpiar_error()
         self._limpiar_campos()
-        self.msg.configure(text="")
+        self.set_msg("")
+        self._recalcular_boton()
+        self.busqueda.enfocar()

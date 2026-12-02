@@ -468,9 +468,9 @@ def recognize_face():
                 name = info.get("name", str(emp_key))
                 emp_num = str(emp_key)
                 try:
-                    from models import data_store
+                    from models.empleado_model import EmpleadoModel
 
-                    p = data_store.get_personal(emp_num)
+                    p = EmpleadoModel().obtener(emp_num)
                     if p:
                         nombre_db = (
                             f"{p.get('nombre1', '')} {p.get('apellido1', '')}".strip()

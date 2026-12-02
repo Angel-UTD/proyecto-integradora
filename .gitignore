@@ -4,9 +4,6 @@ __pycache__/
 venv/
 .venv/
 
-# Datos locales sensibles / OpenCV (no subir a git)
+# Datos locales de OpenCV (no subir a git)
 code_integradora/views/assets/faces/*
-code_integradora/views/assets/datos/*
-*.db
-*.sqlite
-*.sqlite3
+docs/respaldo_antes_de_cambios.sql

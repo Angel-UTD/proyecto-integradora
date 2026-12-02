@@ -113,7 +113,7 @@ def _recortar(texto, ancho_maximo=170):
 
 
 def _fecha_mostrar(valor):
-    """Devuelve DD/MM/AAAA tanto para fechas SQLite como para MySQL."""
+    """Devuelve DD/MM/AAAA a partir de la fecha que entrega MySQL."""
     if not valor:
         return ""
     try:

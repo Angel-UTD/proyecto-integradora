@@ -1,50 +1,21 @@
 """Pantalla 07: Modificar checado."""
 
 import customtkinter as ctk
-from datetime import datetime
 
-from views.theme import COLORES, FUENTES
+from conexionBD import ErrorBD
+from controllers import validaciones as val
+from views.components import dialogos
+from views.components.campo_validado import CampoValidado
+from views.components.helpers import BasePage, _nombre_completo
 from views.components.ui import (
+    SelectorTipo,
+    boton_con_icono,
+    boton_secundario,
+    encabezado_pagina,
     tarjeta,
     tarjeta_filtros,
-    boton_primario,
-    boton_secundario,
-    boton_con_icono,
-    boton_excel,
-    boton_pdf,
-    campo_con_icono,
-    campo_fecha,
-    entrada,
-    etiqueta,
-    titulo_pagina,
-    pill,
-    icono,
-    barra_superior,
-    circulo_icono,
-    chip_boton,
-    encabezado_pagina,
-    combo,
-    chip,
-    chip_tipo_fijo,
-    SelectorTipo,
 )
-from views.components.tabla import TablaDatos
-from views.components.calendario import asignar_texto
-from views.components import dialogos
-from views.components.helpers import (
-    BasePage,
-    _limpio,
-    fecha_es,
-    hora_12h,
-    _nombre_completo,
-    _nombre_checado,
-    _recortar,
-    _fecha_mostrar,
-    _hora_mostrar,
-    _hora_am_pm,
-    exportar_excel,
-    exportar_pdf,
-)
+from views.theme import COLORES, FUENTES
 
 
 class ModificarChecado(BasePage):
@@ -61,6 +32,13 @@ class ModificarChecado(BasePage):
         auth=None,
     ):
         super().__init__(master, app, empleados, checados, reportes, camara, auth)
+        self._consulta = None
+        self._consultando = False
+        self._guardando = False
+        self.actual = None
+        self.campos = {}
+        self.orden = []
+
         wrap = ctk.CTkFrame(self, fg_color="transparent")
         wrap.pack(fill="both", expand=True)
         encabezado_pagina(
@@ -70,201 +48,375 @@ class ModificarChecado(BasePage):
             "Busca el checado por su ID y corrige la información",
         )
 
-        busqueda = tarjeta_filtros(wrap)
-        busqueda.pack(fill="x", padx=32, pady=(24, 24))
-        bf = ctk.CTkFrame(busqueda, fg_color="transparent")
+        filtros = tarjeta_filtros(wrap)
+        filtros.pack(fill="x", padx=32, pady=(24, 24))
+        self.filtros = filtros
+        bf = ctk.CTkFrame(filtros, fg_color="transparent")
         bf.pack(fill="x", padx=20, pady=20)
         bf.grid_columnconfigure(0, weight=1)
 
-        etiqueta(bf, "ID del checado", obligatorio=True).grid(
-            row=0, column=0, sticky="w", pady=(0, 6)
+        self.busqueda = CampoValidado(
+            bf,
+            "id_checado",
+            "ID del checado",
+            formulario=self,
+            tipo="icono",
+            icono="clipboard_check",
+            placeholder="Ej. 2051",
+            ancho=260,
+            al_enter=self.buscar,
         )
-        marco, self.id_entry = campo_con_icono(
-            bf, "clipboard_check", placeholder="Ej. 2051", ancho=260
-        )
-        marco.grid(row=1, column=0, sticky="ew")
+        self.busqueda.grid(row=0, column=0, sticky="ew")
         boton_con_icono(
             bf, "Buscar", "search", command=self.buscar, width=130, height=40
-        ).grid(row=1, column=1, padx=(16, 0))
-        self.id_entry.bind("<Return>", lambda e: self.buscar())
+        ).grid(row=0, column=1, sticky="s", padx=(16, 0))
 
-        form = tarjeta(wrap)
-        form.pack(fill="x", padx=32, pady=(0, 32))
-        g = ctk.CTkFrame(form, fg_color="transparent")
+        self.msg = ctk.CTkLabel(
+            wrap, text="", anchor="w", font=FUENTES["texto"], text_color="#059669"
+        )
+
+        self.form = tarjeta(wrap)
+        self.form.pack(fill="x", padx=32, pady=(0, 32))
+        g = ctk.CTkFrame(self.form, fg_color="transparent")
         g.pack(fill="x", padx=28, pady=(28, 20))
         for i in range(3):
             g.grid_columnconfigure(i, weight=1, uniform="col")
 
-        self.campos = {}
-        self._campo(g, "ID del checado", "id", 0, 0, solo_lectura=True)
-        self._campo(g, "Número de empleado", "numero", 0, 1, icono_nombre="user")
-        self._campo(g, "Nombre del empleado", "nombre", 0, 2, solo_lectura=True)
-        self._campo(g, "Fecha", "fecha", 2, 0, fecha=True)
-        self._campo(g, "Hora", "hora", 2, 1, icono_nombre="timer")
-
-        etiqueta(g, "Tipo de registro", obligatorio=True).grid(
-            row=2, column=2, sticky="w", pady=(0, 6)
+        self.campos["id_checado"] = CampoValidado(
+            g,
+            "id_checado",
+            "ID del checado",
+            formulario=self,
+            tipo="icono",
+            icono="clipboard_check",
+            placeholder="Se carga al buscar",
+            solo_lectura=True,
         )
+        self.campos["id_checado"].grid(
+            row=0, column=0, sticky="ew", padx=(0, 16), pady=(0, 20)
+        )
+
+        self.campos["numero_empleado"] = CampoValidado(
+            g,
+            "numero_empleado",
+            "Número de empleado",
+            formulario=self,
+            tipo="icono",
+            icono="user",
+            placeholder="Ej. 1007",
+        )
+        self.campos["numero_empleado"].grid(
+            row=0, column=1, sticky="ew", padx=(0, 16), pady=(0, 20)
+        )
+        self.orden.append(self.campos["numero_empleado"])
+
+        self.campos["nombre"] = CampoValidado(
+            g,
+            "nombre",
+            "Nombre del empleado",
+            formulario=self,
+            placeholder="Se rellena automáticamente",
+            solo_lectura=True,
+        )
+        self.campos["nombre"].grid(row=0, column=2, sticky="ew", pady=(0, 20))
+
+        self.campos["fecha"] = CampoValidado(
+            g,
+            "fecha",
+            "Fecha",
+            formulario=self,
+            tipo="fecha",
+            placeholder="aaaa/mm/dd",
+        )
+        self.campos["fecha"].grid(
+            row=2, column=0, sticky="ew", padx=(0, 16), pady=(0, 20)
+        )
+        self.orden.append(self.campos["fecha"])
+
+        self.campos["hora"] = CampoValidado(
+            g,
+            "hora",
+            "Hora",
+            formulario=self,
+            tipo="icono",
+            icono="timer",
+            placeholder="07:02 a. m.",
+        )
+        self.campos["hora"].grid(
+            row=2, column=1, sticky="ew", padx=(0, 16), pady=(0, 20)
+        )
+        self.orden.append(self.campos["hora"])
+
+        ctk.CTkLabel(
+            g,
+            text="Tipo de registro",
+            font=FUENTES["label"],
+            text_color=COLORES["texto"],
+            anchor="w",
+        ).grid(row=2, column=2, sticky="w", pady=(0, 6))
         self.tipo_var = ctk.StringVar(value="Entrada")
         self.selector = SelectorTipo(g, variable=self.tipo_var, command=self.set_tipo)
         self.selector.grid(row=3, column=2, sticky="w", pady=(0, 20))
 
-        acciones = ctk.CTkFrame(form, fg_color="transparent")
+        acciones = ctk.CTkFrame(self.form, fg_color="transparent")
         acciones.pack(fill="x", padx=28, pady=(0, 28))
-        self.msg = ctk.CTkLabel(
-            acciones, text="", font=FUENTES["texto"], text_color="#059669"
-        )
-        self.msg.pack(side="left")
         btns = ctk.CTkFrame(acciones, fg_color="transparent")
         btns.pack(side="right")
         boton_secundario(btns, "Cancelar", command=self.limpiar, width=120).pack(
             side="left", padx=(0, 12)
         )
-        boton_con_icono(
+        self.btn_guardar = boton_con_icono(
             btns, "Guardar cambios", "check", command=self.guardar, width=190
-        ).pack(side="left")
-
-        self.campos["numero"].bind("<FocusOut>", self.autollenar)
-        self.actual = None
-
-    def _campo(
-        self,
-        padre,
-        texto,
-        clave,
-        fila,
-        columna,
-        icono_nombre=None,
-        solo_lectura=False,
-        fecha=False,
-    ):
-        padx = (0, 16) if columna < 2 else (0, 0)
-        etiqueta(padre, texto, obligatorio=True).grid(
-            row=fila, column=columna, sticky="w", padx=padx, pady=(0, 6)
         )
-        if fecha:
-            contenedor, widget = campo_fecha(
-                padre, placeholder="", ancho=200, formato="%d/%m/%Y"
-            )
-        elif icono_nombre:
-            contenedor, widget = campo_con_icono(padre, icono_nombre, ancho=200)
-        else:
-            contenedor = widget = entrada(padre)
-        contenedor.grid(
-            row=fila + 1, column=columna, sticky="ew", padx=padx, pady=(0, 20)
-        )
-        if solo_lectura:
-            widget.configure(state="disabled")
-        self.campos[clave] = widget
+        self.btn_guardar.pack(side="left")
 
-    def _valor(self, clave):
-        w = self.campos[clave]
-        try:
-            return w.get()
-        except Exception:
-            return ""
+        self._recalcular_boton()
+        self.after(100, self.busqueda.enfocar)
 
-    def _poner(self, clave, valor):
-        w = self.campos[clave]
-        if clave == "fecha":
-            asignar_texto(w, valor)
+    # ---------------------------------------------------------------- helpers
+    def set_msg(self, texto, ok=True):
+        if not texto:
+            self.msg.pack_forget()
             return
+        self.msg.configure(
+            text=texto, text_color=("#059669" if ok else COLORES["pill_rojo_texto"])
+        )
+        self.msg.pack(anchor="w", padx=32, pady=(0, 4), after=self.filtros)
+
+    def val(self, clave):
+        campo = self.campos.get(clave)
+        return campo.get() if campo is not None else ""
+
+    def enter_en(self, campo):
         try:
-            w.configure(state="normal")
-            w.delete(0, "end")
-            w.insert(0, "" if valor is None else str(valor))
-            if clave in ("id", "nombre"):
-                w.configure(state="disabled")
-        except Exception:
-            pass
+            indice = self.orden.index(campo)
+        except ValueError:
+            return
+        if indice + 1 < len(self.orden):
+            self.orden[indice + 1].enfocar()
+        else:
+            self.guardar()
+
+    def _recalcular_boton(self):
+        if not hasattr(self, "btn_guardar"):
+            return
+        if self._guardando or self.actual is None:
+            self.btn_guardar.configure(state="disabled")
+            return
+        valido = all(campo.valido_para_boton() for campo in self.campos.values())
+        self.btn_guardar.configure(state="normal" if valido else "disabled")
+
+    def campo_cambiado(self, campo):
+        if self._consultando:
+            return
+        if campo.campo == "numero_empleado" and self.actual is not None:
+            self.campos["nombre"].set("")
+            self._cancelar_consulta()
+            if (
+                not campo.es_vacio()
+                and not campo._externo
+                and campo.valido_para_boton()
+            ):
+                self._consulta = self.after(300, self._consultar_empleado)
+        self._recalcular_boton()
+
+    def campo_salio(self, campo):
+        if (
+            campo.campo == "numero_empleado"
+            and self.actual is not None
+            and not self._consultando
+        ):
+            self._cancelar_consulta()
+            if not campo.es_vacio() and campo.valido_para_boton():
+                self._consultar_empleado()
+        self._recalcular_boton()
+
+    def _cancelar_consulta(self):
+        if self._consulta is not None:
+            try:
+                self.after_cancel(self._consulta)
+            except Exception:
+                pass
+            self._consulta = None
+
+    def _consultar_empleado(self):
+        self._consulta = None
+        campo = self.campos.get("numero_empleado")
+        if (
+            self._consultando
+            or campo is None
+            or campo.es_vacio()
+            or not campo.valido_para_boton()
+        ):
+            return
+        self._consultando = True
+        try:
+            persona = self.empleados.obtener(campo.get())
+            if persona:
+                if campo._externo:
+                    campo.marcar_error_externo("")
+                self.campos["nombre"].set(_nombre_completo(persona))
+            else:
+                self.campos["nombre"].set("")
+                campo.marcar_error_externo(val.MSG_NO_EXISTE_EMPLEADO)
+        except ErrorBD as exc:
+            self.campos["nombre"].set("")
+            campo.marcar_error_externo(str(exc))
+        finally:
+            self._consultando = False
+        self._recalcular_boton()
 
     def set_tipo(self, tipo):
         self.tipo_var.set(tipo)
         self.selector.set(tipo)
+        self._recalcular_boton()
 
+    # ---------------------------------------------------------------- búsqueda
     def buscar(self):
-        texto = self.id_entry.get().strip()
-        try:
-            cid = int(texto)
-        except Exception:
-            self.msg.configure(
-                text="Ingresa un ID numérico.", text_color=COLORES["pill_rojo_texto"]
-            )
+        self._cancelar_consulta()
+        if not self.busqueda.marcar_si_invalido():
+            self.limpiar(False)
+            if self.busqueda.es_vacio():
+                self.set_msg("Escribe el ID del checado.", ok=False)
+            self.busqueda.enfocar()
             return
+        cid = self.busqueda.get()
         try:
-            registro = self.checados.obtener(cid)
-        except Exception:
+            registro = self.checados.obtener(int(cid))
+        except ErrorBD as exc:
+            self.busqueda.marcar_error_externo(str(exc))
+            self.limpiar(False)
+            return
+        except (TypeError, ValueError):
             registro = None
         if not registro:
-            self.msg.configure(
-                text=f"No existe el checado {cid}.",
-                text_color=COLORES["pill_rojo_texto"],
-            )
+            self.busqueda.marcar_error_externo(val.MSG_NO_EXISTE_CHECADO)
+            self.limpiar(False)
+            self.set_msg(f"No existe el checado {cid}.", ok=False)
             return
+        self.busqueda.limpiar_error()
         self.actual = registro
-        self._poner("id", cid)
-        self._poner("numero", registro.get("numero_empleado", ""))
-        persona = self.empleados.obtener(registro.get("numero_empleado"))
-        self._poner(
-            "nombre", _nombre_completo(persona) or registro.get("nombre") or "—"
-        )
-        self._poner("fecha", _fecha_mostrar(registro.get("fecha")))
-        self._poner("hora", _hora_am_pm(registro.get("hora")))
-        self.set_tipo(registro.get("tipo", "Entrada"))
-        self.msg.configure(text=f"Checado {cid} cargado.", text_color="#059669")
+        self._mostrar_editor(registro)
+        self.set_msg(f"Checado {cid} cargado.")
+        self._recalcular_boton()
 
-    def autollenar(self, event=None):
-        numero = self._valor("numero").strip()
-        if not numero:
-            self._poner("nombre", "")
-            return
+    def _mostrar_editor(self, registro):
+        self.campos["id_checado"].set(str(registro.get("id") or ""))
+        self.campos["numero_empleado"].set(str(registro.get("numero_empleado") or ""))
+        self.campos["fecha"].set(str(registro.get("fecha") or ""))
+        self.campos["hora"].set(val.normalizar_hora(registro.get("hora") or ""))
+        self.set_tipo(registro.get("tipo", "Entrada"))
+        numero = str(registro.get("numero_empleado") or "")
+        nombre = registro.get("nombre") or ""
         try:
             persona = self.empleados.obtener(numero)
-        except Exception:
-            persona = None
-        self._poner("nombre", _nombre_completo(persona) or "No encontrado")
+            nombre = _nombre_completo(persona) or nombre
+        except ErrorBD:
+            pass
+        self.campos["nombre"].set(nombre)
+        self._recalcular_boton()
 
+    def limpiar(self, borrar_busqueda=True):
+        self._cancelar_consulta()
+        for campo in self.campos.values():
+            campo.set("")
+            campo.limpiar_error()
+        self.actual = None
+        if borrar_busqueda:
+            self.busqueda.set("")
+            self.busqueda.limpiar_error()
+        self.set_tipo("Entrada")
+        self.set_msg("")
+        self._recalcular_boton()
+        if borrar_busqueda:
+            self.busqueda.enfocar()
+
+    # ---------------------------------------------------------------- guardar
     def guardar(self):
+        if self._guardando:
+            return
+        if self.actual is None:
+            self.busqueda.marcar_error_externo(val.MSG_NO_EXISTE_CHECADO)
+            self.set_msg("Busca y carga un checado antes de guardar.", ok=False)
+            self.busqueda.enfocar()
+            return
+        self._cancelar_consulta()
+        for campo in self.campos.values():
+            campo.normalizar()
+
+        primero = None
+        hay_errores = False
+        for clave in ("numero_empleado", "fecha", "hora"):
+            campo = self.campos[clave]
+            if not campo.marcar_si_invalido():
+                hay_errores = True
+                if primero is None:
+                    primero = campo
+
+        ok_tipo, mensaje_tipo = val.validar("tipo", self.tipo_var.get())
+        if not ok_tipo:
+            hay_errores = True
+            self.set_msg(mensaje_tipo, ok=False)
+
+        numero = self.val("numero_empleado")
+        if not hay_errores:
+            try:
+                persona = self.empleados.obtener(numero)
+            except ErrorBD as exc:
+                self.campos["numero_empleado"].marcar_error_externo(str(exc))
+                self._recalcular_boton()
+                dialogos.error_guardado(self, mensaje=str(exc))
+                return
+            if not persona:
+                campo = self.campos["numero_empleado"]
+                campo.marcar_error_externo(val.MSG_NO_EXISTE_EMPLEADO)
+                hay_errores = True
+                if primero is None:
+                    primero = campo
+            else:
+                self.campos["nombre"].set(_nombre_completo(persona))
+
+        if hay_errores:
+            if primero is not None:
+                primero.enfocar()
+            self._recalcular_boton()
+            dialogos.error_guardado(self)
+            return
+
         if not dialogos.confirmar_modificar(self):
             return
-        registro = getattr(self, "actual", None)
-        if not registro:
-            dialogos.error_guardado(self)
-            return
-        datos = {
-            "fecha": self._valor("fecha").strip(),
-            "hora": self._valor("hora").strip(),
-            "tipo": self.tipo_var.get(),
-            "observacion": registro.get("observacion", ""),
-        }
-        numero = self._valor("numero").strip()
-        if numero and numero != str(registro.get("numero_empleado", "")):
-            if not self.empleados.obtener(numero):
-                dialogos.error_guardado(self)
-                return
-            datos["numero_empleado"] = numero
-        comprobacion = {
-            **datos,
-            "numero_empleado": numero or registro.get("numero_empleado", ""),
-        }
-        if not self.checados.validar_actualizacion(comprobacion):
-            dialogos.error_guardado(self)
-            return
-        try:
-            self.checados.actualizar(registro["id"], datos)
-            self.actual = self.checados.obtener(registro["id"]) or registro
-        except Exception:
-            dialogos.error_guardado(self)
-            return
-        dialogos.exito_guardado(self)
 
-    def limpiar(self):
-        self.actual = None
-        for clave in ("numero", "nombre", "fecha", "hora"):
-            self._poner(clave, "")
-        self.campos["id"].configure(state="normal")
-        self.campos["id"].delete(0, "end")
-        self.campos["id"].configure(state="disabled")
-        self.id_entry.delete(0, "end")
-        self.set_tipo("Entrada")
-        self.msg.configure(text="")
+        data = {
+            "numero_empleado": numero,
+            "fecha": self.val("fecha"),
+            "hora": self.val("hora"),
+            "tipo": self.tipo_var.get(),
+            "observacion": self.actual.get("observacion", ""),
+        }
+
+        self._guardando = True
+        self._recalcular_boton()
+        try:
+            ok, mensaje, errores = self.checados.guardar_formulario(
+                data, editar=True, cid=self.actual.get("id")
+            )
+        finally:
+            self._guardando = False
+
+        if not ok:
+            for clave, texto in errores.items():
+                campo = self.campos.get(clave)
+                if campo is not None:
+                    campo.marcar_error_externo(texto)
+            primero = next((self.campos[k] for k in errores if k in self.campos), None)
+            if primero is not None:
+                primero.enfocar()
+            self._recalcular_boton()
+            dialogos.error_guardado(self, mensaje=mensaje or None)
+            return
+
+        dialogos.exito_guardado(self)
+        self.actual = self.checados.obtener(self.actual.get("id")) or self.actual
+        self._mostrar_editor(self.actual)
+        self.set_msg(f"Checado {self.actual.get('id')} actualizado.")
+        self._recalcular_boton()

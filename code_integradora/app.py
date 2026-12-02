@@ -1,19 +1,16 @@
-﻿"""Punto de entrada de la app CADI: crea controladores, vistas y navegación."""
+"""Aplicación CADI: controladores, vistas y navegación."""
 
-import os
 import sys
-
-import customtkinter as ctk
 import tkinter
 
-# ensure local imports work when run from code_integradora
-sys.path.insert(0, os.path.dirname(__file__))
+import customtkinter as ctk
 
 from controllers.auth_controller import AuthController
 from controllers.camara_controller import CamaraController
 from controllers.checado_controller import ChecadoController
 from controllers.empleado_controller import EmpleadoController
 from controllers.reporte_controller import ReporteController
+from conexionBD import ErrorBD
 from views.ayuda_view import CentroAyuda
 from views.checados_eliminar_view import EliminarChecado
 from views.checados_historial_view import HistorialChecados
@@ -66,7 +63,14 @@ class App(ctk.CTk):
         self.checados = ChecadoController()
         self.reportes = ReporteController()
         self.camara = CamaraController()
-        self.empleados.inicializar()
+        self.bd_error = ""
+        try:
+            self.empleados.inicializar()
+        except ErrorBD as exc:
+            # Si MySQL está apagado la app sigue abierta y muestra el aviso en
+            # la pantalla de inicio de sesión, sin cerrar ni lanzar traceback.
+            self.bd_error = str(exc)
+            print(self.bd_error, file=sys.stderr)
         self._controllers = {
             "empleados": self.empleados,
             "checados": self.checados,
@@ -75,8 +79,8 @@ class App(ctk.CTk):
             "auth": self.auth,
         }
 
-        self.container = ctk.CTkFrame(self, fg_color=COLORES["fondo"])
-        self.container.pack(fill="both", expand=True)
+        self.raiz = ctk.CTkFrame(self, fg_color=COLORES["fondo"])
+        self.raiz.pack(fill="both", expand=True)
         self.show_login()
         # CustomTkinter revierte state("zoomed") si se aplica dentro de
         # __init__; se programa después de que termine de configurarse.
@@ -100,15 +104,13 @@ class App(ctk.CTk):
         self.destroy()
 
     def clear(self):
-        for w in self.container.winfo_children():
+        for w in self.raiz.winfo_children():
             w.destroy()
 
     def show_login(self):
         self.auth.cerrar_sesion()
         self.clear()
-        LoginView(self.container, self, **self._controllers).pack(
-            fill="both", expand=True
-        )
+        LoginView(self.raiz, self, **self._controllers).pack(fill="both", expand=True)
 
     def crear_vista(self, clave, master=None):
         """Único punto donde se instancian las vistas y se inyecta el controlador."""
@@ -130,7 +132,7 @@ class App(ctk.CTk):
 
     def show_main_shell(self, page_key):
         self.clear()
-        shell = ctk.CTkFrame(self.container, fg_color=COLORES["fondo"])
+        shell = ctk.CTkFrame(self.raiz, fg_color=COLORES["fondo"])
         shell.pack(fill="both", expand=True)
         if page_key in ("menu", "ayuda"):
             self.crear_vista(page_key, shell).pack(fill="both", expand=True)
@@ -160,8 +162,3 @@ class App(ctk.CTk):
 
     def logout(self):
         self.show_login()
-
-
-if __name__ == "__main__":
-    app = App()
-    app.mainloop()
