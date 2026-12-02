@@ -1,47 +1,23 @@
 """Pantalla Anexo: Tabla de demostración."""
 
 import customtkinter as ctk
-from datetime import datetime
 
 from views.theme import COLORES, FUENTES
 from views.components.ui import (
     tarjeta,
-    tarjeta_filtros,
     boton_primario,
-    boton_secundario,
     boton_con_icono,
-    boton_excel,
-    boton_pdf,
     campo_con_icono,
     entrada,
     etiqueta,
-    titulo_pagina,
-    pill,
-    icono,
-    barra_superior,
-    circulo_icono,
-    chip_boton,
     encabezado_pagina,
-    combo,
-    chip,
-    chip_tipo_fijo,
-    SelectorTipo,
 )
 from views.components.tabla import TablaDatos
-from views.components import dialogos
 from views.components.helpers import (
     BasePage,
     _limpio,
-    fecha_es,
-    hora_12h,
-    _nombre_completo,
-    _nombre_checado,
-    _recortar,
     _fecha_mostrar,
     _hora_mostrar,
-    _hora_am_pm,
-    exportar_excel,
-    exportar_pdf,
 )
 
 

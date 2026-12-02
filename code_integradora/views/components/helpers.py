@@ -47,7 +47,7 @@ def fecha_es(dt=None):
         "noviembre",
         "diciembre",
     ]
-    return f"{dias[dt.weekday()]}, {dt.day} de {meses[dt.month-1]} de {dt.year}"
+    return f"{dias[dt.weekday()]}, {dt.day} de {meses[dt.month - 1]} de {dt.year}"
 
 
 def hora_12h(dt=None, segundos=False):

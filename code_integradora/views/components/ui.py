@@ -11,7 +11,7 @@ import tkinter.font as tkfont
 import customtkinter as ctk
 from PIL import Image
 
-from views.theme import COLORES, FUENTES, FAMILIA, f
+from views.theme import COLORES, FUENTES, f
 from views.components.rutas import ruta_asset
 
 # CustomTkinter 6.0: CTkScrollbar._draw() ejecuta update_idletasks(); si el

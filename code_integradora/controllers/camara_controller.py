@@ -60,7 +60,7 @@ def _load_face_cascade(cv2):
     return None
 
 
-def _draw_panel(frame, lines, ok=False):
+def _draw_panel(cv2, frame, lines, ok=False):
     h, w = frame.shape[:2]
     overlay = frame.copy()
     cv2.rectangle(overlay, (10, 10), (w - 10, 40 + 30 * len(lines)), (30, 30, 30), -1)
@@ -150,7 +150,6 @@ def capture_faces(employee_id, name, num_samples=25):
             False,
             f"OpenCV/Numpy no disponible: {e}. Instala: pip install opencv-python numpy opencv-contrib-python",
         )
-    globals()["cv2"] = cv2
     _ensure()
     face_cascade = _load_face_cascade(cv2)
     if face_cascade is None or face_cascade.empty():
@@ -198,6 +197,7 @@ def capture_faces(employee_id, name, num_samples=25):
             warm += 1
             black = np.zeros((480, 640, 3), dtype=np.uint8)
             _draw_panel(
+                cv2,
                 black,
                 [
                     f"Capturando: {name} (No. {employee_id})",
@@ -219,6 +219,7 @@ def capture_faces(employee_id, name, num_samples=25):
             warm += 1
             display = frame.copy()
             _draw_panel(
+                cv2,
                 display,
                 [
                     f"Capturando: {name} (No. {employee_id})",
@@ -268,6 +269,7 @@ def capture_faces(employee_id, name, num_samples=25):
                 2,
             )
         _draw_panel(
+            cv2,
             display,
             [
                 f"Escaneando: {name} (No. {employee_id})",
@@ -357,7 +359,6 @@ def recognize_face():
             False,
             f"OpenCV/Numpy no disponible: {e}. Instala: pip install opencv-python numpy opencv-contrib-python",
         )
-    globals()["cv2"] = cv2
     if not os.path.exists(MODEL_PATH) or not hasattr(cv2, "face"):
         return (
             False,
@@ -408,6 +409,7 @@ def recognize_face():
             warm += 1
             black = np.zeros((480, 640, 3), dtype=np.uint8)
             _draw_panel(
+                cv2,
                 black,
                 [
                     "Escaneando asistencia",
@@ -426,6 +428,7 @@ def recognize_face():
         if not _valid_frame(frame):
             display = frame.copy()
             _draw_panel(
+                cv2,
                 display,
                 [
                     "Escaneando asistencia",
@@ -509,6 +512,7 @@ def recognize_face():
                     2,
                 )
         _draw_panel(
+            cv2,
             display,
             [
                 "Escaneando asistencia",
