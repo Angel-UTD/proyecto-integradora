@@ -31,7 +31,7 @@ class LoginView(BasePage):
         wrap = ctk.CTkFrame(self, fg_color=COLORES["fondo"])
         wrap.pack(fill="both", expand=True)
 
-        card = tarjeta(wrap, width=394, height=580)
+        card = tarjeta(wrap, width=394, height=650)
         card.place(relx=0.5, rely=0.5, anchor="center")
         card.pack_propagate(False)
 
