@@ -11,17 +11,22 @@ from controllers.checado_controller import ChecadoController
 from controllers.empleado_controller import EmpleadoController
 from controllers.reporte_controller import ReporteController
 from conexionBD import ErrorBD
+from models.checador_model import ChecadorModel
 from views.ayuda_view import CentroAyuda
+from views.checador_bienvenida_view import Bienvenida
+from views.checador_resultado_view import Resultado
 from views.checados_eliminar_view import EliminarChecado
 from views.checados_historial_view import HistorialChecados
 from views.checados_modificar_view import ModificarChecado
 from views.checados_registrar_view import RegistrarChecado
+from views.components import dialogos
 from views.components.sidebar import BarraLateral
 from views.login_view import LoginView
 from views.menu_view import MenuPrincipal
 from views.personal_actualizar_view import ActualizarPersonal
 from views.personal_consultar_view import ConsultarPersonal
 from views.personal_registrar_view import RegistrarPersonal
+from views.seleccion_rol_view import SeleccionRol
 from views.theme import COLORES
 
 ctk.set_appearance_mode("light")
@@ -55,7 +60,7 @@ class App(ctk.CTk):
         self.minsize(1100, 700)
         self.resizable(True, True)
         self.configure(fg_color=COLORES["fondo"])
-        # La X debe liberar la ventana aunque haya pendientes `after` de la UI.
+        # La X pide confirmación antes de cerrar.
         self.protocol("WM_DELETE_WINDOW", self.cerrar_aplicacion)
 
         self.auth = AuthController()
@@ -78,10 +83,12 @@ class App(ctk.CTk):
             "camara": self.camara,
             "auth": self.auth,
         }
+        # Lógica del lado "Usuario" (checar entrada/salida).
+        self.checador = ChecadorModel(self.checados, self.camara, self.empleados)
 
         self.raiz = ctk.CTkFrame(self, fg_color=COLORES["fondo"])
         self.raiz.pack(fill="both", expand=True)
-        self.show_login()
+        self.show_inicio()  # antes era self.show_login()
         # CustomTkinter revierte state("zoomed") si se aplica dentro de
         # __init__; se programa después de que termine de configurarse.
         self.after(200, self._maximizar)
@@ -100,13 +107,59 @@ class App(ctk.CTk):
             self.state("zoomed")
 
     def cerrar_aplicacion(self):
-        """Cierre limpio: BD y cámara no guardan handles persistentes."""
+        """Pide confirmación; si el diálogo falla, igual deja cerrar."""
+        try:
+            if not dialogos.confirmar_salir(
+                self, "Se cerrará el sistema. ¿Deseas continuar?"
+            ):
+                return
+        except Exception:
+            pass
         self.destroy()
 
     def clear(self):
         for w in self.raiz.winfo_children():
             w.destroy()
 
+    # ------------------------------------------------------------ lado Usuario
+    def show_inicio(self):
+        """Primera pantalla: Usuario o Administrador."""
+        self.auth.cerrar_sesion()
+        self.clear()
+        SeleccionRol(self.raiz, self).pack(fill="both", expand=True)
+
+    def mostrar(self, vista):
+        """Cambia la pantalla actual sin destruir la nueva."""
+        for hijo in self.raiz.winfo_children():
+            if hijo is not vista:
+                hijo.destroy()
+        vista.pack(fill="both", expand=True)
+
+    def mostrar_bienvenida(self):
+        self.mostrar(Bienvenida(self.raiz, self))
+
+    def hay_empleados(self):
+        """True si hay al menos un empleado registrado."""
+        try:
+            return bool(self.empleados.listar(""))
+        except ErrorBD:
+            return True  # si MySQL falla, el checado mostrará el error real
+
+    def registrar_checado(self, tipo, numero):
+        """Con número escrito usa el número; si está vacío usa la cámara."""
+        texto = "Mira a la cámara (Q para cancelar)..." if not numero else ""
+        self.mostrar(Resultado(self.raiz, self, "Un momento...", texto))
+        self.update()  # dibuja la pantalla antes de que se abra la cámara
+        try:
+            if numero:
+                ok, titulo, mensaje = self.checador.por_numero(numero, tipo)
+            else:
+                ok, titulo, mensaje = self.checador.por_rostro(tipo)
+        except Exception as error:
+            ok, titulo, mensaje = False, "Ocurrió un error", str(error)
+        self.mostrar(Resultado(self.raiz, self, titulo, mensaje, ok, volver=True))
+
+    # ------------------------------------------------------- lado Administrador
     def show_login(self):
         self.auth.cerrar_sesion()
         self.clear()
@@ -161,4 +214,10 @@ class App(ctk.CTk):
             self.render_page(key)
 
     def logout(self):
-        self.show_login()
+        """Pide confirmación y regresa a la pantalla Usuario/Administrador."""
+        try:
+            if not dialogos.confirmar_salir(self):
+                return
+        except Exception:
+            pass
+        self.show_inicio()

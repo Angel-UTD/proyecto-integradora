@@ -88,7 +88,8 @@ class ConsultarPersonal(BasePage):
             por_pagina=5,
         )
         self.tabla.grid(row=0, column=0, sticky="nsew", padx=(0, 24))
-
+        self.aviso_vacio = ctk.CTkFrame(self.tabla.body, fg_color="transparent")
+        boton_con_icono(self.aviso_vacio,"Registrar personal","user_plus",command=lambda: app.show_page("p_reg"),width=200,height=40,).pack(pady=(0, 12))
         self.detalle = ctk.CTkFrame(
             cuerpo,
             fg_color=COLORES["blanco"],
@@ -194,7 +195,7 @@ class ConsultarPersonal(BasePage):
             valor.configure(text="—")
 
     def _dibujar(self, seleccion=None):
-        filas = [
+        filas=[
             (
                 p.get("numero_empleado", ""),
                 _limpio(_nombre_completo(p)),
@@ -204,9 +205,14 @@ class ConsultarPersonal(BasePage):
         ]
         if filas:
             self.tabla.set_filas(filas, seleccion=seleccion)
+            return
+        if self.busqueda.get():
+            # Hay empleados, pero la búsqueda no encontró ninguno: sin botón.
+            self.tabla.limpiar("No se encontraron resultados")
         else:
-            self.tabla.limpiar("No hay personal registrado")
-            self._limpiar_detalle()
+            self.tabla.limpiar("No hay ningún empleado registrado...")
+            self.aviso_vacio.grid(row=1, column=0, sticky="w", padx=12)
+        self._limpiar_detalle()
 
     def buscar(self):
         if not self.busqueda.marcar_si_invalido():

@@ -9,7 +9,7 @@ from controllers import validaciones as val
 from views.components.campo_validado import CampoValidado
 from views.components.helpers import BasePage
 from views.components.rutas import ruta_asset
-from views.components.ui import boton_primario, tarjeta
+from views.components.ui import boton_primario, boton_secundario, tarjeta
 from views.theme import COLORES, FUENTES
 
 
@@ -30,7 +30,7 @@ class LoginView(BasePage):
         self._guardando = False
         wrap = ctk.CTkFrame(self, fg_color=COLORES["fondo"])
         wrap.pack(fill="both", expand=True)
-
+        boton_secundario(wrap, "Volver", command=app.show_inicio, width=110, height=40).place(x=32, y=32)
         card = tarjeta(wrap, width=394, height=650)
         card.place(relx=0.5, rely=0.5, anchor="center")
         card.pack_propagate(False)

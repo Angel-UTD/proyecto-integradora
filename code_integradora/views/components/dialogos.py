@@ -46,6 +46,16 @@ TEXTOS = {
         "icono_boton": "check",
         "texto_boton": "#FFFFFF",
     },
+    "confirmar_salir": {
+        "icono": "advertencia",
+        "titulo": "¿Salir del sistema?",
+        "mensaje": "Se cerrará tu sesión. ¿Deseas continuar?",
+        "cancelar": "Cancelar",
+        "aceptar": "Sí, salir",
+        "color": "#FF6B6B",
+        "icono_boton": "check",
+        "texto_boton": "#FFFFFF",
+    },
     "exito_guardado": {
         "icono": "exito",
         "titulo": "¡Guardado con éxito!",
@@ -351,6 +361,20 @@ def confirmar_modificar(parent):
         texto_color_aceptar=cfg["texto_boton"],
     ).mostrar()
 
+def confirmar_salir(parent, mensaje=None):
+    cfg = TEXTOS["confirmar_salir"]
+    return VentanaModal(
+        parent,
+        titulo=cfg["titulo"],
+        mensaje=mensaje or cfg["mensaje"],
+        icono_nombre=cfg["icono"],
+        es_confirmacion=True,
+        texto_aceptar=cfg["aceptar"],
+        texto_cancelar=cfg["cancelar"],
+        color_aceptar=cfg["color"],
+        icono_aceptar=cfg["icono_boton"],
+        texto_color_aceptar=cfg["texto_boton"],
+    ).mostrar()
 
 def confirmar_generar(parent, tipo):
     clave = "generar_pdf" if str(tipo).lower() == "pdf" else "generar_excel"
