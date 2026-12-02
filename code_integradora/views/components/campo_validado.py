@@ -17,7 +17,7 @@ from views.theme import COLORES, FUENTES, f
 
 ROJO = COLORES["obligatorio"]
 BORDE_NORMAL = COLORES["borde_input"]
-ANCHO_BORDE_ERROR = 1.5
+ANCHO_BORDE_ERROR = 1
 
 _MSG_CAMPO = {
     "numero_empleado": val.MSG_SOLO_NUMEROS,

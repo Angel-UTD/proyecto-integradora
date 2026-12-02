@@ -89,7 +89,6 @@ _ALIAS = {
     "10_cerrar_sesion": "logout",
     "guia": "document_list",
     "pregunta": "question",
-    # La burbuja de chat (question.png) no es el ícono del mockup.
     "preguntas": "help",
     "soporte": "headset",
     "chevron-down": "chevron_down",
@@ -199,7 +198,7 @@ def boton_secundario(parent, text, command=None, **kwargs):
 
 
 def boton_volver(parent, app, **kwargs):
-    """Botón de regreso 46x40 del encabezado de las pantallas 03-10."""
+    #Botón de regreso 46x40 del encabezado de las pantallas 03-10.
     params = dict(width=46, height=40, border_spacing=0)
     params.update(kwargs)
     return boton_secundario(
@@ -230,7 +229,7 @@ def boton_con_icono(
 
 
 def barra_superior(parent, app, texto="Control de asistencia"):
-    """Barra roja de 72 px usada por el menú principal y el Centro de Ayuda."""
+    #Barra roja de 72 px usada por el menú principal y el Centro de Ayuda.
     top = ctk.CTkFrame(
         parent,
         fg_color=COLORES["rojo"],

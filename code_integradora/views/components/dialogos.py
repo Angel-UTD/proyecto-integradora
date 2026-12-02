@@ -13,9 +13,8 @@ import customtkinter as ctk
 from views.theme import COLORES, f
 from views.components.ui import icono
 
-# ---------------------------------------------------------------------------
 # Textos del Figma (únicos puntos a editar)
-# ---------------------------------------------------------------------------
+
 TEXTOS = {
     "comun": {
         "aceptar": "Aceptar",

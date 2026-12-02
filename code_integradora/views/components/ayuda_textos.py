@@ -110,7 +110,7 @@ PREGUNTAS = (
     },
 )
 
-# Datos del administrador: se editan aquí, nunca dentro de la pantalla.
+# Datos del administrador
 CONTACTO = {
     "correo": "soporte@secundaria.edu.mx",
     "telefono": "618 123 4567",
