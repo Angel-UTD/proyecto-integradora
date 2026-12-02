@@ -62,11 +62,15 @@ class CampoValidado(ctk.CTkFrame):
         mostrar_etiqueta=True,
         password=False,
         valor_inicial=None,
+        solo_lectura=False,
+        al_enter=None,
     ):
         super().__init__(master, fg_color="transparent")
         self.campo = campo
         self.formulario = formulario
         self.tipo = tipo
+        self.solo_lectura = bool(solo_lectura)
+        self._al_enter_cb = al_enter
         regla = val.REGLAS.get(campo, {})
         self.obligatorio = (
             bool(regla.get("obligatorio", True))
@@ -161,6 +165,11 @@ class CampoValidado(ctk.CTkFrame):
         self._entry.bind("<Return>", self._al_enter)
         self._entry.bind("<FocusOut>", self._al_salir)
         self._entry.bind("<<Paste>>", self._marcar_pegado)
+        if self.solo_lectura:
+            try:
+                self._entry.configure(state="readonly")
+            except Exception:
+                pass
 
     # ------------------------------------------------------------------ valor
     def _texto_actual(self):
@@ -400,7 +409,9 @@ class CampoValidado(ctk.CTkFrame):
         self._actualizar_estado()
 
     def _al_enter(self, _evento=None):
-        if self.formulario is not None and hasattr(self.formulario, "enter_en"):
+        if self._al_enter_cb is not None:
+            self._al_enter_cb()
+        elif self.formulario is not None and hasattr(self.formulario, "enter_en"):
             self.formulario.enter_en(self)
         return "break"
 
