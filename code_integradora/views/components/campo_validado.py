@@ -13,7 +13,7 @@ import customtkinter as ctk
 from controllers import validaciones as val
 from views.components.calendario import Calendario
 from views.components.ui import campo_con_icono, combo, entrada, etiqueta
-from views.theme import COLORES, f
+from views.theme import COLORES, FUENTES, f
 
 ROJO = COLORES["obligatorio"]
 BORDE_NORMAL = COLORES["borde_input"]
@@ -64,6 +64,8 @@ class CampoValidado(ctk.CTkFrame):
         valor_inicial=None,
         solo_lectura=False,
         al_enter=None,
+        contador=False,
+        alto=80,
     ):
         super().__init__(master, fg_color="transparent")
         self.campo = campo
@@ -71,6 +73,9 @@ class CampoValidado(ctk.CTkFrame):
         self.tipo = tipo
         self.solo_lectura = bool(solo_lectura)
         self._al_enter_cb = al_enter
+        self._placeholder = str(placeholder or "")
+        self._con_placeholder = tipo == "texto_largo" and bool(self._placeholder)
+        self._contador_lbl = None
         regla = val.REGLAS.get(campo, {})
         self.obligatorio = (
             bool(regla.get("obligatorio", True))
@@ -108,19 +113,66 @@ class CampoValidado(ctk.CTkFrame):
             height=16,
         )
         self.msg.grid(row=0, column=1, sticky="e", padx=(8, 0))
+        if contador:
+            maximo = val.REGLAS.get(campo, {}).get("max", "")
+            self._contador_lbl = ctk.CTkLabel(
+                fila,
+                text=f"0/{maximo}",
+                font=f(11, "regular"),
+                text_color=COLORES["aux"],
+                anchor="e",
+                height=16,
+            )
+            self._contador_lbl.grid(row=0, column=2, sticky="e", padx=(8, 0))
 
         cuerpo = ctk.CTkFrame(self, fg_color="transparent")
         cuerpo.pack(fill="x", pady=(6, 0))
-        self._construir(cuerpo, tipo, valores, placeholder, icono, ancho, password)
+        self._construir(
+            cuerpo, tipo, valores, placeholder, icono, ancho, password, alto
+        )
 
         if valor_inicial is not None:
             self.set(valor_inicial)
         else:
             self._previo = self._texto_actual()
+        self._actualizar_contador()
         self._actualizar_estado()
 
     # ------------------------------------------------------------------ build
-    def _construir(self, cuerpo, tipo, valores, placeholder, icono, ancho, password):
+    def _construir(
+        self, cuerpo, tipo, valores, placeholder, icono, ancho, password, alto=80
+    ):
+        if tipo == "texto_largo":
+            self._widget = ctk.CTkTextbox(
+                cuerpo,
+                height=alto,
+                border_width=1,
+                border_color=BORDE_NORMAL,
+                fg_color=COLORES["blanco"],
+                corner_radius=4,
+                font=FUENTES["texto"],
+                text_color=COLORES["texto"],
+                wrap="word",
+            )
+            self._widget.pack(fill="x")
+            self._borde = self._widget
+            self._entry = self._widget
+            self._borde_ancho_normal = 1
+            self._widget.bind("<KeyRelease>", self._al_escribir_texto)
+            self._widget.bind("<FocusIn>", self._texto_focus_in)
+            self._widget.bind("<FocusOut>", self._texto_focus_out)
+            self._widget.bind("<<Paste>>", self._marcar_pegado)
+            self._widget.bind("<Return>", self._al_enter)
+            try:
+                self._widget._textbox.configure(insertbackground=COLORES["texto"])
+            except Exception:
+                pass
+            if self.solo_lectura:
+                self._widget.configure(state="disabled")
+            if self._con_placeholder:
+                self._escribir_texto(self._placeholder, color_aux=True)
+            return
+
         if tipo == "combo":
             self._widget = combo(cuerpo, list(valores or []), ancho=ancho)
             self._widget.pack(fill="x")
@@ -173,6 +225,13 @@ class CampoValidado(ctk.CTkFrame):
 
     # ------------------------------------------------------------------ valor
     def _texto_actual(self):
+        if self.tipo == "texto_largo":
+            if self._widget is None:
+                return ""
+            texto = self._widget.get("1.0", "end-1c")
+            if self._con_placeholder and texto == self._placeholder:
+                return ""
+            return texto.strip()
         if self._widget is not None and self.tipo == "combo":
             return str(self._widget.get() or "").strip()
         return str(self._var.get() if self._var is not None else "").strip()
@@ -191,11 +250,20 @@ class CampoValidado(ctk.CTkFrame):
     def set(self, valor):
         """Carga un valor sin disparar avisos de tecleo."""
         texto = "" if valor is None else str(valor)
+        self._cancelar_temporal()
+        self._temporal = False
         self._ajustando = True
         self._tocado = False
         try:
             self._externo = ""
-            if self.tipo == "combo":
+            if self.tipo == "texto_largo":
+                if texto:
+                    self._escribir_texto(texto)
+                elif self._con_placeholder:
+                    self._escribir_texto(self._placeholder, color_aux=True)
+                else:
+                    self._escribir_texto("")
+            elif self.tipo == "combo":
                 if self._widget is not None:
                     self._widget.set(texto or self._inicial)
             elif self.campo == "telefono":
@@ -213,6 +281,7 @@ class CampoValidado(ctk.CTkFrame):
             self._previo = self._texto_actual()
         finally:
             self._ajustando = False
+        self._actualizar_contador()
         self._actualizar_estado()
 
     def es_vacio(self):
@@ -243,15 +312,19 @@ class CampoValidado(ctk.CTkFrame):
         if self._entry is not None:
             self._entry.focus_set()
             return
-        if self._widget is not None:
-            try:
-                self._widget.focus_set()
-            except Exception:
-                pass
 
     def normalizar(self):
         """Corrige el valor al salir o antes de guardar."""
-        if self.tipo == "combo":
+        if self.tipo in ("combo", "texto_largo"):
+            if self.tipo == "texto_largo":
+                texto = self._texto_actual()
+                if texto:
+                    limpio = val.normalizar(self.campo, texto)
+                    if limpio != texto:
+                        self._escribir_texto(limpio)
+                    self._previo = limpio
+                    self._actualizar_contador()
+                    self._actualizar_estado()
             return
         texto = self._texto_actual()
         if not texto:
@@ -385,6 +458,60 @@ class CampoValidado(ctk.CTkFrame):
 
     def _fin_pegado(self):
         self._pegando = False
+
+    # ---------------------------------------------------------- texto largo
+    def _escribir_texto(self, texto, color_aux=False):
+        if self._widget is None or self.tipo != "texto_largo":
+            return
+        self._ajustando = True
+        try:
+            self._widget.delete("1.0", "end")
+            if texto:
+                self._widget.insert("1.0", texto)
+            self._widget.configure(
+                text_color=COLORES["aux"] if color_aux else COLORES["texto"]
+            )
+            try:
+                self._widget._textbox.mark_set("insert", "end")
+            except Exception:
+                pass
+        finally:
+            self._ajustando = False
+
+    def _texto_focus_in(self, _evento=None):
+        if self._con_placeholder and self._widget is not None:
+            if self._widget.get("1.0", "end-1c") == self._placeholder:
+                self._escribir_texto("")
+        self._previo = self._widget.get("1.0", "end-1c") if self._widget else ""
+
+    def _texto_focus_out(self, _evento=None):
+        self._al_salir(_evento)
+        if self._con_placeholder and not self._texto_actual():
+            self._escribir_texto(self._placeholder, color_aux=True)
+        self._actualizar_contador()
+
+    def _al_escribir_texto(self, _evento=None):
+        if self._ajustando or self.tipo != "texto_largo" or self._widget is None:
+            return
+        nuevo = self._widget.get("1.0", "end-1c")
+        pegado = self._pegando or (len(nuevo) - len(self._previo) > 1)
+        limpio = val.filtrar(self.campo, nuevo)
+        if limpio != nuevo:
+            self._escribir_texto(limpio)
+            mensaje = self._mensaje_filtro(nuevo, limpio, pegado)
+            if mensaje:
+                self._parpadear(mensaje)
+            nuevo = limpio
+        self._previo = nuevo
+        self._externo = ""
+        self._actualizar_contador()
+        self._actualizar_estado()
+
+    def _actualizar_contador(self):
+        if self._contador_lbl is None:
+            return
+        maximo = val.REGLAS.get(self.campo, {}).get("max", "")
+        self._contador_lbl.configure(text=f"{len(self._texto_actual())}/{maximo}")
 
     # ------------------------------------------------------------------ salida
     def _al_salir(self, _evento=None):

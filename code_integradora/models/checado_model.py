@@ -100,6 +100,30 @@ class ChecadoModel:
             finally:
                 cur.close()
 
+    def existe_duplicado(self, numero, fecha, hora, tipo, excluir=None):
+        """True si ya hay un checado vigente con esos mismos datos."""
+        sql = (
+            "SELECT 1 FROM checados WHERE numero_empleado = %s "
+            "AND fecha = %s AND hora = %s AND tipo = %s AND estado = 'vigente' "
+        )
+        params = [
+            numero,
+            fecha_bd(fecha),
+            hora_bd(hora),
+            _tipo_bd(tipo),
+        ]
+        if excluir not in (None, ""):
+            sql += "AND id_checados <> %s "
+            params.append(excluir)
+        sql += "LIMIT 1"
+        with conexion() as conn:
+            cur = conn.cursor()
+            try:
+                cur.execute(sql, tuple(params))
+                return cur.fetchone() is not None
+            finally:
+                cur.close()
+
     def registrar(self, data):
         with conexion() as conn:
             cur = conn.cursor()

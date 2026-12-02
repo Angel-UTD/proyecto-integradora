@@ -1,8 +1,14 @@
 """Controlador de Checados: validaciones y acceso al modelo."""
 
+from conexionBD import ErrorBD
 from controllers import validaciones as val
 from models.checado_model import ChecadoModel
 from models.empleado_model import EmpleadoModel
+
+
+def _errno(exc):
+    causa = getattr(exc, "__cause__", None)
+    return getattr(causa, "errno", None)
 
 
 class ChecadoController:
@@ -44,6 +50,73 @@ class ChecadoController:
     def validar_rango(desde, hasta):
         """Rango de fechas del historial: válido y ordenado."""
         return val.rango_valido(desde, hasta)
+
+    def existe_duplicado(self, numero, fecha, hora, tipo, excluir=None):
+        return self.modelo.existe_duplicado(numero, fecha, hora, tipo, excluir)
+
+    def validar_checado(self, data, editar=False, cid=None):
+        """Valida el checado y sus dependencias; devuelve errores por campo."""
+        ok, mensaje, errores = val.validar_formulario("checado", data)
+        if errores:
+            return ok, mensaje, errores
+
+        numero = str(data.get("numero_empleado") or "").strip()
+        try:
+            if not self.empleados.obtener(numero):
+                errores["numero_empleado"] = val.MSG_NO_EXISTE_EMPLEADO
+        except ErrorBD as exc:
+            return False, str(exc), {}
+
+        if not errores:
+            try:
+                if self.modelo.existe_duplicado(
+                    numero,
+                    data.get("fecha"),
+                    data.get("hora"),
+                    data.get("tipo"),
+                    excluir=cid,
+                ):
+                    errores["hora"] = val.MSG_CHECADO_DUPLICADO
+            except ErrorBD as exc:
+                return False, str(exc), {}
+
+        if errores:
+            return False, val.MSG_REVISA, errores
+        return True, "", {}
+
+    def guardar_formulario(self, data, editar=False, cid=None):
+        """Valida todo, guarda y traduce los errores de MySQL a campos."""
+        ok, mensaje, errores = self.validar_checado(data, editar=editar, cid=cid)
+        if not ok:
+            return False, mensaje, errores
+
+        try:
+            if editar:
+                resultado = self.modelo.actualizar(cid, data)
+                if not resultado:
+                    return (
+                        False,
+                        val.MSG_REVISA,
+                        {"id_checado": val.MSG_ID},
+                    )
+            else:
+                self.modelo.registrar(data)
+        except ErrorBD as exc:
+            codigo = _errno(exc)
+            if codigo == 1452:
+                return (
+                    False,
+                    val.MSG_REVISA,
+                    {"numero_empleado": val.MSG_NO_EXISTE_EMPLEADO},
+                )
+            if codigo == 1406:
+                return (
+                    False,
+                    val.MSG_REVISA,
+                    {"observacion": val.MSG_MAX_OBSERVACION},
+                )
+            return False, str(exc), {}
+        return True, "Guardado", {}
 
     def registrar(self, data):
         return self.modelo.registrar(data)

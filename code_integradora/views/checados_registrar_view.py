@@ -3,89 +3,32 @@
 import customtkinter as ctk
 from datetime import datetime
 
-from views.theme import COLORES, FUENTES, f
+from conexionBD import ErrorBD
 from controllers import validaciones as val
-from views.components.ui import (
-    tarjeta,
-    tarjeta_filtros,
-    boton_primario,
-    boton_secundario,
-    boton_con_icono,
-    boton_excel,
-    boton_pdf,
-    campo_con_icono,
-    campo_fecha,
-    entrada,
-    etiqueta,
-    titulo_pagina,
-    pill,
-    icono,
-    barra_superior,
-    circulo_icono,
-    chip_boton,
-    encabezado_pagina,
-    combo,
-    chip,
-    chip_tipo_fijo,
-    SelectorTipo,
-)
-from views.components.tabla import TablaDatos
-from views.components.calendario import asignar_texto, fecha_de
 from views.components import dialogos
-
-
-def _hora_valida(texto):
-    """Acepta 07:02 a. m., 2:03 p. m., 14:00 y 14:00:00 sin depender del idioma."""
-    valor = str(texto or "").strip().lower()
-    for original, corto in (
-        ("a. m.", "am"),
-        ("p. m.", "pm"),
-        ("a.m.", "am"),
-        ("p.m.", "pm"),
-    ):
-        valor = valor.replace(original, corto)
-    valor = " ".join(valor.split())
-    meridiano = ""
-    if valor.endswith(" am"):
-        valor, meridiano = valor[:-3].strip(), "am"
-    elif valor.endswith(" pm"):
-        valor, meridiano = valor[:-3].strip(), "pm"
-    partes = valor.split(":")
-    try:
-        horas, minutos = int(partes[0]), int(partes[1])
-        segundos = int(partes[2]) if len(partes) > 2 else 0
-    except (ValueError, IndexError):
-        return False
-    if len(partes) > 3 or not (0 <= minutos <= 59 and 0 <= segundos <= 59):
-        return False
-    if meridiano:
-        if not 1 <= horas <= 12:
-            return False
-        if meridiano == "pm" and horas != 12:
-            horas += 12
-        elif meridiano == "am" and horas == 12:
-            horas = 0
-    return 0 <= horas <= 23
-
-
+from views.components.campo_validado import CampoValidado
 from views.components.helpers import (
     BasePage,
-    _limpio,
     fecha_es,
     hora_12h,
     _nombre_completo,
     _nombre_checado,
     _recortar,
-    _fecha_mostrar,
     _hora_mostrar,
-    _hora_am_pm,
-    exportar_excel,
-    exportar_pdf,
 )
+from views.components.ui import (
+    SelectorTipo,
+    boton_con_icono,
+    boton_secundario,
+    chip_tipo_fijo,
+    encabezado_pagina,
+    tarjeta,
+)
+from views.theme import COLORES, FUENTES
 
 
 class RegistrarChecado(BasePage):
-    OBS_PLACEHOLDER = "Escribe una observación..."
+    """CHECADOS > Registrar: empleado, fecha, hora, tipo y observación."""
 
     def __init__(
         self,
@@ -99,6 +42,10 @@ class RegistrarChecado(BasePage):
     ):
         super().__init__(master, app, empleados, checados, reportes, camara, auth)
         self._tick_id = None
+        self._consulta = None
+        self._consultando = False
+        self._guardando = False
+
         wrap = ctk.CTkFrame(self, fg_color="transparent")
         wrap.pack(fill="both", expand=True)
         encabezado_pagina(
@@ -122,34 +69,31 @@ class RegistrarChecado(BasePage):
         lf = ctk.CTkFrame(left, fg_color="transparent")
         lf.pack(fill="both", expand=True, padx=28, pady=28)
 
-        self.bordes = {}
-        self.errores = {}
+        self.campos = {}
+        self.orden = []
 
-        def mensaje_error(padre, clave):
-            etiqueta_error = ctk.CTkLabel(
-                padre,
-                text="",
-                font=FUENTES["detalle_label"],
-                text_color=COLORES["obligatorio"],
-                anchor="w",
-            )
-            etiqueta_error.pack(anchor="w", pady=(0, 8))
-            etiqueta_error.pack_forget()
-            self.errores[clave] = etiqueta_error
-
-        etiqueta(lf, "Número de empleado", obligatorio=True).pack(anchor="w")
-        marco_num, self.emp_num = campo_con_icono(
-            lf, "user", placeholder="Ej. 1007", ancho=300
+        self.campos["numero_empleado"] = CampoValidado(
+            lf,
+            "numero_empleado",
+            "Número de empleado",
+            formulario=self,
+            tipo="icono",
+            icono="user",
+            placeholder="Ej. 1007",
+            ancho=300,
         )
-        marco_num.pack(fill="x", pady=(0, 14))
-        self.bordes["numero"] = marco_num
-        mensaje_error(lf, "numero")
-        self.emp_num.bind("<FocusOut>", lambda e: self.autollenar())
-        self.emp_num.bind("<KeyRelease>", lambda e: self._limpiar_error("numero"))
+        self.campos["numero_empleado"].pack(fill="x", pady=(0, 14))
+        self.orden.append(self.campos["numero_empleado"])
 
-        etiqueta(lf, "Nombre del empleado", obligatorio=True).pack(anchor="w")
-        self.emp_nom = entrada(lf, placeholder="Se rellena automáticamente")
-        self.emp_nom.pack(fill="x", pady=(0, 14))
+        self.campos["nombre"] = CampoValidado(
+            lf,
+            "nombre",
+            "Nombre del empleado",
+            formulario=self,
+            placeholder="Se rellena automáticamente",
+            solo_lectura=True,
+        )
+        self.campos["nombre"].pack(fill="x", pady=(0, 14))
 
         fila = ctk.CTkFrame(lf, fg_color="transparent")
         fila.pack(fill="x")
@@ -159,58 +103,55 @@ class RegistrarChecado(BasePage):
         colh = ctk.CTkFrame(fila, fg_color="transparent")
         colf.grid(row=0, column=0, sticky="ew", padx=(0, 8))
         colh.grid(row=0, column=1, sticky="ew", padx=(8, 0))
-        etiqueta(colf, "Fecha", obligatorio=True).pack(anchor="w")
-        marco_f, self.fecha_e = campo_fecha(
+
+        self.campos["fecha"] = CampoValidado(
             colf,
+            "fecha",
+            "Fecha",
+            formulario=self,
+            tipo="fecha",
             placeholder="aaaa/mm/dd",
             ancho=220,
-            formato="%Y/%m/%d",
-            al_cambiar=lambda: self._limpiar_error("fecha"),
         )
-        marco_f.pack(fill="x", pady=(0, 14))
-        self.bordes["fecha"] = marco_f
-        mensaje_error(colf, "fecha")
-        etiqueta(colh, "Hora", obligatorio=True).pack(anchor="w")
-        marco_h, self.hora_e = campo_con_icono(
-            colh, "timer", placeholder="07:02 a. m.", ancho=220
-        )
-        marco_h.pack(fill="x", pady=(0, 14))
-        self.bordes["hora"] = marco_h
-        mensaje_error(colh, "hora")
-        self.hora_e.bind("<KeyRelease>", lambda e: self._limpiar_error("hora"))
-        for entry, clave in ((self.emp_num, "numero"), (self.hora_e, "hora")):
-            interno = getattr(entry, "_entry", None)
-            if interno is not None:
-                interno.bind("<KeyRelease>", lambda e, k=clave: self._limpiar_error(k))
-        self.set_now()
+        self.campos["fecha"].pack(fill="x")
+        self.orden.append(self.campos["fecha"])
 
-        etiqueta(lf, "Tipo de registro", obligatorio=True).pack(anchor="w")
+        self.campos["hora"] = CampoValidado(
+            colh,
+            "hora",
+            "Hora",
+            formulario=self,
+            tipo="icono",
+            icono="timer",
+            placeholder="07:02 a. m.",
+            ancho=220,
+        )
+        self.campos["hora"].pack(fill="x")
+        self.orden.append(self.campos["hora"])
+
+        ctk.CTkLabel(
+            lf,
+            text="Tipo de registro",
+            font=FUENTES["label"],
+            text_color=COLORES["texto"],
+            anchor="w",
+        ).pack(anchor="w", pady=(18, 0))
         self.tipo_var = ctk.StringVar(value="Entrada")
         self.selector = SelectorTipo(lf, variable=self.tipo_var, command=self.set_tipo)
         self.selector.pack(anchor="w", pady=(6, 14))
 
-        etiqueta(lf, "Observaciones (opcional)").pack(anchor="w")
-        self.obs = ctk.CTkTextbox(
+        self.campos["observacion"] = CampoValidado(
             lf,
-            height=80,
-            border_width=1,
-            border_color=COLORES["borde_input"],
-            fg_color=COLORES["blanco"],
-            corner_radius=4,
-            font=FUENTES["texto"],
-            text_color=COLORES["texto"],
+            "observacion",
+            "Observaciones (opcional)",
+            formulario=self,
+            tipo="texto_largo",
+            placeholder="Escribe una observación...",
+            contador=True,
+            alto=80,
         )
-        self.obs.pack(fill="x", pady=(6, 16))
-        self.bordes["observacion"] = self.obs
-        mensaje_error(lf, "observacion")
-        self.obs.bind("<KeyRelease>", lambda e: self._limpiar_error("observacion"))
-        self._poner_placeholder_obs()
-        self.obs.bind("<FocusIn>", self._obs_focus_in)
-        self.obs.bind("<FocusOut>", self._obs_focus_out)
-        try:
-            self.obs._textbox.configure(insertbackground=COLORES["texto"])
-        except Exception:
-            pass
+        self.campos["observacion"].pack(fill="x", pady=(0, 16))
+        self.orden.append(self.campos["observacion"])
 
         acciones = ctk.CTkFrame(lf, fg_color="transparent")
         acciones.pack(fill="x")
@@ -218,7 +159,6 @@ class RegistrarChecado(BasePage):
         acciones.grid_columnconfigure(1, weight=1)
         acciones.grid_columnconfigure(2, weight=0)
         acciones.grid_columnconfigure(3, weight=0)
-        # OpenCV: se conserva el reconocimiento facial en la misma fila.
         boton_con_icono(
             acciones,
             "Registrar con cámara",
@@ -231,19 +171,28 @@ class RegistrarChecado(BasePage):
         boton_secundario(
             acciones, "Cancelar", command=self.limpiar, width=100, height=40
         ).grid(row=0, column=2, sticky="e", padx=(0, 12))
-        boton_con_icono(
+        self.btn_guardar = boton_con_icono(
             acciones,
             "Registrar checado",
             "check",
             command=self.registrar,
             width=189,
             height=40,
-        ).grid(row=0, column=3, sticky="e")
-        # Los mensajes de OpenCV se muestran debajo solo cuando existen.
+        )
+        self.btn_guardar.grid(row=0, column=3, sticky="e")
+
         self.msg = ctk.CTkLabel(
             lf, text="", font=FUENTES["texto"], text_color="#059669"
         )
 
+        self._construir_panel_derecho(right)
+        self.set_now()
+        self._recalcular_boton()
+        self.after(100, self.campos["numero_empleado"].enfocar)
+        self.tick()
+
+    # ------------------------------------------------------------------ panel
+    def _construir_panel_derecho(self, right):
         rf = ctk.CTkFrame(right, fg_color="transparent")
         rf.pack(fill="both", expand=True, padx=20, pady=20)
         ctk.CTkLabel(
@@ -262,7 +211,7 @@ class RegistrarChecado(BasePage):
         self.date_lbl = ctk.CTkLabel(
             rf,
             text=fecha_es(),
-            font=f(13, "regular"),
+            font=FUENTES["detalle_label"],
             text_color=COLORES["texto_secundario"],
         )
         self.date_lbl.pack(anchor="w", pady=(0, 16))
@@ -278,9 +227,8 @@ class RegistrarChecado(BasePage):
         self.list_frame = ctk.CTkFrame(rf, fg_color="transparent")
         self.list_frame.pack(fill="x", pady=(6, 0))
         self.refresh_list()
-        self.tick()
 
-    # ------------------------------------------------------------- helpers
+    # ---------------------------------------------------------------- helpers
     def set_msg(self, texto, ok=True):
         if not texto:
             self.msg.pack_forget()
@@ -290,87 +238,91 @@ class RegistrarChecado(BasePage):
         )
         self.msg.pack(anchor="w", fill="x", pady=(8, 0))
 
-    def _poner_placeholder_obs(self):
-        self.obs.delete("1.0", "end")
-        self.obs.insert("1.0", self.OBS_PLACEHOLDER)
-        self.obs.configure(text_color=COLORES["aux"])
+    def val(self, clave):
+        campo = self.campos.get(clave)
+        return campo.get() if campo is not None else ""
 
-    def _obs_focus_in(self, _evento=None):
-        if self.obs.get("1.0", "end").strip() == self.OBS_PLACEHOLDER:
-            self.obs.delete("1.0", "end")
-            self.obs.configure(text_color=COLORES["texto"])
-
-    def _obs_focus_out(self, _evento=None):
-        if not self.obs.get("1.0", "end").strip():
-            self._poner_placeholder_obs()
-
-    def observable(self):
-        texto = self.obs.get("1.0", "end").strip()
-        return "" if texto == self.OBS_PLACEHOLDER else texto
-
-    # --- validación visible por campo -------------------------------------
-    def _limpiar_error(self, clave):
-        mensaje = self.errores.get(clave)
-        if mensaje is None:
+    def enter_en(self, campo):
+        try:
+            indice = self.orden.index(campo)
+        except ValueError:
             return
-        mensaje.configure(text="")
-        mensaje.pack_forget()
-        self.bordes[clave].configure(border_color=COLORES["borde_input"])
+        if indice + 1 < len(self.orden):
+            self.orden[indice + 1].enfocar()
+        else:
+            self.registrar()
 
-    def _limpiar_errores(self):
-        for clave in list(self.errores):
-            self._limpiar_error(clave)
+    def _recalcular_boton(self):
+        if not hasattr(self, "btn_guardar"):
+            return
+        if self._guardando:
+            self.btn_guardar.configure(state="disabled")
+            return
+        valido = all(campo.valido_para_boton() for campo in self.campos.values())
+        self.btn_guardar.configure(state="normal" if valido else "disabled")
 
-    def _mostrar_errores(self, errores):
-        self._limpiar_errores()
-        for clave, texto in errores.items():
-            self.errores[clave].configure(text=texto)
-            self.errores[clave].pack(anchor="w", pady=(0, 8))
-            self.bordes[clave].configure(border_color=COLORES["obligatorio"])
+    def campo_cambiado(self, campo):
+        if self._consultando:
+            return
+        if campo.campo == "numero_empleado":
+            if "nombre" in self.campos:
+                self.campos["nombre"].set("")
+            self._cancelar_consulta()
+            if (
+                not campo.es_vacio()
+                and not campo._externo
+                and campo.valido_para_boton()
+            ):
+                self._consulta = self.after(300, self._consultar_empleado)
+        self._recalcular_boton()
 
-    def _validar_campos(self):
-        errores = {}
-        numero = self.emp_num.get().strip()
-        if not numero:
-            errores["numero"] = "Ingresa el número de empleado."
-        elif not numero.isdigit():
-            errores["numero"] = "Solo números."
+    def campo_salio(self, campo):
+        if campo.campo == "numero_empleado" and not self._consultando:
+            self._cancelar_consulta()
+            if not campo.es_vacio() and campo.valido_para_boton():
+                self._consultar_empleado()
+        self._recalcular_boton()
 
-        fecha = self.fecha_e.get().strip()
-        if not fecha:
-            errores["fecha"] = "Selecciona una fecha."
-        elif fecha_de(fecha) is None:
-            errores["fecha"] = "Fecha no válida."
-        elif fecha_de(fecha) > datetime.now().date():
-            errores["fecha"] = "No estamos en esa fecha"
+    def _cancelar_consulta(self):
+        if self._consulta is not None:
+            try:
+                self.after_cancel(self._consulta)
+            except Exception:
+                pass
+            self._consulta = None
 
-        if not _hora_valida(self.hora_e.get().strip()):
-            errores["hora"] = "Hora no válida."
+    def _consultar_empleado(self):
+        self._consulta = None
+        campo = self.campos["numero_empleado"]
+        if self._consultando or campo.es_vacio() or not campo.valido_para_boton():
+            return
+        self._consultando = True
+        try:
+            persona = self.empleados.obtener(campo.get())
+            if persona:
+                if campo._externo:
+                    campo.marcar_error_externo("")
+                self.campos["nombre"].set(_nombre_completo(persona))
+            else:
+                self.campos["nombre"].set("")
+                campo.marcar_error_externo(val.MSG_NO_EXISTE_EMPLEADO)
+        except ErrorBD as exc:
+            self.campos["nombre"].set("")
+            campo.marcar_error_externo(str(exc))
+        finally:
+            self._consultando = False
+        self._recalcular_boton()
 
-        if len(self.observable()) > val.MAX_OBSERVACION:
-            errores["observacion"] = f"Máximo {val.MAX_OBSERVACION} caracteres."
-        return errores
-
-    # -------------------------------------------------------------- acciones
     def set_tipo(self, tipo):
         self.tipo_var.set(tipo)
         self.selector.set(tipo)
+        self._recalcular_boton()
 
     def set_now(self):
         now = datetime.now()
-        asignar_texto(self.fecha_e, now.strftime("%Y/%m/%d"))
-        self.hora_e.delete(0, "end")
-        self.hora_e.insert(0, hora_12h(now))
-
-    def autollenar(self):
-        num = self.emp_num.get().strip()
-        if not num:
-            return
-        p = self.empleados.obtener(num)
-        if p:
-            nombre = f"{p.get('nombre1', '')} {p.get('apellido1', '')}".strip()
-            self.emp_nom.delete(0, "end")
-            self.emp_nom.insert(0, nombre)
+        self.campos["fecha"].set(now.strftime("%Y/%m/%d"))
+        self.campos["hora"].set(hora_12h(now))
+        self._recalcular_boton()
 
     def tick(self):
         now = datetime.now()
@@ -381,7 +333,10 @@ class RegistrarChecado(BasePage):
     def refresh_list(self):
         for w in self.list_frame.winfo_children():
             w.destroy()
-        rows = self.checados.listar(limit=3)
+        try:
+            rows = self.checados.listar(limit=3)
+        except Exception:
+            rows = []
         if not rows:
             ctk.CTkLabel(
                 self.list_frame,
@@ -418,37 +373,97 @@ class RegistrarChecado(BasePage):
                 anchor="e",
             ).grid(row=0, column=2, sticky="e")
 
+    # ---------------------------------------------------------------- acciones
     def limpiar(self):
-        self.emp_num.delete(0, "end")
-        self.emp_nom.delete(0, "end")
-        self._poner_placeholder_obs()
+        self._cancelar_consulta()
+        for campo in self.campos.values():
+            campo.limpiar_error()
+        self.campos["numero_empleado"].set("")
+        self.campos["nombre"].set("")
+        self.campos["observacion"].set("")
+        self.set_tipo("Entrada")
         self.set_now()
-        self._limpiar_errores()
         self.set_msg("")
+        self._recalcular_boton()
+        self.campos["numero_empleado"].enfocar()
+
+    def _num_actual(self):
+        return self.campos["numero_empleado"].get()
 
     def registrar(self):
-        errores = self._validar_campos()
-        self._mostrar_errores(errores)
-        if errores:
+        if self._guardando:
             return
-        num = self.emp_num.get().strip()
-        nombre = self.emp_nom.get().strip() or "(sin nombre)"
-        data = {
-            "numero_empleado": num,
-            "nombre": nombre,
-            "fecha": self.fecha_e.get(),
-            "hora": self.hora_e.get(),
-            "tipo": self.tipo_var.get(),
-            "observacion": self.observable(),
-        }
-        if not self.checados.validar_registro(data):
+        self._cancelar_consulta()
+        for campo in self.campos.values():
+            campo.normalizar()
+
+        primero = None
+        hay_errores = False
+        for clave in ("numero_empleado", "fecha", "hora", "observacion"):
+            campo = self.campos[clave]
+            if not campo.marcar_si_invalido():
+                hay_errores = True
+                if primero is None:
+                    primero = campo
+
+        ok_tipo, mensaje_tipo = val.validar("tipo", self.tipo_var.get())
+        if not ok_tipo:
+            hay_errores = True
+            self.set_msg(mensaje_tipo, ok=False)
+
+        if hay_errores:
+            if primero is not None:
+                primero.enfocar()
+            self._recalcular_boton()
             dialogos.error_guardado(self)
             return
+
+        numero = self._num_actual()
         try:
-            self.checados.registrar(data)
-        except Exception as exc:
+            persona = self.empleados.obtener(numero)
+        except ErrorBD as exc:
+            self.campos["numero_empleado"].marcar_error_externo(str(exc))
+            self.campos["numero_empleado"].enfocar()
+            self._recalcular_boton()
             dialogos.error_guardado(self, mensaje=str(exc))
             return
+        if not persona:
+            campo = self.campos["numero_empleado"]
+            campo.marcar_error_externo(val.MSG_NO_EXISTE_EMPLEADO)
+            campo.enfocar()
+            self._recalcular_boton()
+            dialogos.error_guardado(self)
+            return
+        self.campos["nombre"].set(_nombre_completo(persona))
+
+        data = {
+            "numero_empleado": numero,
+            "nombre": self.val("nombre"),
+            "fecha": self.val("fecha"),
+            "hora": self.val("hora"),
+            "tipo": self.tipo_var.get(),
+            "observacion": self.val("observacion"),
+        }
+
+        self._guardando = True
+        self._recalcular_boton()
+        try:
+            ok, mensaje, errores = self.checados.guardar_formulario(data)
+        finally:
+            self._guardando = False
+
+        if not ok:
+            for clave, texto in errores.items():
+                campo = self.campos.get(clave)
+                if campo is not None:
+                    campo.marcar_error_externo(texto)
+            primero = next((self.campos[k] for k in errores if k in self.campos), None)
+            if primero is not None:
+                primero.enfocar()
+            self._recalcular_boton()
+            dialogos.error_guardado(self, mensaje=mensaje or None)
+            return
+
         dialogos.exito_guardado(self)
         self.limpiar()
         self.refresh_list()
@@ -457,16 +472,16 @@ class RegistrarChecado(BasePage):
         try:
             ok, res = self.camara.reconocer()
             if ok and isinstance(res, dict):
-                self.emp_num.delete(0, "end")
-                self.emp_num.insert(0, str(res.get("numero_empleado", "")))
-                self.emp_nom.delete(0, "end")
-                self.emp_nom.insert(0, res.get("nombre", ""))
+                self.campos["numero_empleado"].set(str(res.get("numero_empleado", "")))
+                self.campos["nombre"].set(res.get("nombre", ""))
+                self.campos["numero_empleado"].limpiar_error()
                 self.set_now()
                 self.set_msg("Rostro reconocido: verifica Entrada/Salida y confirma.")
             else:
                 self.set_msg(str(res), ok=False)
         except Exception as e:
             self.set_msg(f"No se pudo usar la cámara/OpenCV: {e}", ok=False)
+        self._recalcular_boton()
 
     def destroy(self):
         if self._tick_id is not None:
@@ -474,4 +489,5 @@ class RegistrarChecado(BasePage):
                 self.after_cancel(self._tick_id)
             except Exception:
                 pass
+        self._cancelar_consulta()
         super().destroy()

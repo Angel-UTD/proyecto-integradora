@@ -61,6 +61,8 @@ MSG_ID = "ID no válido"
 MSG_RANGO = "Rango no válido"
 MSG_PEGADO = "Se quitaron caracteres"
 MSG_REVISA = "Revisa los campos marcados"
+MSG_CHECADO_DUPLICADO = "Ese checado ya existe"
+MSG_NO_EXISTE_CHECADO = "No existe el checado"
 
 LETRAS = "A-Za-zÁÉÍÓÚÜÑáéíóúüñ"
 CONECTORES = {"de", "del", "la", "las", "los", "y", "e"}
