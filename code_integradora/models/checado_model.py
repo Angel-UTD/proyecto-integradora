@@ -124,6 +124,50 @@ class ChecadoModel:
             finally:
                 cur.close()
 
+    def existe_tipo_en_fecha(self, numero, fecha, tipo):
+        """True si ya existe un checado vigente del mismo tipo en ese día."""
+        sql = (
+            "SELECT 1 FROM checados WHERE numero_empleado = %s "
+            "AND fecha = %s AND tipo = %s AND estado = 'vigente' LIMIT 1"
+        )
+        with conexion() as conn:
+            cur = conn.cursor()
+            try:
+                cur.execute(
+                    sql, (numero, fecha_bd(fecha), _tipo_bd(tipo))
+                )
+                return cur.fetchone() is not None
+            finally:
+                cur.close()
+
+    def ultimo_tipo_en_fecha(self, numero, fecha):
+        """Último tipo vigente del día (entrada/salida) o None."""
+        sql = (
+            "SELECT tipo FROM checados WHERE numero_empleado = %s "
+            "AND fecha = %s AND estado = 'vigente' "
+            "ORDER BY hora DESC, id_checados DESC LIMIT 1"
+        )
+        with conexion() as conn:
+            cur = conn.cursor(dictionary=True)
+            try:
+                cur.execute(sql, (numero, fecha_bd(fecha)))
+                fila = cur.fetchone()
+                return str(fila.get("tipo") or "").lower() if fila else None
+            finally:
+                cur.close()
+
+    def registrar_tipo(self, numero, fecha, hora, tipo, observacion=None):
+        """Registra entrada/salida del checador y devuelve el id insertado."""
+        return self.registrar(
+            {
+                "numero_empleado": numero,
+                "fecha": fecha,
+                "hora": hora,
+                "tipo": tipo,
+                "observacion": observacion,
+            }
+        )
+
     def registrar(self, data):
         with conexion() as conn:
             cur = conn.cursor()

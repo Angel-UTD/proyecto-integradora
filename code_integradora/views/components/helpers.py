@@ -76,6 +76,20 @@ class BasePage(ctk.CTkFrame):
         self.reportes = reportes or getattr(app, "reportes", None)
         self.camara = camara or getattr(app, "camara", None)
         self.auth = auth or getattr(app, "auth", None)
+        # Se instala cuando la subclase ya construyó su contenido, para que el
+        # botón quede encima y no altere el layout.
+        self.after_idle(self._instalar_ayuda)
+
+    def _instalar_ayuda(self):
+        if not self.winfo_exists():
+            return
+        from views.components import boton_ayuda
+
+        if getattr(self, "_boton_ayuda", None) is not None:
+            return
+        self._boton_ayuda = boton_ayuda.instalar(
+            self, boton_ayuda.clave_de(self)
+        )
 
 
 def _nombre_completo(persona):

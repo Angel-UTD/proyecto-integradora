@@ -57,10 +57,9 @@ class MenuPrincipal(BasePage):
             (
                 ("Registrar", "chip_registrar", "p_reg"),
                 ("Actualizar", "chip_actualizar", "p_act"),
-                ("Consultar", "chip_consultar", "p_con"),
             ),
             "Entrar a Personal",
-            "p_reg",
+            "p_con",
             app,
         )
 
@@ -73,11 +72,10 @@ class MenuPrincipal(BasePage):
             (
                 ("Registrar", "chip_registrar", "c_reg"),
                 ("Actualizar", "chip_actualizar", "c_act"),
-                ("Consultar", "chip_consultar", "c_hist"),
                 ("Eliminar", "chip_eliminar", "c_del"),
             ),
             "Entrar a Checados",
-            "c_reg",
+            "c_hist",
             app,
         )
 

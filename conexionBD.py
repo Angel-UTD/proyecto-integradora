@@ -32,6 +32,39 @@ class ErrorBD(Exception):
         self.detalle = detalle
 
 
+def es_conexion(exc):
+    """True si la excepción proviene de un problema de conexión con MySQL.
+
+    Los modelos envuelven el error original en ``ErrorBD``; aquí se revisa la
+    causa para que el Checador muestre el aviso de «sin conexión» correcto.
+    """
+    if isinstance(exc, ErrorBD):
+        causa = exc.__cause__
+        if causa is not None and causa is not exc:
+            return es_conexion(causa)
+        texto = f"{exc.detalle or ''} {exc.mensaje or ''}".lower()
+    else:
+        texto = str(exc).lower()
+
+    codigo = getattr(exc, "errno", None)
+    if codigo is None:
+        codigo = getattr(getattr(exc, "__cause__", None), "errno", None)
+    if codigo in {2002, 2003, 2005, 2006, 2013, 2055}:
+        return True
+    return any(
+        s in texto
+        for s in (
+            "can't connect",
+            "connection refused",
+            "lost connection",
+            "server has gone away",
+            "not connected",
+            "no se pudo conectar",
+            "no se pudo conectar a la base de datos",
+        )
+    )
+
+
 def configuracion():
     """Devuelve los parámetros de conexión tomados de ``.env``."""
     try:

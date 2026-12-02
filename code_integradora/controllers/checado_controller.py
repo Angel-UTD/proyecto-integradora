@@ -54,6 +54,19 @@ class ChecadoController:
     def existe_duplicado(self, numero, fecha, hora, tipo, excluir=None):
         return self.modelo.existe_duplicado(numero, fecha, hora, tipo, excluir)
 
+    def existe_tipo_en_fecha(self, numero, fecha, tipo):
+        """Regla del Checador: un solo registro por tipo y día."""
+        return self.modelo.existe_tipo_en_fecha(numero, fecha, tipo)
+
+    def ultimo_tipo_en_fecha(self, numero, fecha):
+        return self.modelo.ultimo_tipo_en_fecha(numero, fecha)
+
+    def registrar_tipo(self, numero, fecha, hora, tipo, observacion=None):
+        """Registro directo desde el Checador (sin formulario)."""
+        return self.modelo.registrar_tipo(
+            numero, fecha, hora, tipo, observacion
+        )
+
     def validar_checado(self, data, editar=False, cid=None):
         """Valida el checado y sus dependencias; devuelve errores por campo."""
         ok, mensaje, errores = val.validar_formulario("checado", data)

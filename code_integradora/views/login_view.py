@@ -1,15 +1,12 @@
 """Pantalla 01: inicio de sesión del Sistema CADI."""
 
-import os
-
 import customtkinter as ctk
-from PIL import Image
 
 from controllers import validaciones as val
+from views.components import logo as logo_cadi
 from views.components.campo_validado import CampoValidado
 from views.components.helpers import BasePage
-from views.components.rutas import ruta_asset
-from views.components.ui import boton_primario, tarjeta
+from views.components.ui import boton_primario, boton_secundario, tarjeta
 from views.theme import COLORES, FUENTES
 
 
@@ -31,43 +28,22 @@ class LoginView(BasePage):
         wrap = ctk.CTkFrame(self, fg_color=COLORES["fondo"])
         wrap.pack(fill="both", expand=True)
 
-        card = tarjeta(wrap, width=394, height=580)
+        card = tarjeta(wrap, width=394, height=630)
         card.place(relx=0.5, rely=0.5, anchor="center")
         card.pack_propagate(False)
 
         inner = ctk.CTkFrame(card, fg_color="transparent")
-        inner.pack(fill="both", expand=True, padx=40, pady=40)
+        inner.pack(fill="both", expand=True, padx=40, pady=34)
 
-        # Área de logo 322x179; la imagen mide ~168 px de alto.
+        # Área de logo 314x170; la imagen mide ~168 px de alto.
         logo_area = ctk.CTkFrame(inner, fg_color="transparent", width=314, height=170)
-        logo_area.pack(pady=(0, 22))
+        logo_area.pack(pady=(0, 18))
         logo_area.pack_propagate(False)
         try:
-            ruta = next(
-                (
-                    ruta_asset(n)
-                    for n in ("logo.png", "logo.jpg", "logo.jpeg")
-                    if os.path.exists(ruta_asset(n))
-                ),
-                None,
+            self._login_logo, _ = logo_cadi.cargar(168, ancho_max=314)
+            ctk.CTkLabel(logo_area, image=self._login_logo, text="").pack(
+                expand=True
             )
-            if ruta:
-                img = Image.open(ruta).convert("RGBA")
-                alto = 168
-                ancho = min(314, round(img.width * alto / img.height))
-                self._login_logo = ctk.CTkImage(
-                    light_image=img, dark_image=img, size=(ancho, alto)
-                )
-                ctk.CTkLabel(logo_area, image=self._login_logo, text="").pack(
-                    expand=True
-                )
-            else:
-                ctk.CTkLabel(
-                    logo_area,
-                    text="Sistema CADI",
-                    font=FUENTES["titulo"],
-                    text_color=COLORES["texto"],
-                ).pack(expand=True)
         except Exception:
             ctk.CTkLabel(
                 logo_area,
@@ -135,8 +111,14 @@ class LoginView(BasePage):
             height=32,
             justify="left",
         )
-        self.login_msg.pack(anchor="w", pady=(8, 0))
+        self.login_msg.pack(anchor="w", pady=(6, 0))
         self.login_msg.pack_propagate(False)
+        boton_secundario(
+            inner,
+            "Volver al checador",
+            command=self.app.show_checador,
+            height=40,
+        ).pack(fill="x", pady=(4, 0))
         aviso = getattr(self.app, "bd_error", "")
         if aviso:
             self.login_msg.configure(text=aviso)
