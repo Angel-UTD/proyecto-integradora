@@ -1,11 +1,10 @@
-"""Punto de entrada del Sistema CADI."""
+"""Punto de entrada del Sistema CADI (Checador + administración)."""
 
 import os
 import sys
 
 RAIZ = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, RAIZ)
-sys.path.insert(0, os.path.join(RAIZ, "code_integradora"))
 
 from app import App  # noqa: E402
 

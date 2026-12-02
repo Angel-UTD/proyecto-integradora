@@ -1,9 +1,10 @@
 ﻿.env
 __pycache__/
 *.pyc
+*.pyo
 venv/
 .venv/
 
 # Datos locales de OpenCV (no subir a git)
-code_integradora/views/assets/faces/*
+assets/faces/*
 docs/respaldo_antes_de_cambios.sql

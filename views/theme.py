@@ -1,6 +1,6 @@
 ﻿"""Tema visual del sistema Checador CADI (tokens del mockup 01-10).
 
-Si se coloca un ``Roboto*.ttf`` en ``views/assets`` se registra con
+Si se coloca un ``Roboto*.ttf`` en ``assets`` se registra con
 ``AddFontResourceExW`` y se usa Roboto; si no, se usa Segoe UI (fallback).
 """
 

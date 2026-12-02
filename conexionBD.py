@@ -99,12 +99,12 @@ def mensaje_error(exc):
     if errno == 1049:
         return (
             "La base de datos 'control_asistencias' no existe. "
-            "Impórtala con code_integradora/bd.sql desde phpMyAdmin."
+            "Impórtala con bd.sql desde phpMyAdmin."
         )
     if errno == 1146:
         return (
             "Faltan tablas en la base de datos. "
-            "Importa code_integradora/bd.sql desde phpMyAdmin."
+            "Importa bd.sql desde phpMyAdmin."
         )
     if errno == 1062:
         return "Ya existe un registro con esos datos (valor duplicado)."

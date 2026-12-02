@@ -1,6 +1,6 @@
-# Instalar desde la raiz del repositorio:
+# Instalar desde la raíz del repositorio:
 #   python -m pip install -r requirements.txt
-# Ejecutar la app desde la raiz:
+# Ejecutar la app desde la raíz:
 #   python main.py
 
 customtkinter>=5.2.0
@@ -8,5 +8,6 @@ pillow>=10.0.0
 mysql-connector-python>=8.0.0
 python-dotenv>=1.0.0
 opencv-contrib-python>=4.8.0
+numpy>=1.24.0
 openpyxl>=3.1.0
 fpdf2>=2.9.0

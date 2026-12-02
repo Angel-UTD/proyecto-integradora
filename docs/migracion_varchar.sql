@@ -1,5 +1,5 @@
 -- Migración del esquema anterior al esquema definitivo del Sistema CADI.
--- Ejecutar DESPUÉS de code_integradora/bd.sql y antes de abrir la app.
+-- Ejecutar DESPUÉS de bd.sql (raíz del proyecto) y antes de abrir la app.
 -- No borra tablas ni filas: solo ajusta columnas y agrega la tabla usuarios.
 --
 -- Uso:

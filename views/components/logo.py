@@ -1,4 +1,4 @@
-"""Carga el logo del CADI desde ``views/assets``.
+"""Carga el logo del CADI desde ``assets``.
 
 La ruta se calcula desde la ubicación del proyecto, así que funciona aunque la
 aplicación se ejecute desde otra carpeta.

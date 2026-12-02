@@ -6,8 +6,29 @@ import threading
 import time
 from datetime import datetime
 
-CODE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DATA_DIR = os.path.join(CODE_DIR, "views", "assets", "faces")
+from dotenv import load_dotenv
+
+# La raíz del proyecto se calcula desde este archivo, así funciona sin importar
+# desde qué carpeta se ejecute la aplicación.
+ROOT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+load_dotenv(os.path.join(ROOT_DIR, ".env"))
+
+
+def faces_dir():
+    """Carpeta de datos faciales (``assets/faces`` por defecto).
+
+    Se conserva ``FACES_DIR`` del ``.env`` por compatibilidad: puede ser una
+    ruta relativa a la raíz del proyecto o una ruta absoluta.
+    """
+    valor = (os.getenv("FACES_DIR") or "").strip()
+    if not valor:
+        return os.path.join(ROOT_DIR, "assets", "faces")
+    if not os.path.isabs(valor):
+        valor = os.path.join(ROOT_DIR, valor)
+    return os.path.abspath(valor)
+
+
+DATA_DIR = faces_dir()
 MODEL_PATH = os.path.join(DATA_DIR, "lbph_model.yml")
 LABELS_PATH = os.path.join(DATA_DIR, "labels.json")
 ID_MAP_PATH = os.path.join(DATA_DIR, "id_map.json")
@@ -47,10 +68,7 @@ def _load_face_cascade(cv2):
     except Exception:
         pass
     paths.append(
-        os.path.join(CODE_DIR, "views", "assets", "haarcascade_frontalface_default.xml")
-    )
-    paths.append(
-        os.path.join(CODE_DIR, "assets", "haarcascade_frontalface_default.xml")
+        os.path.join(ROOT_DIR, "assets", "haarcascade_frontalface_default.xml")
     )
     for p in paths:
         try:

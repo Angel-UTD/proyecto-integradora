@@ -17,9 +17,7 @@ from pathlib import Path
 from unittest import mock
 
 RAIZ = Path(__file__).resolve().parents[1]
-CODE = RAIZ / "code_integradora"
 sys.path.insert(0, str(RAIZ))
-sys.path.insert(0, str(CODE))
 
 import customtkinter as ctk  # noqa: E402
 

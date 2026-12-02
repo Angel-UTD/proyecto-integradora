@@ -1,6 +1,6 @@
 ﻿"""Componentes reutilizables UI (CustomTkinter), según tokens del mockup 01-10.
 
-Los iconos son PNG de 96x96 ubicados en ``views/assets/icons`` y se cargan
+Los iconos son PNG de 96x96 ubicados en ``assets/icons`` y se cargan
 una sola vez como ``CTkImage`` para que escalen bien con el DPI.
 """
 

@@ -1,25 +1,25 @@
 ﻿# Proyecto Integradora - Checador CADI
 
 Sistema de control de asistencia (Secundaria) hecho con Python,
-CustomTkinter y MySQL (XAMPP/phpMyAdmin).
+CustomTkinter y MySQL (XAMPP/phpMyAdmin). Es **una sola aplicación**: abre en el
+Checador y permite entrar a la administración con usuario y contraseña.
 
 ## Requisitos
 
 - **Python** en Windows (con Tkinter).
 - **XAMPP** con MySQL encendido (phpMyAdmin).
-- Dependencias de `requirements.txt`.
+- Dependencias de `requirements.txt` (incluye OpenCV y NumPy para la cámara).
 
 ## 1. Preparar la base de datos
 
 1. Abre el Panel de control de XAMPP y enciende **MySQL**.
 2. Entra a phpMyAdmin (`http://localhost/phpmyadmin`).
-3. Importa `code_integradora/bd.sql` desde la pestaña **Importar**.
+3. Importa `bd.sql` desde la pestaña **Importar**.
    - Crea la base `control_asistencias` y las tablas `personal`, `checados`
      y `usuarios`. Es idempotente: se puede volver a importar sin borrar datos.
    - También crea el usuario de prueba **No. 1 / contraseña `admin`**.
 4. Si ya tenías una base con el esquema anterior, importa además
-   `docs/migracion_varchar.sql`. Ajusta las columnas a los límites nuevos y
-   agrega la tabla `usuarios` sin borrar filas.
+   `docs/migracion_varchar.sql` y `docs/migracion_fecha_ingreso.sql`.
 
 ## 2. Configurar la conexión
 
@@ -36,6 +36,10 @@ DB_PASSWORD=
 `.env` no se sube a git. La aplicación lee estos valores en `conexionBD.py`,
 que es el **único** módulo que habla con MySQL. Si MySQL está apagado, la app
 sigue abierta y muestra el mensaje "No se pudo conectar a la base de datos...".
+
+Opcional: si quieres usar otra carpeta para el modelo facial, define
+`FACES_DIR` en `.env` (relativa a la raíz o absoluta). Por defecto se usa
+`assets/faces`.
 
 ## 3. Instalar dependencias
 
@@ -62,6 +66,12 @@ en el **Checador**; la administración se abre con el botón **Administrador**.
 python main.py
 ```
 
+También funciona desde otra carpeta:
+
+```powershell
+python "C:\ruta\al\proyecto\main.py"
+```
+
 **Usuarios de prueba:** número de empleado `1`, contraseña `admin`.
 Las contraseñas se guardan con PBKDF2-HMAC-SHA256 (sal + hash), nunca en texto
 plano.
@@ -70,6 +80,21 @@ plano.
 - En el login: **Volver al checador** regresa sin iniciar sesión.
 - En la administración: **Cerrar sesión** vuelve al Checador y borra la sesión.
 - Si MySQL no está disponible, la app sigue abierta y avisa sin cerrarse.
+
+### Flujo del Checador
+
+1. **Bienvenida** → botones **Entrada** y **Salida**.
+2. **Cámara** → reconoce el rostro con Haar + LBPH.
+   - Empleado activo sin registro de ese tipo hoy → guarda y agradece.
+   - Entrada repetida hoy → «Ya registraste tu entrada hoy».
+   - Salida repetida hoy → «Ya registraste tu salida hoy».
+   - Salida sin entrada hoy → «No tienes una entrada registrada hoy».
+   - Inactivo o desconocido → no guarda.
+   - 3 intentos fallidos o 15 s sin rostro → vuelve al inicio.
+3. **Agradecimiento** → nombre y hora; vuelve sola a la bienvenida a los 3 segundos.
+
+El tipo se guarda en `checados.tipo` como `'entrada'` o `'salida'` (minúsculas),
+con `estado='vigente'`. No se crean ni alteran tablas.
 
 ## 5. Ejecutar las pruebas
 
@@ -83,30 +108,39 @@ python -m unittest discover -s tests -v
 
 ## Estructura
 
-- `main.py`: punto de entrada; solo ejecuta la aplicación.
-- `conexionBD.py`: única conexión a MySQL.
-- `code_integradora/app.py`: clase `App` (ventana, navegación, sesión y cámara).
-- `code_integradora/bd.sql`: único script de la base de datos.
-- `code_integradora/models/`: consultas SQL y acceso a MySQL.
-- `code_integradora/controllers/`: validaciones y lógica de negocio.
-  - `checador_controller.py`: reglas del Checador (entrada/salida, duplicados).
-  - `camara_controller.py`: OpenCV + LBPH y cámara en hilo aparte.
-- `code_integradora/views/`: tema, componentes y pantallas.
-  - `views/ayuda.py`: **único archivo para editar los textos de ayuda**.
-  - `views/components/boton_ayuda.py`: botón rojo «?», diálogo y tecla F1.
-  - `views/checador_*.py`: bienvenida, cámara, mensaje y pantalla de gracias.
-- `tests/test_unificacion.py`: pruebas de regresión de la app unificada.
-- `docs/migracion_varchar.sql`: migración del esquema anterior.
-- `docs/respaldo_antes_de_cambios.sql`: respaldo local (no se sube a git).
-- `empleados_checador/`: versión independiente original, solo como referencia.
+```
+proyecto-integradora/
+├── main.py                 # único punto de entrada
+├── app.py                  # ventana, navegación, sesión y cámara
+├── conexionBD.py           # única conexión a MySQL (lee .env)
+├── bd.sql                  # único script de la base de datos
+├── requirements.txt
+├── README.md
+├── .env                    # configuración local (no se sube a git)
+├── .env.example
+├── .gitignore
+├── .flake8
+├── assets/                 # logo, iconos, detector Haar y datos faciales
+├── controllers/            # controladores (administración + Checador)
+├── models/                 # acceso a datos y formato
+├── views/                  # pantallas, tema y componentes
+├── docs/                   # migraciones, respaldos y usuario restringido
+└── tests/                  # pruebas de regresión
+```
+
+- `views/ayuda.py`: **único archivo para editar los textos de ayuda**.
+- `views/components/boton_ayuda.py`: botón rojo «?», diálogo y tecla F1.
+- `controllers/checador_controller.py`: reglas del Checador.
+- `controllers/camara_controller.py`: OpenCV + LBPH y cámara en hilo aparte.
+- `assets/faces/`: modelo y muestras faciales (datos locales, no se suben a git).
 
 ## Ayuda contextual
 
-Cada pantalla (excepto la pantalla de gracias de 3 segundos) muestra un botón
-rojo circular **?** en la esquina inferior derecha. También se abre con **F1**.
+Cada pantalla (excepto la de gracias de 3 segundos) muestra un botón rojo
+circular **?** en la esquina inferior derecha. También se abre con **F1**.
 El diálogo se titula **¿Qué puedo hacer aquí?** y se cierra con **Entendido** o
 **Esc**. Para cambiar cualquier texto de ayuda edita únicamente
-`code_integradora/views/ayuda.py`.
+`views/ayuda.py`.
 
 ## Funciones principales
 

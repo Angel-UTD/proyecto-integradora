@@ -31,6 +31,9 @@ def checado_a_ui(fila):
     }
 
 
+TIPOS = ("entrada", "salida")
+
+
 def _tipo_bd(texto):
     return "entrada" if str(texto or "").lower().startswith("e") else "salida"
 
@@ -140,6 +143,17 @@ class ChecadoModel:
             finally:
                 cur.close()
 
+    # Compatibilidad con el modelo anterior del Checador independiente.
+    def existe_tipo_hoy(self, numero, fecha, tipo):
+        """True si ya hay un registro vigente de ese tipo en esa fecha."""
+        if str(tipo or "").strip().lower() not in TIPOS:
+            return False
+        return self.existe_tipo_en_fecha(numero, fecha, tipo)
+
+    def existe_entrada_hoy(self, numero, fecha):
+        """Compatibilidad: comprueba una entrada vigente en esa fecha."""
+        return self.existe_tipo_en_fecha(numero, fecha, "entrada")
+
     def ultimo_tipo_en_fecha(self, numero, fecha):
         """Último tipo vigente del día (entrada/salida) o None."""
         sql = (
@@ -158,6 +172,8 @@ class ChecadoModel:
 
     def registrar_tipo(self, numero, fecha, hora, tipo, observacion=None):
         """Registra entrada/salida del checador y devuelve el id insertado."""
+        if str(tipo or "").strip().lower() not in TIPOS:
+            raise ValueError("tipo debe ser 'entrada' o 'salida'")
         return self.registrar(
             {
                 "numero_empleado": numero,
@@ -167,6 +183,10 @@ class ChecadoModel:
                 "observacion": observacion,
             }
         )
+
+    def registrar_entrada(self, numero, fecha, hora, observacion=None):
+        """Compatibilidad: inserta una entrada."""
+        return self.registrar_tipo(numero, fecha, hora, "entrada", observacion)
 
     def registrar(self, data):
         with conexion() as conn:
