@@ -14,6 +14,7 @@ from views.components.ui import (
     tarjeta,
     tarjeta_filtros,
 )
+from views.personal_registrar_view import _encabezado_seccion
 from views.theme import COLORES, FUENTES
 
 
@@ -41,10 +42,10 @@ class ActualizarPersonal(BasePage):
         )
 
         filtros = tarjeta_filtros(wrap)
-        filtros.pack(fill="x", padx=32, pady=(24, 24))
+        filtros.pack(fill="x", padx=32, pady=(16, 14))
         self.filtros = filtros
         f = ctk.CTkFrame(filtros, fg_color="transparent")
-        f.pack(fill="x", padx=20, pady=20)
+        f.pack(fill="x", padx=20, pady=14)
         f.grid_columnconfigure(0, weight=1)
 
         self.busqueda = CampoValidado(
@@ -65,11 +66,9 @@ class ActualizarPersonal(BasePage):
         self.msg = ctk.CTkLabel(
             wrap, text="", anchor="w", font=FUENTES["texto"], text_color="#059669"
         )
-        # Los mensajes aparecen solo cuando hay algo que reportar.
 
-        # El formulario es más alto que el cuerpo: se envuelve en scroll.
         self.edit_zone = ctk.CTkScrollableFrame(wrap, fg_color="transparent")
-        self.edit_zone.pack(fill="both", expand=True, pady=(0, 32))
+        self.edit_zone.pack(fill="both", expand=True, pady=(0, 16))
 
         self.actual = None
         self._guardando = False
@@ -82,13 +81,10 @@ class ActualizarPersonal(BasePage):
 
     # ------------------------------------------------------------------ form
     def _construir_formulario(self):
-        """Formulario de 13 campos, con el mismo diseño que la pantalla 03."""
         form = tarjeta(self.edit_zone)
-        # 9 px a la derecha compensan el ancho reservado por la barra de scroll.
         form.pack(fill="x", padx=(32, 9), pady=(0, 0))
         g = ctk.CTkFrame(form, fg_color="transparent")
-        g.pack(fill="x", padx=28, pady=28)
-        # Seis columnas para alternar filas de tercios y de mitades.
+        g.pack(fill="x", padx=24, pady=(18, 8))
         for i in range(6):
             g.grid_columnconfigure(i, weight=1, uniform="col")
 
@@ -120,62 +116,70 @@ class ActualizarPersonal(BasePage):
                 column=c,
                 sticky="ew",
                 padx=(0, 16),
-                pady=(0, 18),
+                pady=(0, 12),
                 columnspan=colspan,
             )
             self.campos[key] = campo
             self.orden.append(campo)
             return campo
 
+        # ── DATOS PERSONALES ─────────────────────────────────────────────
+        _encabezado_seccion(
+            g, "Datos personales", "Identificación, contacto y domicilio del empleado"
+        ).grid(row=0, column=0, columnspan=6, sticky="ew", padx=(0, 16), pady=(0, 10))
+
+        add("Primer nombre", "nombre1", 1, 0, "Primer nombre", colspan=3)
         add(
-            "Número de empleado",
-            "numero_empleado",
-            0,
-            0,
-            "Ej. 1007",
+            "Segundo nombre (opcional)",
+            "nombre2",
+            1,
+            3,
+            "Segundo nombre",
             colspan=3,
-            tipo="icono",
-            icono="user",
-            solo_lectura=True,
         )
+        add("Apellido paterno", "apellido1", 2, 0, "Apellido paterno", colspan=2)
+        add("Apellido materno", "apellido2", 2, 2, "Apellido materno", colspan=2)
+        add("Teléfono", "telefono", 2, 4, "618 000 0000", colspan=2)
+        add("Código Postal", "cp", 3, 0, "Código postal", colspan=2)
+        add("Calle", "calle", 3, 2, "Calle", colspan=2)
+        add("Colonia", "colonia", 3, 4, "Colonia", colspan=2)
+
+        # ── DATOS LABORALES ──────────────────────────────────────────────
+        _encabezado_seccion(
+            g, "Datos laborales", "Asignación institucional y cuenta de acceso"
+        ).grid(row=4, column=0, columnspan=6, sticky="ew", padx=(0, 16), pady=(4, 10))
+
         add(
             "Puesto",
             "puesto",
+            5,
             0,
-            3,
             colspan=3,
             tipo="combo",
             values=["Selecciona un puesto", "Docente", "Administrativo"],
         )
-        add("Nombre(s)", "nombre", 1, 0, "Nombre(s)", colspan=2)
-        add("Apellido paterno", "apellido1", 1, 2, "Apellido paterno", colspan=2)
-        add("Apellido materno", "apellido2", 1, 4, "Apellido materno", colspan=2)
-        add("Codigo Postal", "cp", 2, 0, "Codigo postal", colspan=2)
-        add("Calle", "calle", 2, 2, "Calle", colspan=2)
-        add("Colonia", "colonia", 2, 4, "Colonia", colspan=2)
         add(
             "Correo electrónico",
             "correo",
+            5,
             3,
-            0,
             "correo@secundaria.edu.mx",
             colspan=3,
         )
-        add("Teléfono", "telefono", 3, 3, "618 000 0000", colspan=3)
         add(
             "Estatus",
             "estatus",
-            4,
+            6,
             0,
             colspan=2,
             tipo="combo",
             values=["Selecciona un estatus", "Activo", "Inactivo"],
         )
-        add("Área", "area", 4, 2, "Área", colspan=2)
+        add("Área", "area", 6, 2, "Área", colspan=2)
         add(
             "Fecha de ingreso",
             "fecha_ingreso",
-            4,
+            6,
             4,
             "aaaa/mm/dd",
             colspan=2,
@@ -184,7 +188,7 @@ class ActualizarPersonal(BasePage):
         )
 
         acciones = ctk.CTkFrame(form, fg_color="transparent")
-        acciones.pack(fill="x", padx=28, pady=(4, 20))
+        acciones.pack(fill="x", padx=24, pady=(4, 16))
         btns = ctk.CTkFrame(acciones, fg_color="transparent")
         btns.pack(side="right")
         boton_secundario(btns, "Cancelar", command=self.limpiar, width=120).pack(
@@ -261,14 +265,11 @@ class ActualizarPersonal(BasePage):
         self._recalcular_boton()
 
     def _mostrar_editor(self, persona):
-        """Llena el formulario persistente con los datos del empleado."""
         for clave, campo in self.campos.items():
             campo.set(str(persona.get(clave) or ""))
-        self.campos["numero_empleado"].set(str(persona.get("numero_empleado") or ""))
         self._recalcular_boton()
 
     def limpiar(self, borrar_busqueda=True):
-        """Vacía el editor y desactiva el guardado hasta cargar otro empleado."""
         self._cancelar_consulta()
         for campo in self.campos.values():
             campo.set("")
@@ -324,7 +325,6 @@ class ActualizarPersonal(BasePage):
             ):
                 campo.marcar_error_externo(val.MSG_CORREO_DUPLICADO)
         except ErrorBD:
-            # Si MySQL no responde, el guardado mostrará el error.
             pass
         self._recalcular_boton()
 
@@ -380,5 +380,6 @@ class ActualizarPersonal(BasePage):
             dialogos.error_guardado(self, mensaje=mensaje or None)
             return
 
-        dialogos.exito_guardado(self)
+        self._cancelar_consulta()
         self.limpiar()
+        dialogos.exito_guardado(self)
