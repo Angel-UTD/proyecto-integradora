@@ -84,6 +84,8 @@ _RE_HORA = re.compile(r"^(\d{1,2}):(\d{2})(?::(\d{2}))?(am|pm)?$")
 REGLAS = {
     "numero_empleado": {"obligatorio": True, "max": MAX_NUMERO},
     "nombre": {"obligatorio": True, "max": MAX_NOMBRE * 2 + 1},
+    "nombre1": {"obligatorio": True, "max": MAX_NOMBRE},
+    "nombre2": {"obligatorio": False, "max": MAX_NOMBRE},
     "apellido1": {"obligatorio": True, "max": MAX_APELLIDO},
     "apellido2": {"obligatorio": True, "max": MAX_APELLIDO},
     "cp": {"obligatorio": True, "max": LONGITUD_CP},
@@ -273,12 +275,14 @@ def filtrar(campo, texto):
         limpio = _solo_digitos(valor)
     elif campo == "cp":
         limpio = _solo_digitos(valor)
-    elif campo in ("nombre", "apellido1", "apellido2"):
+    elif campo in ("nombre", "nombre1", "nombre2", "apellido1", "apellido2"):
         limpio = "".join(c for c in valor if re.match(rf"[{LETRAS} ' -]", c))
         limpio = limpio.lstrip(" ")
         limpio = re.sub(r" {2,}", " ", limpio)
-        # Cada palabra admite 25 letras; el campo Nombre(s) puede tener dos.
-        limpio = " ".join(p[:MAX_NOMBRE] for p in limpio.split(" "))
+        if campo == "nombre":
+            limpio = " ".join(p[:MAX_NOMBRE] for p in limpio.split(" "))
+        else:
+            limpio = limpio[:MAX_NOMBRE]
     elif campo in ("calle", "colonia"):
         limpio = "".join(c for c in valor if re.match(rf"[{LETRAS}0-9\s.,#°/'-]", c))
     elif campo == "area":
@@ -303,6 +307,8 @@ def filtrar(campo, texto):
 
     if maximo is not None and campo not in (
         "nombre",
+        "nombre1",
+        "nombre2",
         "apellido1",
         "apellido2",
         "telefono",
@@ -321,7 +327,16 @@ def filtrar(campo, texto):
 def normalizar(campo, texto):
     """Recorta, colapsa espacios y aplica el formato propio del campo."""
     valor = str(texto or "").strip()
-    if campo in ("nombre", "apellido1", "apellido2", "calle", "colonia", "area"):
+    if campo in (
+        "nombre",
+        "nombre1",
+        "nombre2",
+        "apellido1",
+        "apellido2",
+        "calle",
+        "colonia",
+        "area",
+    ):
         return capitalizar(_colapsar_espacios(valor))
     if campo == "correo":
         return valor.replace(" ", "").lower()
@@ -357,12 +372,15 @@ def validar(campo, texto):
             return False, MSG_ID if campo == "id_checado" else MSG_NUMERO_INVALIDO
         return True, ""
 
-    if campo in ("nombre", "apellido1", "apellido2"):
+    if campo in ("nombre", "nombre1", "nombre2", "apellido1", "apellido2"):
         if not _RE_NOMBRE.fullmatch(valor):
             return False, MSG_SOLO_LETRAS
-        for palabra in valor.split():
-            if len(palabra) > MAX_NOMBRE:
-                return False, MSG_MAX_NOMBRE
+        if campo == "nombre":
+            for palabra in valor.split():
+                if len(palabra) > MAX_NOMBRE:
+                    return False, MSG_MAX_NOMBRE
+        elif len(valor) > MAX_NOMBRE:
+            return False, MSG_MAX_NOMBRE
         return True, ""
 
     if campo == "cp":
@@ -475,12 +493,16 @@ def validar_formulario(pantalla, datos):
     errores = {}
 
     if pantalla == "personal":
-        nombre = datos.get("nombre")
-        if nombre is None:
-            nombre = unir_nombre(datos.get("nombre1"), datos.get("nombre2"))
+        if "nombre1" in datos or "nombre2" in datos:
+            campos_nombre = (
+                ("nombre1", datos.get("nombre1")),
+                ("nombre2", datos.get("nombre2")),
+            )
+        else:
+            campos_nombre = (("nombre", datos.get("nombre")),)
         campos = (
             ("numero_empleado", datos.get("numero_empleado")),
-            ("nombre", nombre),
+            *campos_nombre,
             ("apellido1", datos.get("apellido1")),
             ("apellido2", datos.get("apellido2")),
             ("cp", datos.get("cp") or datos.get("CP")),
