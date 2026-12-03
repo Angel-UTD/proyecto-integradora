@@ -87,10 +87,10 @@ COLORES = {
     "aviso_borde": "#BBA2A2",
     "detalle_borde": "#F9E3E3",
     # Chips de acción y de tipo
-    "chip_registrar": "#FFF800",
-    "chip_actualizar": "#7A6FBF",
+    "chip_registrar": "#57DA50",
+    "chip_actualizar": "#B9B4DF",
     "chip_consultar": "#6ADDB3",
-    "chip_eliminar": "#FF543D",
+    "chip_eliminar": "#FD6A57",
     "chip_texto": "#1F1F1F",
     "chip_tipo": "#FAF8CB",
     # Compatibilidad con claves usadas por el código existente
