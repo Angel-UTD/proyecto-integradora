@@ -117,25 +117,28 @@ class HistorialChecados(BasePage):
             f, "Buscar", "search", command=self.buscar, width=130, height=40
         ).grid(row=0, column=4, sticky="s")
 
-        pie = ctk.CTkFrame(wrap, fg_color="transparent")
-        pie.pack(fill="x", side="bottom", padx=32, pady=(12, 32))
-        boton_excel(pie, command=self.exportar).pack(side="left")
-        boton_pdf(pie, command=self.exportar_pdf).pack(side="left", padx=(27, 0))
-
         cuerpo = ctk.CTkFrame(wrap, fg_color="transparent")
-        cuerpo.pack(fill="both", expand=True, padx=32)
+        cuerpo.pack(fill="x", padx=32)
         self.tabla = TablaDatos(
             cuerpo,
-            columnas=["ID", "NÚM. EMPLEADO", "NOMBRE", "FECHA", "HORA", "TIPO"],
-            anchos=[80, 130, 230, 120, 90, 110],
+            columnas=["ID", "NÚMERO DE EMPLEADO", "NOMBRE", "FECHA", "HORA", "TIPO"],
+            anchos=[80, 195, 220, 130, 110, 120],
             columna_pill=5,
-            columna_flexible=2,
+            distribucion_uniforme=True,
             por_pagina=10,
             paginas_visibles=3,
             fila_alto=42,
             corner_radius=10,
+            texto_accion_vacio="Registrar checado",
+            on_accion_vacio=lambda: self.app.show_page("c_reg"),
+            icono_accion_vacio="clock_plus",
         )
-        self.tabla.pack(fill="both", expand=True)
+        self.tabla.pack(fill="x")
+
+        pie = ctk.CTkFrame(wrap, fg_color="transparent")
+        pie.pack(fill="x", padx=32, pady=(14, 32))
+        boton_excel(pie, command=self.exportar).pack(side="left")
+        boton_pdf(pie, command=self.exportar_pdf).pack(side="left", padx=(16, 0))
 
         self.cargar()
         self.after(100, self.campos["busqueda"].enfocar)
@@ -244,11 +247,13 @@ class HistorialChecados(BasePage):
         ]
         if filas:
             self.tabla.set_filas(filas)
+        elif not self.todos:
+            self.tabla.limpiar("No hay checados registrados", mostrar_boton=True)
         else:
-            self.tabla.limpiar("No hay checados con esos filtros")
+            self.tabla.limpiar("No hay checados con esos filtros", mostrar_boton=False)
 
     def exportar(self):
-        encabezados = ["ID", "NÚM. EMPLEADO", "NOMBRE", "FECHA", "HORA", "TIPO"]
+        encabezados = ["ID", "NÚMERO DE EMPLEADO", "NOMBRE", "FECHA", "HORA", "TIPO"]
         filas = [
             (r["id"], r["numero"], r["nombre"], r["fecha"], r["hora"], r["tipo"])
             for r in self.filtrados
@@ -263,7 +268,7 @@ class HistorialChecados(BasePage):
         )
 
     def exportar_pdf(self):
-        encabezados = ["ID", "NÚM. EMPLEADO", "NOMBRE", "FECHA", "HORA", "TIPO"]
+        encabezados = ["ID", "NÚMERO DE EMPLEADO", "NOMBRE", "FECHA", "HORA", "TIPO"]
         filas = [
             (r["id"], r["numero"], r["nombre"], r["fecha"], r["hora"], r["tipo"])
             for r in self.filtrados

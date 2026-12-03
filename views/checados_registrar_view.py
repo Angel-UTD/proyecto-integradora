@@ -90,7 +90,7 @@ class RegistrarChecado(BasePage):
             formulario=self,
             tipo="icono",
             icono="user",
-            placeholder="Ej. 1007",
+            placeholder="Ej. 1007 (solo números)",
         )
         self.campos["numero_empleado"].grid(row=0, column=0, sticky="ew", padx=(0, 14))
         self.orden.append(self.campos["numero_empleado"])
@@ -100,7 +100,7 @@ class RegistrarChecado(BasePage):
             "nombre",
             "Nombre del empleado",
             formulario=self,
-            placeholder="Se rellena automáticamente",
+            placeholder="Se completa automáticamente al escribir el número",
             solo_lectura=True,
         )
         self.campos["nombre"].grid(row=0, column=1, sticky="ew")
@@ -125,7 +125,7 @@ class RegistrarChecado(BasePage):
             "Fecha",
             formulario=self,
             tipo="fecha",
-            placeholder="aaaa/mm/dd",
+            placeholder="aaaa/mm/dd (Ej. 2026/12/03)",
             ancho=220,
         )
         self.campos["fecha"].pack(fill="x")
@@ -138,7 +138,7 @@ class RegistrarChecado(BasePage):
             formulario=self,
             tipo="icono",
             icono="timer",
-            placeholder="07:02 a. m.",
+            placeholder="Ej. 07:30 a. m.",
             ancho=220,
         )
         self.campos["hora"].pack(fill="x")
@@ -148,7 +148,7 @@ class RegistrarChecado(BasePage):
             lf,
             text="Tipo de registro",
             font=FUENTES["label"],
-            text_color=COLORES["texto"],
+            text_color="#111827",
             anchor="w",
         ).pack(anchor="w", pady=(14, 0))
         self.tipo_var = ctk.StringVar(value="Entrada")
@@ -161,7 +161,7 @@ class RegistrarChecado(BasePage):
             "Observaciones (opcional)",
             formulario=self,
             tipo="texto_largo",
-            placeholder="Escribe una observación...",
+            placeholder="Ej. Retardo justificado, comisión externa o nota adicional...",
             contador=True,
             alto=72,
         )
@@ -214,20 +214,20 @@ class RegistrarChecado(BasePage):
             rf,
             text="Hora actual",
             font=FUENTES["label_bold"],
-            text_color=COLORES["texto"],
+            text_color="#111827",
         ).pack(anchor="w")
         self.clock_lbl = ctk.CTkLabel(
             rf,
             text="--:--:-- --",
             font=FUENTES["reloj"],
-            text_color=COLORES["texto_fuerte"],
+            text_color="#111827",
         )
         self.clock_lbl.pack(anchor="w", pady=(4, 0))
         self.date_lbl = ctk.CTkLabel(
             rf,
             text=fecha_es(),
             font=FUENTES["detalle_label"],
-            text_color=COLORES["texto_secundario"],
+            text_color="#4B5563",
         )
         self.date_lbl.pack(anchor="w", pady=(0, 16))
         ctk.CTkFrame(rf, height=1, fg_color=COLORES["borde_claro"]).pack(
@@ -237,7 +237,7 @@ class RegistrarChecado(BasePage):
             rf,
             text="Últimos registros",
             font=FUENTES["label_bold"],
-            text_color=COLORES["texto"],
+            text_color="#111827",
         ).pack(anchor="w")
         self.list_frame = ctk.CTkFrame(rf, fg_color="transparent")
         self.list_frame.pack(fill="x", pady=(6, 0))
@@ -377,14 +377,14 @@ class RegistrarChecado(BasePage):
                 item,
                 text=_recortar(_nombre_checado(registro, self.empleados.obtener)),
                 font=FUENTES["texto"],
-                text_color=COLORES["texto"],
+                text_color="#111827",
                 anchor="w",
             ).grid(row=0, column=1, sticky="w", padx=(12, 0))
             ctk.CTkLabel(
                 item,
                 text=_hora_mostrar(registro.get("hora")),
                 font=FUENTES["texto"],
-                text_color=COLORES["aux"],
+                text_color="#4B5563",
                 anchor="e",
             ).grid(row=0, column=2, sticky="e")
 

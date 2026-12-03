@@ -70,27 +70,37 @@ class ConsultarPersonal(BasePage):
             bf, "Buscar", "search", command=self.buscar, width=130, height=40
         ).grid(row=0, column=1, sticky="s", padx=(16, 0))
 
-        pie = ctk.CTkFrame(wrap, fg_color="transparent")
-        pie.pack(fill="x", side="bottom", padx=32, pady=(16, 32))
-        boton_excel(pie, command=self.exportar).pack(side="left")
-        boton_pdf(pie, command=self.exportar_pdf).pack(side="left", padx=(12, 0))
+        self.cuerpo = ctk.CTkFrame(wrap, fg_color="transparent")
+        self.cuerpo.pack(fill="x", padx=32)
+        self.cuerpo.grid_columnconfigure(0, weight=1)
+        self.cuerpo.grid_columnconfigure(1, weight=0, minsize=340)
 
-        cuerpo = ctk.CTkFrame(wrap, fg_color="transparent")
-        cuerpo.pack(fill="both", expand=True, padx=32)
-        cuerpo.grid_columnconfigure(0, weight=1)
-        cuerpo.grid_columnconfigure(1, weight=0, minsize=340)
+        self.col_izq = ctk.CTkFrame(self.cuerpo, fg_color="transparent")
+        self.col_izq.grid(row=0, column=0, sticky="new", padx=(0, 24))
+        self.col_izq.grid_columnconfigure(0, weight=1)
+        self.col_izq.grid_rowconfigure(0, weight=0)
 
         self.tabla = TablaDatos(
-            cuerpo,
-            columnas=["NUM.\nEMPLEADO", "NOMBRE", "PUESTO"],
-            anchos=[90, 320, 180],
+            self.col_izq,
+            columnas=["NÚMERO DE EMPLEADO", "NOMBRE", "PUESTO"],
+            anchos=[250, 320, 220],
+            distribucion_uniforme=True,
             on_select=self.mostrar_detalle,
-            por_pagina=5,
+            por_pagina=10,
+            fila_alto=42,
+            texto_accion_vacio="Registrar personal",
+            on_accion_vacio=lambda: self.app.show_page("p_reg"),
+            icono_accion_vacio="user_plus",
         )
-        self.tabla.grid(row=0, column=0, sticky="nsew", padx=(0, 24))
+        self.tabla.grid(row=0, column=0, sticky="new")
+
+        pie = ctk.CTkFrame(self.col_izq, fg_color="transparent")
+        pie.grid(row=1, column=0, sticky="ew", pady=(14, 0))
+        boton_excel(pie, command=self.exportar).pack(side="left")
+        boton_pdf(pie, command=self.exportar_pdf).pack(side="left", padx=(16, 0))
 
         self.detalle = ctk.CTkFrame(
-            cuerpo,
+            self.cuerpo,
             fg_color=COLORES["blanco"],
             border_width=1,
             border_color=COLORES["borde_suave"],
@@ -178,6 +188,16 @@ class ConsultarPersonal(BasePage):
         except Exception:
             return 0
 
+    def _alternar_detalle(self, visible):
+        if visible:
+            self.cuerpo.grid_columnconfigure(1, weight=0, minsize=340)
+            self.col_izq.grid_configure(padx=(0, 24))
+            self.detalle.grid(row=0, column=1, sticky="new")
+        else:
+            self.detalle.grid_remove()
+            self.cuerpo.grid_columnconfigure(1, weight=0, minsize=0)
+            self.col_izq.grid_configure(padx=(0, 0))
+
     def cargar_todos(self):
         try:
             self.lista_empleados = sorted(self.empleados.listar(), key=self._num)
@@ -203,9 +223,11 @@ class ConsultarPersonal(BasePage):
             for p in self.lista_empleados
         ]
         if filas:
+            self._alternar_detalle(True)
             self.tabla.set_filas(filas, seleccion=seleccion)
         else:
-            self.tabla.limpiar("No hay personal registrado")
+            self._alternar_detalle(False)
+            self.tabla.limpiar("No hay personal registrado", mostrar_boton=True)
             self._limpiar_detalle()
 
     def buscar(self):
@@ -225,6 +247,7 @@ class ConsultarPersonal(BasePage):
             return
         self._dibujar()
         if not self.lista_empleados:
+            self.tabla.limpiar("Sin resultados para esa búsqueda", mostrar_boton=False)
             self._limpiar_detalle("Sin resultados")
 
     def mostrar_detalle(self, indice, fila=None):
@@ -243,7 +266,6 @@ class ConsultarPersonal(BasePage):
         self.d_vals["correo"].configure(text=_limpio(p.get("correo")) or "—")
         self.d_vals["telefono"].configure(text=_limpio(p.get("telefono")) or "—")
         ingreso = str(p.get("fecha_ingreso") or "").strip()
-        # En la BD local el turno vive en "estatus": nunca se muestra como fecha.
         if ingreso.lower() in ("matutino", "vespertino", "nocturno"):
             ingreso = ""
         self.d_vals["fecha_ingreso"].configure(

@@ -95,7 +95,6 @@ _ALIAS = {
     "chevron-down": "chevron_down",
     "calendar-arrow-up": "calendar_up",
     "calendar-arrow-down": "calendar_down",
-    "edit-pencil": "pencil",
 }
 
 # Tamaños lógicos indicados en el documento de correcciones.
@@ -218,7 +217,7 @@ def boton_con_icono(
 ):
     fabrica = boton_primario if primario else boton_secundario
     kwargs.setdefault("border_spacing", 8)
-    kwargs.setdefault("anchor", "w")
+    kwargs.setdefault("anchor", "center")
     return fabrica(
         parent,
         text=text,
@@ -277,7 +276,6 @@ def barra_superior(parent, app, texto="Control de asistencia"):
         size=18,
     ).pack(side="right", padx=40, pady=15)
     return top
-
 
 def boton_excel(parent, command=None, text="Generar Archivo EXCEL", width=216):
     return boton_con_icono(parent, text, "file_excel", command, height=40, width=width)

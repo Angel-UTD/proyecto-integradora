@@ -1,26 +1,14 @@
-"""Tabla de datos reutilizable: encabezado rosa, filas con separador y selección.
-
-Las filas y los botones de paginación se crean una sola vez y se reutilizan:
-cambiar de página solo actualiza textos, colores y visibilidad. No hay
-scrollbar interno ni bucles de ``after``.
-"""
+"""Tabla de datos reutilizable: encabezado rosa, filas con separador y selección."""
 
 import tkinter.font as tkfont
-
 import customtkinter as ctk
 
 from views.theme import COLORES, FUENTES
-from views.components.ui import icono
+from views.components.ui import boton_con_icono, icono
 
 
 class TablaDatos(ctk.CTkFrame):
-    """Tabla basada en CTkFrame/CTkLabel para control total del estilo.
-
-    ``columnas`` es la lista de títulos y ``anchos`` la lista de anchos mínimos.
-    La columna ``columna_flexible`` se estira. ``columna_pill`` dibuja esa
-    columna como badge. ``por_pagina`` activa la paginación dentro de la
-    tarjeta (10 filas por defecto).
-    """
+    """Tabla basada en CTkFrame/CTkLabel con paginación externa por debajo."""
 
     POR_PAGINA_DEFECTO = 10
 
@@ -35,17 +23,15 @@ class TablaDatos(ctk.CTkFrame):
         por_pagina=None,
         columna_flexible=None,
         paginas_visibles=5,
+        distribucion_uniforme=False,
+        texto_accion_vacio=None,
+        on_accion_vacio=None,
+        icono_accion_vacio="user_plus",
         **kwargs
     ):
         radio = kwargs.pop("corner_radius", 8)
-        super().__init__(
-            master,
-            fg_color=COLORES["blanco"],
-            border_width=1,
-            border_color=COLORES["borde_tarjeta"],
-            corner_radius=radio,
-            **kwargs
-        )
+        super().__init__(master, fg_color="transparent", corner_radius=0, **kwargs)
+
         self.columnas = list(columnas)
         self.anchos = list(anchos)
         self.fila_alto = fila_alto
@@ -54,6 +40,7 @@ class TablaDatos(ctk.CTkFrame):
         self.por_pagina = por_pagina
         self._por_pagina_efectiva = por_pagina or self.POR_PAGINA_DEFECTO
         self.paginas_visibles = paginas_visibles
+        self.distribucion_uniforme = distribucion_uniforme
         self.columna_flexible = (
             columna_flexible if columna_flexible is not None else len(anchos) - 1
         )
@@ -63,10 +50,23 @@ class TablaDatos(ctk.CTkFrame):
         self._indices = []
         self._fila_frames = []
 
-        self._cabecera = ctk.CTkFrame(
-            self, fg_color=COLORES["encabezado_tabla"], corner_radius=radio, height=40
+        # Contenedor principal de la tabla con borde continuo
+        self.caja = ctk.CTkFrame(
+            self,
+            fg_color=COLORES["blanco"],
+            border_width=1,
+            border_color="#CCCCCC",
+            corner_radius=radio,
         )
-        self._cabecera.pack(fill="x", padx=1, pady=(1, 0))
+        self.caja.pack(fill="x")
+
+        self._cabecera = ctk.CTkFrame(
+            self.caja,
+            fg_color=COLORES["encabezado_tabla"],
+            corner_radius=radio - 2,
+            height=40,
+        )
+        self._cabecera.pack(fill="x", padx=2, pady=(2, 0))
         self._cabecera.pack_propagate(False)
         self._config_columnas(self._cabecera)
         for i, titulo in enumerate(self.columnas):
@@ -77,45 +77,74 @@ class TablaDatos(ctk.CTkFrame):
                 font=FUENTES["tabla_encabezado"],
                 text_color=COLORES["encabezado_tabla_texto"],
                 fg_color="transparent",
-            ).grid(row=0, column=i, sticky="ew", padx=(14 if i == 0 else 8, 6), pady=8)
+            ).grid(row=0, column=i, sticky="ew", padx=(16 if i == 0 else 10, 8), pady=8)
 
-        self.body = ctk.CTkFrame(self, fg_color=COLORES["blanco"], corner_radius=0)
-        self.body.pack(fill="x", padx=1)
+        self.body = ctk.CTkFrame(
+            self.caja,
+            fg_color=COLORES["blanco"],
+            corner_radius=0,
+            height=self._por_pagina_efectiva * self.fila_alto,
+        )
+        self.body.pack(fill="x", padx=2, pady=(0, 2))
+        self.body.pack_propagate(False)
         self.body.grid_columnconfigure(0, weight=1)
+
+        # Estado vacío dentro del cuerpo de la tabla (ícono + texto + botón amarillo apagado)
+        self._vacio_box = ctk.CTkFrame(
+            self.body, fg_color=COLORES["blanco"], corner_radius=0
+        )
+        ctk.CTkLabel(
+            self._vacio_box,
+            text="",
+            image=icono("search", 32),
+            fg_color="transparent",
+        ).pack(anchor="center", pady=(0, 10))
         self._vacio = ctk.CTkLabel(
-            self.body,
+            self._vacio_box,
             text="No hay registros para mostrar",
             font=FUENTES["texto"],
             text_color=COLORES["aux"],
-            anchor="w",
+            anchor="center",
+            justify="center",
         )
-        self._vacio.grid(row=0, column=0, sticky="w", padx=12, pady=14)
-        self._vacio.grid_remove()
+        self._vacio.pack(anchor="center")
+
+        self._btn_vacio = None
+        if texto_accion_vacio and on_accion_vacio:
+            self._btn_vacio = boton_con_icono(
+                self._vacio_box,
+                texto_accion_vacio,
+                icono_accion_vacio,
+                command=on_accion_vacio,
+                height=36,
+                fg_color="#EFE49A",
+                hover_color="#E5D67D",
+                text_color="#4A4528",
+                border_width=1,
+                border_color="#D1C166",
+            )
+            self._btn_vacio.pack(anchor="center", pady=(16, 0))
+
         self._crear_filas()
 
-        # El expansor mantiene la paginación al fondo sin dejar huecos entre
-        # la última fila y su línea gris.
-        ctk.CTkFrame(self, fg_color="transparent").pack(fill="both", expand=True)
-
+        # Paginación por fuera, debajo del borde de la tabla
         self.pie = None
         self._botones_pagina = []
         if por_pagina is not None:
-            self.pie = ctk.CTkFrame(
-                self, fg_color=COLORES["blanco"], corner_radius=0, height=52
-            )
-            self.pie.pack(fill="x", side="bottom", padx=1, pady=(0, 1))
-            self.pie.pack_propagate(False)
-            ctk.CTkFrame(
-                self.pie, fg_color=COLORES["linea_tabla"], height=1, corner_radius=0
-            ).pack(fill="x", side="top")
+            self.pie = ctk.CTkFrame(self, fg_color="transparent", height=34)
+            self.pie.pack(fill="x", pady=(10, 0))
             self._construir_paginacion()
+            self._dibujar_paginacion()
 
-    # ------------------------------------------------------------- estructura
     def _config_columnas(self, frame):
         for i, ancho in enumerate(self.anchos):
-            frame.grid_columnconfigure(
-                i, minsize=ancho, weight=1 if i == self.columna_flexible else 0
-            )
+            if self.distribucion_uniforme:
+                peso = 0 if i == 0 and ancho <= 90 else 1
+                grupo = "" if peso == 0 else "equidistante"
+                frame.grid_columnconfigure(i, minsize=ancho, weight=peso, uniform=grupo)
+            else:
+                peso = 2 if i == self.columna_flexible else 1
+                frame.grid_columnconfigure(i, minsize=ancho, weight=peso)
 
     def _crear_filas(self):
         for pos in range(self._por_pagina_efectiva):
@@ -128,7 +157,6 @@ class TablaDatos(ctk.CTkFrame):
             contenedor.grid_columnconfigure(0, weight=1)
             contenedor.grid_rowconfigure(0, weight=1)
             contenedor.grid_rowconfigure(1, weight=0)
-            contenedor.grid(row=pos, column=0, sticky="ew")
 
             inner = ctk.CTkFrame(contenedor, fg_color="transparent", corner_radius=0)
             inner.grid(row=0, column=0, columnspan=len(self.columnas), sticky="nsew")
@@ -143,7 +171,7 @@ class TablaDatos(ctk.CTkFrame):
                     text_color=COLORES["texto"],
                     fg_color="transparent",
                 )
-                celda.grid(row=0, column=j, sticky="w", padx=(14 if j == 0 else 8, 6))
+                celda.grid(row=0, column=j, sticky="w", padx=(16 if j == 0 else 10, 8))
                 etiquetas.append(celda)
 
             separador = ctk.CTkFrame(
@@ -168,7 +196,7 @@ class TablaDatos(ctk.CTkFrame):
 
     def _construir_paginacion(self):
         marco = ctk.CTkFrame(self.pie, fg_color="transparent")
-        marco.pack(side="right", padx=(0, 4))
+        marco.pack(side="right")
         total_botones = self.paginas_visibles + 2
         for i in range(total_botones):
             boton = ctk.CTkButton(
@@ -184,17 +212,15 @@ class TablaDatos(ctk.CTkFrame):
                 hover_color=COLORES["fila_hover"],
                 text_color=COLORES["texto"],
             )
-            boton.grid(row=0, column=i, padx=(3, 0))
+            boton.grid(row=0, column=i, padx=(4, 0))
             self._botones_pagina.append(boton)
 
-    # ------------------------------------------------------------------ datos
     @property
     def total_paginas(self):
         por = self._por_pagina_efectiva or max(1, len(self.filas))
         return max(1, (len(self.filas) + por - 1) // por)
 
     def set_filas(self, filas, seleccion=0):
-        """Actualiza los widgets existentes con la página visible."""
         self.filas = list(filas or [])
         self.pagina = max(1, min(self.pagina, self.total_paginas))
         self._dibujar_pagina()
@@ -202,27 +228,26 @@ class TablaDatos(ctk.CTkFrame):
             self.seleccionar(seleccion)
 
     def _dibujar_pagina(self):
-        for widget in self.body.winfo_children():
-            widget.grid_remove()
+        self._vacio_box.pack_forget()
+        for reg in self._fila_frames:
+            reg["contenedor"].pack_forget()
 
         inicio = (self.pagina - 1) * self._por_pagina_efectiva
         visibles = self.filas[inicio : inicio + self._por_pagina_efectiva]
         self._indices = list(range(inicio, inicio + len(visibles)))
         if not visibles:
-            self._vacio.grid(row=0, column=0, sticky="w", padx=12, pady=14)
+            self._vacio_box.pack(expand=True)
         else:
             for pos, datos in enumerate(visibles):
                 registro = self._fila_frames[pos]
                 self._actualizar_fila(registro, datos)
-                registro["contenedor"].grid(row=pos, column=0, sticky="ew")
-                if pos < len(visibles) - 1:
+                registro["contenedor"].pack(fill="x")
+                if pos == len(visibles) - 1 and len(visibles) == self._por_pagina_efectiva:
+                    registro["separador"].grid_remove()
+                else:
                     registro["separador"].grid(
                         row=1, column=0, columnspan=len(self.columnas), sticky="ew"
                     )
-                else:
-                    registro["separador"].grid_remove()
-            for pos in range(len(visibles), len(self._fila_frames)):
-                self._fila_frames[pos]["contenedor"].grid_remove()
 
         if self.pie is not None:
             self._dibujar_paginacion()
@@ -256,15 +281,29 @@ class TablaDatos(ctk.CTkFrame):
                     border_width=0,
                 )
 
-    # -------------------------------------------------------------- paginación
     def _dibujar_paginacion(self):
         total = self.total_paginas
         anterior, siguiente = self._botones_pagina[0], self._botones_pagina[-1]
+        puede_ant = self.pagina > 1 and len(self.filas) > 0
+        puede_sig = self.pagina < total and len(self.filas) > 0
+
         anterior.configure(
-            image=icono("chevron_left", 16), command=self.pagina_anterior
+            image=icono("chevron_left", 16),
+            command=self.pagina_anterior,
+            state="normal" if puede_ant else "disabled",
+            fg_color=COLORES["blanco"] if puede_ant else "#E5E5E5",
+            hover_color=COLORES["fila_hover"] if puede_ant else "#E5E5E5",
+            border_color=COLORES["borde_input"] if puede_ant else "#D4D4D4",
+            text_color=COLORES["texto"] if puede_ant else COLORES["aux"],
         )
         siguiente.configure(
-            image=icono("chevron_right", 16), command=self.pagina_siguiente
+            image=icono("chevron_right", 16),
+            command=self.pagina_siguiente,
+            state="normal" if puede_sig else "disabled",
+            fg_color=COLORES["blanco"] if puede_sig else "#E5E5E5",
+            hover_color=COLORES["fila_hover"] if puede_sig else "#E5E5E5",
+            border_color=COLORES["borde_input"] if puede_sig else "#D4D4D4",
+            text_color=COLORES["texto"] if puede_sig else COLORES["aux"],
         )
 
         inicio = max(1, min(self.pagina - 1, total - self.paginas_visibles + 1))
@@ -274,7 +313,7 @@ class TablaDatos(ctk.CTkFrame):
                 boton.grid_remove()
                 continue
             activo = numero == self.pagina
-            boton.grid(row=0, column=i + 1, padx=(3, 0))
+            boton.grid(row=0, column=i + 1, padx=(4, 0))
             boton.configure(
                 text=str(numero),
                 command=lambda n=numero: self.ir_a(n),
@@ -290,12 +329,13 @@ class TablaDatos(ctk.CTkFrame):
         self._dibujar_pagina()
 
     def pagina_anterior(self):
-        self.ir_a(self.pagina - 1)
+        if self.pagina > 1:
+            self.ir_a(self.pagina - 1)
 
     def pagina_siguiente(self):
-        self.ir_a(self.pagina + 1)
+        if self.pagina < self.total_paginas:
+            self.ir_a(self.pagina + 1)
 
-    # --------------------------------------------------------------- selección
     def _seleccionar_posicion(self, pos):
         if pos < len(self._indices):
             self.seleccionar(self._indices[pos])
@@ -337,18 +377,22 @@ class TablaDatos(ctk.CTkFrame):
             except TypeError:
                 self.on_select(datos)
 
-    def limpiar(self, mensaje="No hay registros para mostrar"):
-        for widget in self.body.winfo_children():
-            widget.grid_remove()
+    def limpiar(self, mensaje="No hay registros para mostrar", mostrar_boton=True):
+        for reg in self._fila_frames:
+            reg["contenedor"].pack_forget()
         self.filas = []
         self._indices = []
         self.seleccion = None
         self.pagina = 1
         self._vacio.configure(text=mensaje)
-        self._vacio.grid(row=0, column=0, sticky="w", padx=12, pady=14)
+        if self._btn_vacio is not None:
+            if mostrar_boton:
+                self._btn_vacio.pack(anchor="center", pady=(16, 0))
+            else:
+                self._btn_vacio.pack_forget()
+        self._vacio_box.pack(expand=True)
         if self.pie is not None:
             self._dibujar_paginacion()
 
 
-# Compatibilidad con imports anteriores.
 TablaVisual = TablaDatos

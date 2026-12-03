@@ -1,9 +1,4 @@
-"""Campo de formulario con captura validada, borde rojo y mensaje en línea.
-
-Une una regla de ``controllers.validaciones`` con un control de
-CustomTkinter. La vista no repite reglas: solo crea el campo y el formulario
-recibe avisos para habilitar o deshabilitar su botón.
-"""
+"""Campo de formulario con captura validada, borde rojo y mensaje en línea."""
 
 import re
 import tkinter
@@ -18,6 +13,8 @@ from views.theme import COLORES, FUENTES, f
 ROJO = COLORES["obligatorio"]
 BORDE_NORMAL = COLORES["borde_input"]
 ANCHO_BORDE_ERROR = 1.5
+TEXTO_ETIQUETA = "#111827"
+TEXTO_PLACEHOLDER = "#9CA3AF"
 
 _MSG_CAMPO = {
     "numero_empleado": val.MSG_SOLO_NUMEROS,
@@ -103,9 +100,14 @@ class CampoValidado(ctk.CTkFrame):
         fila.grid_columnconfigure(0, weight=0)
         fila.grid_columnconfigure(1, weight=1)
         if mostrar_etiqueta:
-            etiqueta(fila, texto or campo, obligatorio=self.obligatorio).grid(
-                row=0, column=0, sticky="w"
-            )
+            lbl = etiqueta(fila, texto or campo, obligatorio=self.obligatorio)
+            lbl.grid(row=0, column=0, sticky="w")
+            if isinstance(lbl, ctk.CTkLabel):
+                lbl.configure(text_color=TEXTO_ETIQUETA)
+            else:
+                for hijo in lbl.winfo_children():
+                    if isinstance(hijo, ctk.CTkLabel) and hijo.cget("text") != "*":
+                        hijo.configure(text_color=TEXTO_ETIQUETA)
         self.msg = ctk.CTkLabel(
             fila,
             text="",
@@ -214,6 +216,11 @@ class CampoValidado(ctk.CTkFrame):
             self._widget.pack(fill="x")
             self._borde = self._widget
             self._entry = self._widget
+
+        try:
+            self._entry.configure(placeholder_text_color=TEXTO_PLACEHOLDER)
+        except Exception:
+            pass
 
         self._borde_ancho_normal = int(self._borde.cget("border_width") or 1)
         self._entry.bind("<Return>", self._al_enter)
@@ -349,6 +356,13 @@ class CampoValidado(ctk.CTkFrame):
             and nuevo == previo[:-1]
         ):
             nuevo = previo[:-2]
+        elif (
+            self.campo == "telefono"
+            and previo.endswith(" ")
+            and nuevo == previo[:-1]
+        ):
+            nuevo = previo[:-2]
+
         pegado = self._pegando or (len(nuevo) - len(previo) > 1)
         limpio = val.filtrar(self.campo, nuevo)
         if limpio != nuevo:
@@ -360,16 +374,20 @@ class CampoValidado(ctk.CTkFrame):
         self._externo = ""
         self._actualizar_estado()
 
+    def _mover_cursor_final(self):
+        interno = getattr(self._entry, "_entry", None) or self._entry
+        if interno is not None:
+            try:
+                interno.icursor("end")
+            except Exception:
+                pass
+
     def _escribir(self, texto):
         self._ajustando = True
         try:
             self._var.set(texto)
-            interno = getattr(self._entry, "_entry", None) or self._entry
-            if interno is not None:
-                try:
-                    interno.icursor("end")
-                except Exception:
-                    pass
+            self._mover_cursor_final()
+            self.after_idle(self._mover_cursor_final)
         finally:
             self._ajustando = False
 
@@ -472,7 +490,7 @@ class CampoValidado(ctk.CTkFrame):
             if texto:
                 self._widget.insert("1.0", texto)
             self._widget.configure(
-                text_color=COLORES["aux"] if color_aux else COLORES["texto"]
+                text_color=TEXTO_PLACEHOLDER if color_aux else COLORES["texto"]
             )
             try:
                 self._widget._textbox.mark_set("insert", "end")

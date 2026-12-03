@@ -221,9 +221,9 @@ class BarraLateral(ctk.CTkFrame):
                 border_color=COLORES["borde_input"],
                 width=200,
                 height=40,
-                anchor="w",
+                anchor="center",
                 border_spacing=8,
-                font=FUENTES["menu"],
+                font=FUENTES["boton"],
             ).pack(side="bottom", anchor="nw", padx=(20, 0), pady=(0, 20))
 
     # ---------------------------------------------------------------- actions

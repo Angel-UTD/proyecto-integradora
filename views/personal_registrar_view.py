@@ -29,13 +29,13 @@ def _encabezado_seccion(master, titulo, subtitulo):
         pill,
         text=titulo.upper(),
         font=FUENTES.get("pill", FUENTES["texto"]),
-        text_color=COLORES.get("texto", "#111827"),
+        text_color="#111827",
     ).pack(padx=12, pady=4)
     ctk.CTkLabel(
         fila,
         text=subtitulo,
         font=FUENTES["texto"],
-        text_color=COLORES.get("aux", "#6B7280"),
+        text_color="#4B5563",
     ).pack(side="left", padx=(12, 0))
     return fila
 
@@ -108,21 +108,21 @@ class RegistrarPersonal(BasePage):
             g, "Datos personales", "Identificación, contacto y domicilio del empleado"
         ).grid(row=0, column=0, columnspan=6, sticky="ew", padx=(0, 16), pady=(0, 16))
 
-        add("Primer nombre", "nombre1", 1, 0, "Primer nombre", colspan=3)
+        add("Primer nombre", "nombre1", 1, 0, "Ej. María (solo letras)", colspan=3)
         add(
             "Segundo nombre (opcional)",
             "nombre2",
             1,
             3,
-            "Segundo nombre",
+            "Ej. Fernanda (opcional)",
             colspan=3,
         )
-        add("Apellido paterno", "apellido1", 2, 0, "Apellido paterno", colspan=2)
-        add("Apellido materno", "apellido2", 2, 2, "Apellido materno", colspan=2)
-        add("Teléfono", "telefono", 2, 4, "618 000 0000", colspan=2)
-        add("Código Postal", "cp", 3, 0, "Código postal", colspan=2)
-        add("Calle", "calle", 3, 2, "Calle", colspan=2)
-        add("Colonia", "colonia", 3, 4, "Colonia", colspan=2)
+        add("Apellido paterno", "apellido1", 2, 0, "Ej. Hernández", colspan=2)
+        add("Apellido materno", "apellido2", 2, 2, "Ej. López", colspan=2)
+        add("Teléfono", "telefono", 2, 4, "Ej. 618 123 4567 (10 dígitos)", colspan=2)
+        add("Código Postal", "cp", 3, 0, "Ej. 34000 (5 dígitos)", colspan=2)
+        add("Calle", "calle", 3, 2, "Ej. Av. 20 de Noviembre #120", colspan=2)
+        add("Colonia", "colonia", 3, 4, "Ej. Zona Centro", colspan=2)
 
         # ── DATOS LABORALES ──────────────────────────────────────────────
         _encabezado_seccion(
@@ -134,7 +134,7 @@ class RegistrarPersonal(BasePage):
             "numero_empleado",
             5,
             0,
-            "Ej. 1007",
+            "Ej. 1007 (solo números)",
             colspan=3,
             tipo="icono",
             icono="user",
@@ -153,7 +153,7 @@ class RegistrarPersonal(BasePage):
             "correo",
             6,
             0,
-            "correo@secundaria.edu.mx",
+            "Ej. usuario@secundaria.edu.mx",
             colspan=3,
         )
         add(
@@ -165,13 +165,13 @@ class RegistrarPersonal(BasePage):
             tipo="combo",
             values=["Selecciona un estatus", "Activo", "Inactivo"],
         )
-        add("Área", "area", 7, 0, "Área", colspan=3)
+        add("Área", "area", 7, 0, "Ej. Ciencias / Control Escolar", colspan=3)
         add(
             "Fecha de ingreso",
             "fecha_ingreso",
             7,
             3,
-            "aaaa/mm/dd",
+            "aaaa/mm/dd (Ej. 2026/08/15)",
             colspan=3,
             tipo="fecha",
             icono="calendar",
