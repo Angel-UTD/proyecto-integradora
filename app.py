@@ -21,6 +21,7 @@ from views.checador_bienvenida_view import ChecadorBienvenidaView
 from views.checador_camara_view import ChecadorCamaraView
 from views.checador_gracias_view import ChecadorGraciasView
 from views.checador_mensaje_view import ChecadorMensajeView
+from views.components import dialogos
 from views.components.sidebar import BarraLateral
 from views.login_view import LoginView
 from views.menu_view import MenuPrincipal
@@ -154,6 +155,9 @@ class App(ctk.CTk):
     # -------------------------------------------------------------- Checador
     def show_checador(self):
         """Pantalla inicial y destino de «Cerrar sesión»/«Volver»."""
+        if self._sesion_activa():
+            if not dialogos.confirmar_salir(self):
+                return
         self.auth.cerrar_sesion()
         self.title("Checador CADI")
         self._poner(
@@ -296,7 +300,6 @@ class App(ctk.CTk):
 
     def logout(self):
         """Cierra la sesión y devuelve al Checador (nunca deja rutas admin)."""
-        self.auth.cerrar_sesion()
         self.show_checador()
 
     # ---------------------------------------------------------------- Ayuda

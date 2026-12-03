@@ -24,6 +24,7 @@ from views.components.ui import (
     boton_con_icono,
     boton_secundario,
 )
+from views.personal_registrar_view import _encabezado_seccion
 from views.theme import COLORES, FUENTES
 
 
@@ -52,9 +53,9 @@ class EliminarChecado(BasePage):
         )
 
         busqueda = tarjeta_filtros(wrap)
-        busqueda.pack(fill="x", padx=32, pady=(24, 24))
+        busqueda.pack(fill="x", padx=32, pady=(16, 16))
         bf = ctk.CTkFrame(busqueda, fg_color="transparent")
-        bf.pack(fill="x", padx=20, pady=20)
+        bf.pack(fill="x", padx=20, pady=14)
         bf.grid_columnconfigure(0, weight=1)
 
         self.busqueda = CampoValidado(
@@ -74,26 +75,29 @@ class EliminarChecado(BasePage):
         ).grid(row=0, column=1, sticky="s", padx=(16, 0))
 
         detalle = tarjeta(wrap)
-        detalle.pack(fill="x", padx=32, pady=(0, 24))
+        detalle.pack(fill="x", padx=32, pady=(0, 16))
         d = ctk.CTkFrame(detalle, fg_color="transparent")
-        d.pack(fill="x", padx=28, pady=28)
-        for i in range(3):
+        d.pack(fill="x", padx=24, pady=20)
+        for i in range(6):
             d.grid_columnconfigure(i, weight=1, uniform="col")
-        ctk.CTkLabel(
-            d,
-            text="Registro encontrado",
-            font=FUENTES["titulo_secundario"],
-            text_color=COLORES["texto"],
-        ).grid(row=0, column=0, columnspan=3, sticky="w", pady=(0, 20))
 
-        self._solo(d, "ID del checado", "id", 1, 0)
-        self._solo(d, "Número de empleado", "numero", 1, 1, icono_nombre="user")
-        self._solo(d, "Nombre del empleado", "nombre", 1, 2)
-        self._solo(d, "Fecha", "fecha", 3, 0, icono_nombre="calendar")
-        self._solo(d, "Hora", "hora", 3, 1, icono_nombre="timer")
-        etiqueta(d, "Tipo de registro").grid(row=3, column=2, sticky="w", pady=(0, 6))
+        _encabezado_seccion(
+            d, "Registro encontrado", "Verifica los datos antes de confirmar la baja"
+        ).grid(row=0, column=0, columnspan=6, sticky="ew", pady=(0, 14))
+
+        self._solo(
+            d, "Número de empleado", "numero", 1, 0, colspan=2, icono_nombre="user"
+        )
+        self._solo(
+            d, "Nombre del empleado", "nombre", 1, 2, colspan=4, sin_margen=True
+        )
+        self._solo(d, "Fecha", "fecha", 3, 0, colspan=2, icono_nombre="calendar")
+        self._solo(d, "Hora", "hora", 3, 2, colspan=2, icono_nombre="timer")
+        etiqueta(d, "Tipo de registro").grid(
+            row=3, column=4, columnspan=2, sticky="w", pady=(0, 6)
+        )
         self.tipo_box = ctk.CTkFrame(d, fg_color="transparent")
-        self.tipo_box.grid(row=4, column=2, sticky="w", pady=(0, 20))
+        self.tipo_box.grid(row=4, column=4, columnspan=2, sticky="w", pady=(0, 12))
         self._poner_tipo("—")
 
         aviso = ctk.CTkFrame(
@@ -103,9 +107,9 @@ class EliminarChecado(BasePage):
             border_width=1,
             border_color=COLORES["aviso_borde"],
         )
-        aviso.pack(fill="x", padx=32, pady=(0, 24))
+        aviso.pack(fill="x", padx=32, pady=(0, 18))
         fila_aviso = ctk.CTkFrame(aviso, fg_color="transparent")
-        fila_aviso.pack(fill="x", padx=16, pady=16)
+        fila_aviso.pack(fill="x", padx=16, pady=14)
         ctk.CTkLabel(fila_aviso, text="", image=icono("warning_triangle", 24)).pack(
             side="left", padx=(0, 12), anchor="n"
         )
@@ -131,7 +135,7 @@ class EliminarChecado(BasePage):
         ).pack(anchor="w", pady=(4, 0))
 
         acciones = ctk.CTkFrame(wrap, fg_color="transparent")
-        acciones.pack(fill="x", padx=32, pady=(0, 32))
+        acciones.pack(fill="x", padx=32, pady=(0, 28))
         self.msg = ctk.CTkLabel(
             acciones, text="", font=FUENTES["texto"], text_color="#059669"
         )
@@ -149,16 +153,38 @@ class EliminarChecado(BasePage):
         self.after(100, self.busqueda.enfocar)
 
     # ------------------------------------------------------------------ detalle
-    def _solo(self, padre, texto, clave, fila, columna, icono_nombre=None):
-        padx = (0, 16) if columna < 2 else (0, 0)
+    def _solo(
+        self,
+        padre,
+        texto,
+        clave,
+        fila,
+        columna,
+        colspan=2,
+        icono_nombre=None,
+        sin_margen=False,
+    ):
+        padx = (0, 0) if sin_margen else (0, 16)
         etiqueta(padre, texto).grid(
-            row=fila, column=columna, sticky="w", padx=padx, pady=(0, 6)
+            row=fila,
+            column=columna,
+            columnspan=colspan,
+            sticky="w",
+            padx=padx,
+            pady=(0, 6),
         )
         if icono_nombre:
             marco, widget = campo_con_icono(padre, icono_nombre, ancho=200)
         else:
             marco = widget = entrada(padre)
-        marco.grid(row=fila + 1, column=columna, sticky="ew", padx=padx, pady=(0, 20))
+        marco.grid(
+            row=fila + 1,
+            column=columna,
+            columnspan=colspan,
+            sticky="ew",
+            padx=padx,
+            pady=(0, 14),
+        )
         widget.configure(state="disabled")
         self.campos[clave] = widget
 
@@ -225,8 +251,6 @@ class EliminarChecado(BasePage):
         self._recalcular_boton()
 
     def _mostrar(self, registro):
-        cid = registro.get("id")
-        self._poner("id", cid)
         numero = registro.get("numero_empleado")
         self._poner("numero", numero)
         try:
@@ -274,8 +298,8 @@ class EliminarChecado(BasePage):
             self.set_msg(f"No existe el checado {cid}.", ok=False)
             return
 
-        dialogos.exito_eliminado(self)
         self.limpiar()
+        dialogos.exito_eliminado(self)
 
     def limpiar(self):
         self.busqueda.set("")

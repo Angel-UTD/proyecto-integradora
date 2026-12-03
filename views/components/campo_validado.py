@@ -25,6 +25,8 @@ _MSG_CAMPO = {
     "usuario": val.MSG_SOLO_NUMEROS,
     "cp": val.MSG_SOLO_NUMEROS,
     "nombre": val.MSG_SOLO_LETRAS,
+    "nombre1": val.MSG_SOLO_LETRAS,
+    "nombre2": val.MSG_SOLO_LETRAS,
     "apellido1": val.MSG_SOLO_LETRAS,
     "apellido2": val.MSG_SOLO_LETRAS,
     "calle": val.MSG_CARACTERES,
@@ -180,8 +182,6 @@ class CampoValidado(ctk.CTkFrame):
             self._var = self._widget._variable
             self._var.trace_add("write", self._al_elegir)
             self._widget._command = self._elegir_combo
-            # El combo es un CTkFrame: se habilita para Tab y se enlaza el
-            # teclado en el frame real (CTkFrame.bind enlaza al canvas).
             tkinter.Frame.configure(self._widget, takefocus=1)
             tkinter.Frame.bind(self._widget, "<Return>", self._abrir_combo)
             tkinter.Frame.bind(self._widget, "<space>", self._abrir_combo)
@@ -343,8 +343,6 @@ class CampoValidado(ctk.CTkFrame):
             return
         nuevo = self._var.get()
         previo = self._previo
-        # Al borrar la diagonal automática de la fecha se borra también el
-        # dígito anterior para no quedar atrapado en "2026/".
         if (
             self.campo in ("fecha", "fecha_ingreso", "fecha_desde", "fecha_hasta")
             and previo.endswith("/")
@@ -392,10 +390,13 @@ class CampoValidado(ctk.CTkFrame):
             if maximo and len(original) > maximo:
                 return val.MSG_CP
             return ""
-        if campo in ("nombre", "apellido1", "apellido2"):
+        if campo in ("nombre", "nombre1", "nombre2", "apellido1", "apellido2"):
             if any(not (c.isalpha() or c in " ' -") for c in original):
                 return val.MSG_SOLO_LETRAS
-            if any(len(palabra) > val.MAX_NOMBRE for palabra in original.split()):
+            if campo == "nombre":
+                if any(len(palabra) > val.MAX_NOMBRE for palabra in original.split()):
+                    return val.MSG_MAX_NOMBRE
+            elif len(original) > val.MAX_NOMBRE:
                 return val.MSG_MAX_NOMBRE
             return ""
         if campo in ("calle", "colonia", "area"):
@@ -573,8 +574,6 @@ class CampoValidado(ctk.CTkFrame):
                 else:
                     self._pintar_error(mensaje)
             else:
-                # Mientras se escribe un valor incompleto no se marca en rojo:
-                # solo se avisa con el parpadeo cuando se rechaza una tecla.
                 self._pintar_normal()
         self._notificar()
 

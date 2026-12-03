@@ -31,6 +31,16 @@ TEXTOS = {
         "icono_boton": "check",
         "texto_boton": "#FFFFFF",
     },
+    "confirmar_salir": {
+        "icono": "advertencia",
+        "titulo": "¿Cerrar sesión?",
+        "mensaje": "Se cerrará la sesión de administrador y volverás a la pantalla del checador. ¿Deseas continuar?",
+        "cancelar": "Cancelar",
+        "aceptar": "Sí, salir",
+        "color": "#FF6B6B",
+        "icono_boton": "check",
+        "texto_boton": "#FFFFFF",
+    },
     "exito_eliminado": {
         "icono": "exito",
         "titulo": "¡Registro eliminado!",
@@ -56,7 +66,6 @@ TEXTOS = {
         "titulo": "¡Error al guardar!",
         "mensaje": "Verifica que los datos estén completos y correctos e intenta de nuevo.",
     },
-    # La pantalla 09 pide reutilizar el mensaje de error de guardado con este título.
     "error_eliminar_titulo": "¡Error al eliminar!",
     "generar_pdf": {
         "icono": "file_pdf",
@@ -97,6 +106,32 @@ _COLOR_TITULO = "#2B2B2B"
 _COLOR_MENSAJE = "#1F1F1F"
 _COLOR_CANCELAR_BORDE = "#B8B8B8"
 _AMARILLO = COLORES["amarillo"]
+_OPACIDAD_FONDO = 0.42
+
+
+class _FondoOscuro(ctk.CTkToplevel):
+    """Capa semitransparente negra que cubre la ventana principal para dar foco."""
+
+    def __init__(self, raiz):
+        super().__init__(raiz)
+        self.withdraw()
+        self.transient(raiz)
+        self.overrideredirect(True)
+        self.resizable(False, False)
+        self.configure(fg_color="#000000")
+        try:
+            self.attributes("-alpha", _OPACIDAD_FONDO)
+        except Exception:
+            pass
+
+        raiz.update_idletasks()
+        x = raiz.winfo_rootx()
+        y = raiz.winfo_rooty()
+        w = max(1, raiz.winfo_width())
+        h = max(1, raiz.winfo_height())
+        self.geometry(f"{w}x{h}+{x}+{y}")
+        self.deiconify()
+        self.lift()
 
 
 class VentanaModal(ctk.CTkToplevel):
@@ -117,11 +152,13 @@ class VentanaModal(ctk.CTkToplevel):
         icono_aceptar=None,
         texto_color_aceptar=None,
     ):
-        super().__init__(parent)
+        self._raiz = parent.winfo_toplevel()
+        self._velo = _FondoOscuro(self._raiz)
+        super().__init__(self._raiz)
         self.resultado = False
         self._cerrada = False
         self.withdraw()
-        self.transient(parent)
+        self.transient(self._raiz)
         self.overrideredirect(True)
         self.resizable(False, False)
         self.configure(fg_color=_COLOR_BORDE)
@@ -144,18 +181,18 @@ class VentanaModal(ctk.CTkToplevel):
         self.protocol("WM_DELETE_WINDOW", lambda: self._cerrar(False))
         self.bind("<Escape>", lambda _evento: self._cerrar(False))
         self.bind("<Return>", lambda _evento: self._confirmar())
+        self._velo.bind("<Button-1>", lambda _e: self._resaltar_modal())
 
         self.update_idletasks()
         ancho = ancho_tarjeta + 2
         alto = max(190, self.winfo_reqheight())
         self.geometry(
-            f"{ancho}x{alto}+{self._x_centrada(parent, ancho)}"
-            f"+{self._y_centrada(parent, alto)}"
+            f"{ancho}x{alto}+{self._x_centrada(self._raiz, ancho)}"
+            f"+{self._y_centrada(self._raiz, alto)}"
         )
         self.deiconify()
+        self._velo.lift()
         self.lift()
-        # grab_set() antes de que la ventana sea viewable deja un grab global
-        # colgado en Tk/Windows: la app deja de responder y la X no cierra.
         self.after(100, self._activar_grab)
         self.after(160, self._enfocar_principal)
 
@@ -282,19 +319,32 @@ class VentanaModal(ctk.CTkToplevel):
         except Exception:
             return 0
 
+    def _resaltar_modal(self):
+        if self.winfo_exists() and not self._cerrada:
+            self.lift()
+            try:
+                self.focus_force()
+                self.boton_principal.focus_set()
+            except Exception:
+                pass
+
     def _activar_grab(self):
         """Toma el grab solo cuando la modal ya es visible."""
         if not self.winfo_exists() or self._cerrada:
             return
         try:
+            self.lift()
+            self.focus_force()
             self.grab_set()
         except tkinter.TclError:
-            # La ventana pudo cerrarse en los 100 ms de espera.
             pass
 
     def _enfocar_principal(self):
         if self.winfo_exists() and not self._cerrada:
-            self.boton_principal.focus_set()
+            try:
+                self.boton_principal.focus_set()
+            except Exception:
+                pass
 
     # ----------------------------------------------------------------- ciclo
     def _cerrar(self, valor):
@@ -302,11 +352,36 @@ class VentanaModal(ctk.CTkToplevel):
             return
         self._cerrada = True
         self.resultado = bool(valor)
+
+        # 1. Liberar cualquier grab activo en Tk/Windows
         try:
             self.grab_release()
         except Exception:
             pass
+        try:
+            actual = self._raiz.grab_current()
+            if actual is not None:
+                actual.grab_release()
+        except Exception:
+            pass
+
+        # 2. Destruir primero el velo oscuro
+        if getattr(self, "_velo", None) is not None:
+            try:
+                if self._velo.winfo_exists():
+                    self._velo.destroy()
+            except Exception:
+                pass
+            self._velo = None
+
+        # 3. Destruir la modal y devolver el foco a la ventana principal
         self.destroy()
+        try:
+            if self._raiz.winfo_exists():
+                self._raiz.lift()
+                self._raiz.focus_force()
+        except Exception:
+            pass
 
     def _confirmar(self):
         if not self._cerrada:
@@ -405,3 +480,18 @@ def exito_documento(parent):
 def error_documento(parent):
     cfg = TEXTOS["error_documento"]
     return aviso_error(parent, cfg["titulo"], cfg["mensaje"])
+
+def confirmar_salir(parent):
+    cfg = TEXTOS["confirmar_salir"]
+    return VentanaModal(
+        parent,
+        titulo=cfg["titulo"],
+        mensaje=cfg["mensaje"],
+        icono_nombre=cfg["icono"],
+        es_confirmacion=True,
+        texto_aceptar=cfg["aceptar"],
+        texto_cancelar=cfg["cancelar"],
+        color_aceptar=cfg["color"],
+        icono_aceptar=cfg["icono_boton"],
+        texto_color_aceptar=cfg["texto_boton"],
+    ).mostrar()

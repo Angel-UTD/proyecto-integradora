@@ -84,12 +84,11 @@ def _personal_a_bd(data):
     estatus_ui = str(data.get("estatus") or "").strip().lower()
     estatus = "inactivo" if estatus_ui == "inactivo" else "activo"
 
-    nombre = data.get("nombre")
-    if nombre is None:
+    if "nombre1" in data or "nombre2" in data:
         nombre1 = str(data.get("nombre1") or "").strip()
         nombre2 = str(data.get("nombre2") or "").strip()
     else:
-        partes = str(nombre or "").split()
+        partes = str(data.get("nombre") or "").split()
         nombre1 = partes[0] if partes else ""
         nombre2 = " ".join(partes[1:])
 

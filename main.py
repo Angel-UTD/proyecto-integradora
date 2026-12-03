@@ -1,3 +1,4 @@
+
 """Punto de entrada del Sistema CADI (Checador + administración)."""
 
 import os

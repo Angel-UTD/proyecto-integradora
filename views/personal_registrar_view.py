@@ -15,6 +15,31 @@ from views.components.ui import (
 from views.theme import COLORES, FUENTES
 
 
+def _encabezado_seccion(master, titulo, subtitulo):
+    fila = ctk.CTkFrame(master, fg_color="transparent")
+    pill = ctk.CTkFrame(
+        fila,
+        fg_color=COLORES.get("fondo", "#F8F9FA"),
+        border_width=1,
+        border_color=COLORES.get("borde", "#E5E7EB"),
+        corner_radius=6,
+    )
+    pill.pack(side="left")
+    ctk.CTkLabel(
+        pill,
+        text=titulo.upper(),
+        font=FUENTES.get("pill", FUENTES["texto"]),
+        text_color=COLORES.get("texto", "#111827"),
+    ).pack(padx=12, pady=4)
+    ctk.CTkLabel(
+        fila,
+        text=subtitulo,
+        font=FUENTES["texto"],
+        text_color=COLORES.get("aux", "#6B7280"),
+    ).pack(side="left", padx=(12, 0))
+    return fila
+
+
 class RegistrarPersonal(BasePage):
     def __init__(
         self,
@@ -37,7 +62,6 @@ class RegistrarPersonal(BasePage):
         form.pack(fill="x", padx=32, pady=(24, 32))
         g = ctk.CTkFrame(form, fg_color="transparent")
         g.pack(fill="x", padx=28, pady=28)
-        # Seis columnas: una fila de tercios ocupa 2 columnas y una de mitades, 3.
         for i in range(6):
             g.grid_columnconfigure(i, weight=1, uniform="col")
 
@@ -79,10 +103,36 @@ class RegistrarPersonal(BasePage):
             self.orden.append(campo)
             return campo
 
+        # ── DATOS PERSONALES ─────────────────────────────────────────────
+        _encabezado_seccion(
+            g, "Datos personales", "Identificación, contacto y domicilio del empleado"
+        ).grid(row=0, column=0, columnspan=6, sticky="ew", padx=(0, 16), pady=(0, 16))
+
+        add("Primer nombre", "nombre1", 1, 0, "Primer nombre", colspan=3)
+        add(
+            "Segundo nombre (opcional)",
+            "nombre2",
+            1,
+            3,
+            "Segundo nombre",
+            colspan=3,
+        )
+        add("Apellido paterno", "apellido1", 2, 0, "Apellido paterno", colspan=2)
+        add("Apellido materno", "apellido2", 2, 2, "Apellido materno", colspan=2)
+        add("Teléfono", "telefono", 2, 4, "618 000 0000", colspan=2)
+        add("Código Postal", "cp", 3, 0, "Código postal", colspan=2)
+        add("Calle", "calle", 3, 2, "Calle", colspan=2)
+        add("Colonia", "colonia", 3, 4, "Colonia", colspan=2)
+
+        # ── DATOS LABORALES ──────────────────────────────────────────────
+        _encabezado_seccion(
+            g, "Datos laborales", "Asignación institucional y cuenta de acceso"
+        ).grid(row=4, column=0, columnspan=6, sticky="ew", padx=(0, 16), pady=(8, 16))
+
         add(
             "Número de empleado",
             "numero_empleado",
-            0,
+            5,
             0,
             "Ej. 1007",
             colspan=3,
@@ -92,44 +142,37 @@ class RegistrarPersonal(BasePage):
         add(
             "Puesto",
             "puesto",
-            0,
+            5,
             3,
             colspan=3,
             tipo="combo",
             values=["Selecciona un puesto", "Docente", "Administrativo"],
         )
-        add("Nombre(s)", "nombre", 1, 0, "Nombre(s)", colspan=2)
-        add("Apellido paterno", "apellido1", 1, 2, "Apellido paterno", colspan=2)
-        add("Apellido materno", "apellido2", 1, 4, "Apellido materno", colspan=2)
-        add("Codigo Postal", "cp", 2, 0, "Codigo postal", colspan=2)
-        add("Calle", "calle", 2, 2, "Calle", colspan=2)
-        add("Colonia", "colonia", 2, 4, "Colonia", colspan=2)
         add(
             "Correo electrónico",
             "correo",
-            3,
+            6,
             0,
             "correo@secundaria.edu.mx",
             colspan=3,
         )
-        add("Teléfono", "telefono", 3, 3, "618 000 0000", colspan=3)
         add(
             "Estatus",
             "estatus",
-            4,
-            0,
-            colspan=2,
+            6,
+            3,
+            colspan=3,
             tipo="combo",
             values=["Selecciona un estatus", "Activo", "Inactivo"],
         )
-        add("Área", "area", 4, 2, "Área", colspan=2)
+        add("Área", "area", 7, 0, "Área", colspan=3)
         add(
             "Fecha de ingreso",
             "fecha_ingreso",
-            4,
-            4,
+            7,
+            3,
             "aaaa/mm/dd",
-            colspan=2,
+            colspan=3,
             tipo="fecha",
             icono="calendar",
         )
@@ -137,7 +180,6 @@ class RegistrarPersonal(BasePage):
         acciones = ctk.CTkFrame(form, fg_color="transparent")
         self.acciones = acciones
         acciones.pack(fill="x", padx=28, pady=(4, 28))
-        # OpenCV: se conserva el acceso a la cámara, movido a la misma fila.
         boton_con_icono(
             acciones,
             "Capturar rostro (opcional)",
@@ -157,7 +199,6 @@ class RegistrarPersonal(BasePage):
         )
         self.btn_guardar.pack(side="left")
 
-        # El mensaje solo aparece cuando hay algo que reportar (OpenCV).
         self.msg = ctk.CTkLabel(
             form,
             text="",
@@ -229,8 +270,6 @@ class RegistrarPersonal(BasePage):
                 if self.empleados.correo_registrado(campo.get()):
                     campo.marcar_error_externo(val.MSG_CORREO_DUPLICADO)
         except Exception:
-            # Si MySQL no responde, el guardado mostrará el error; aquí no se
-            # interrumpe la captura.
             pass
         self._recalcular_boton()
 
@@ -315,14 +354,19 @@ class RegistrarPersonal(BasePage):
             self._recalcular_boton()
             dialogos.error_guardado(self, mensaje=mensaje or None)
             return
+        for clave in list(self._consultas):
+            try:
+                self.after_cancel(self._consultas.pop(clave))
+            except Exception:
+                pass
 
-        dialogos.exito_guardado(self)
         self.limpiar()
+        dialogos.exito_guardado(self)
 
     def capturar_rostro(self):
         num = self.val("numero_empleado").strip()
         nombre = (
-            self.val("nombre") + " " + self.val("apellido1")
+            self.val("nombre1") + " " + self.val("apellido1")
         ).strip() or "Empleado"
         if not num:
             self.set_msg(
