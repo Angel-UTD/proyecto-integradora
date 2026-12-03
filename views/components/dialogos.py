@@ -31,6 +31,16 @@ TEXTOS = {
         "icono_boton": "check",
         "texto_boton": "#FFFFFF",
     },
+    "confirmar_salir": {
+        "icono": "advertencia",
+        "titulo": "¿Cerrar sesión?",
+        "mensaje": "Se cerrará la sesión de administrador y volverás a la pantalla del checador. ¿Deseas continuar?",
+        "cancelar": "Cancelar",
+        "aceptar": "Sí, salir",
+        "color": "#FF6B6B",
+        "icono_boton": "check",
+        "texto_boton": "#FFFFFF",
+    },
     "exito_eliminado": {
         "icono": "exito",
         "titulo": "¡Registro eliminado!",
@@ -470,3 +480,18 @@ def exito_documento(parent):
 def error_documento(parent):
     cfg = TEXTOS["error_documento"]
     return aviso_error(parent, cfg["titulo"], cfg["mensaje"])
+
+def confirmar_salir(parent):
+    cfg = TEXTOS["confirmar_salir"]
+    return VentanaModal(
+        parent,
+        titulo=cfg["titulo"],
+        mensaje=cfg["mensaje"],
+        icono_nombre=cfg["icono"],
+        es_confirmacion=True,
+        texto_aceptar=cfg["aceptar"],
+        texto_cancelar=cfg["cancelar"],
+        color_aceptar=cfg["color"],
+        icono_aceptar=cfg["icono_boton"],
+        texto_color_aceptar=cfg["texto_boton"],
+    ).mostrar()
