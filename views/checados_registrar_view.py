@@ -24,6 +24,7 @@ from views.components.ui import (
     encabezado_pagina,
     tarjeta,
 )
+from views.personal_registrar_view import _encabezado_seccion
 from views.theme import COLORES, FUENTES
 
 
@@ -56,7 +57,7 @@ class RegistrarChecado(BasePage):
         )
 
         body = ctk.CTkFrame(wrap, fg_color="transparent")
-        body.pack(fill="both", expand=True, padx=32, pady=(24, 32))
+        body.pack(fill="both", expand=True, padx=32, pady=(20, 28))
         body.grid_columnconfigure(0, weight=1)
         body.grid_columnconfigure(1, weight=0, minsize=340)
         body.grid_rowconfigure(0, weight=1)
@@ -67,33 +68,47 @@ class RegistrarChecado(BasePage):
         right.grid(row=0, column=1, sticky="new")
 
         lf = ctk.CTkFrame(left, fg_color="transparent")
-        lf.pack(fill="both", expand=True, padx=28, pady=28)
+        lf.pack(fill="both", expand=True, padx=24, pady=22)
 
         self.campos = {}
         self.orden = []
 
+        # ── SECCIÓN 1: EMPLEADO ──────────────────────────────────────────
+        _encabezado_seccion(
+            lf, "Datos del empleado", "Identificación del colaborador que registra"
+        ).pack(fill="x", pady=(0, 12))
+
+        fila_emp = ctk.CTkFrame(lf, fg_color="transparent")
+        fila_emp.pack(fill="x", pady=(0, 14))
+        fila_emp.grid_columnconfigure(0, weight=2, uniform="emp")
+        fila_emp.grid_columnconfigure(1, weight=3, uniform="emp")
+
         self.campos["numero_empleado"] = CampoValidado(
-            lf,
+            fila_emp,
             "numero_empleado",
             "Número de empleado",
             formulario=self,
             tipo="icono",
             icono="user",
             placeholder="Ej. 1007",
-            ancho=300,
         )
-        self.campos["numero_empleado"].pack(fill="x", pady=(0, 14))
+        self.campos["numero_empleado"].grid(row=0, column=0, sticky="ew", padx=(0, 14))
         self.orden.append(self.campos["numero_empleado"])
 
         self.campos["nombre"] = CampoValidado(
-            lf,
+            fila_emp,
             "nombre",
             "Nombre del empleado",
             formulario=self,
             placeholder="Se rellena automáticamente",
             solo_lectura=True,
         )
-        self.campos["nombre"].pack(fill="x", pady=(0, 14))
+        self.campos["nombre"].grid(row=0, column=1, sticky="ew")
+
+        # ── SECCIÓN 2: DETALLE DEL REGISTRO ──────────────────────────────
+        _encabezado_seccion(
+            lf, "Detalle del registro", "Fecha, hora, movimiento y observaciones"
+        ).pack(fill="x", pady=(4, 12))
 
         fila = ctk.CTkFrame(lf, fg_color="transparent")
         fila.pack(fill="x")
@@ -135,10 +150,10 @@ class RegistrarChecado(BasePage):
             font=FUENTES["label"],
             text_color=COLORES["texto"],
             anchor="w",
-        ).pack(anchor="w", pady=(18, 0))
+        ).pack(anchor="w", pady=(14, 0))
         self.tipo_var = ctk.StringVar(value="Entrada")
         self.selector = SelectorTipo(lf, variable=self.tipo_var, command=self.set_tipo)
-        self.selector.pack(anchor="w", pady=(6, 14))
+        self.selector.pack(anchor="w", pady=(6, 12))
 
         self.campos["observacion"] = CampoValidado(
             lf,
@@ -148,9 +163,9 @@ class RegistrarChecado(BasePage):
             tipo="texto_largo",
             placeholder="Escribe una observación...",
             contador=True,
-            alto=80,
+            alto=72,
         )
-        self.campos["observacion"].pack(fill="x", pady=(0, 16))
+        self.campos["observacion"].pack(fill="x", pady=(0, 14))
         self.orden.append(self.campos["observacion"])
 
         acciones = ctk.CTkFrame(lf, fg_color="transparent")
@@ -464,9 +479,10 @@ class RegistrarChecado(BasePage):
             dialogos.error_guardado(self, mensaje=mensaje or None)
             return
 
-        dialogos.exito_guardado(self)
+        self._cancelar_consulta()
         self.limpiar()
         self.refresh_list()
+        dialogos.exito_guardado(self)
 
     def registrar_camara(self):
         try:

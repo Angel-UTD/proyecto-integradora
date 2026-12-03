@@ -15,6 +15,7 @@ from views.components.ui import (
     tarjeta,
     tarjeta_filtros,
 )
+from views.personal_registrar_view import _encabezado_seccion
 from views.theme import COLORES, FUENTES
 
 
@@ -49,10 +50,10 @@ class ModificarChecado(BasePage):
         )
 
         filtros = tarjeta_filtros(wrap)
-        filtros.pack(fill="x", padx=32, pady=(24, 24))
+        filtros.pack(fill="x", padx=32, pady=(16, 16))
         self.filtros = filtros
         bf = ctk.CTkFrame(filtros, fg_color="transparent")
-        bf.pack(fill="x", padx=20, pady=20)
+        bf.pack(fill="x", padx=20, pady=14)
         bf.grid_columnconfigure(0, weight=1)
 
         self.busqueda = CampoValidado(
@@ -76,25 +77,16 @@ class ModificarChecado(BasePage):
         )
 
         self.form = tarjeta(wrap)
-        self.form.pack(fill="x", padx=32, pady=(0, 32))
+        self.form.pack(fill="x", padx=32, pady=(0, 28))
         g = ctk.CTkFrame(self.form, fg_color="transparent")
-        g.pack(fill="x", padx=28, pady=(28, 20))
-        for i in range(3):
+        g.pack(fill="x", padx=24, pady=(20, 12))
+        for i in range(6):
             g.grid_columnconfigure(i, weight=1, uniform="col")
 
-        self.campos["id_checado"] = CampoValidado(
-            g,
-            "id_checado",
-            "ID del checado",
-            formulario=self,
-            tipo="icono",
-            icono="clipboard_check",
-            placeholder="Se carga al buscar",
-            solo_lectura=True,
-        )
-        self.campos["id_checado"].grid(
-            row=0, column=0, sticky="ew", padx=(0, 16), pady=(0, 20)
-        )
+        # ── SECCIÓN 1: EMPLEADO ──────────────────────────────────────────
+        _encabezado_seccion(
+            g, "Datos del empleado", "Colaborador asociado al registro seleccionado"
+        ).grid(row=0, column=0, columnspan=6, sticky="ew", pady=(0, 12))
 
         self.campos["numero_empleado"] = CampoValidado(
             g,
@@ -106,7 +98,7 @@ class ModificarChecado(BasePage):
             placeholder="Ej. 1007",
         )
         self.campos["numero_empleado"].grid(
-            row=0, column=1, sticky="ew", padx=(0, 16), pady=(0, 20)
+            row=1, column=0, columnspan=2, sticky="ew", padx=(0, 16), pady=(0, 16)
         )
         self.orden.append(self.campos["numero_empleado"])
 
@@ -118,7 +110,14 @@ class ModificarChecado(BasePage):
             placeholder="Se rellena automáticamente",
             solo_lectura=True,
         )
-        self.campos["nombre"].grid(row=0, column=2, sticky="ew", pady=(0, 20))
+        self.campos["nombre"].grid(
+            row=1, column=2, columnspan=4, sticky="ew", pady=(0, 16)
+        )
+
+        # ── SECCIÓN 2: DETALLE DEL REGISTRO ──────────────────────────────
+        _encabezado_seccion(
+            g, "Detalle del registro", "Fecha, hora y tipo de movimiento"
+        ).grid(row=2, column=0, columnspan=6, sticky="ew", pady=(4, 12))
 
         self.campos["fecha"] = CampoValidado(
             g,
@@ -129,7 +128,7 @@ class ModificarChecado(BasePage):
             placeholder="aaaa/mm/dd",
         )
         self.campos["fecha"].grid(
-            row=2, column=0, sticky="ew", padx=(0, 16), pady=(0, 20)
+            row=3, column=0, columnspan=2, sticky="ew", padx=(0, 16), pady=(0, 14)
         )
         self.orden.append(self.campos["fecha"])
 
@@ -143,23 +142,27 @@ class ModificarChecado(BasePage):
             placeholder="07:02 a. m.",
         )
         self.campos["hora"].grid(
-            row=2, column=1, sticky="ew", padx=(0, 16), pady=(0, 20)
+            row=3, column=2, columnspan=2, sticky="ew", padx=(0, 16), pady=(0, 14)
         )
         self.orden.append(self.campos["hora"])
 
+        tipo_box = ctk.CTkFrame(g, fg_color="transparent")
+        tipo_box.grid(row=3, column=4, columnspan=2, sticky="ew", pady=(0, 14))
         ctk.CTkLabel(
-            g,
+            tipo_box,
             text="Tipo de registro",
             font=FUENTES["label"],
             text_color=COLORES["texto"],
             anchor="w",
-        ).grid(row=2, column=2, sticky="w", pady=(0, 6))
+        ).pack(anchor="w", pady=(0, 6))
         self.tipo_var = ctk.StringVar(value="Entrada")
-        self.selector = SelectorTipo(g, variable=self.tipo_var, command=self.set_tipo)
-        self.selector.grid(row=3, column=2, sticky="w", pady=(0, 20))
+        self.selector = SelectorTipo(
+            tipo_box, variable=self.tipo_var, command=self.set_tipo
+        )
+        self.selector.pack(anchor="w")
 
         acciones = ctk.CTkFrame(self.form, fg_color="transparent")
-        acciones.pack(fill="x", padx=28, pady=(0, 28))
+        acciones.pack(fill="x", padx=24, pady=(4, 20))
         btns = ctk.CTkFrame(acciones, fg_color="transparent")
         btns.pack(side="right")
         boton_secundario(btns, "Cancelar", command=self.limpiar, width=120).pack(
@@ -301,7 +304,6 @@ class ModificarChecado(BasePage):
         self._recalcular_boton()
 
     def _mostrar_editor(self, registro):
-        self.campos["id_checado"].set(str(registro.get("id") or ""))
         self.campos["numero_empleado"].set(str(registro.get("numero_empleado") or ""))
         self.campos["fecha"].set(str(registro.get("fecha") or ""))
         self.campos["hora"].set(val.normalizar_hora(registro.get("hora") or ""))
@@ -386,6 +388,7 @@ class ModificarChecado(BasePage):
         if not dialogos.confirmar_modificar(self):
             return
 
+        cid_actual = self.actual.get("id")
         data = {
             "numero_empleado": numero,
             "fecha": self.val("fecha"),
@@ -398,7 +401,7 @@ class ModificarChecado(BasePage):
         self._recalcular_boton()
         try:
             ok, mensaje, errores = self.checados.guardar_formulario(
-                data, editar=True, cid=self.actual.get("id")
+                data, editar=True, cid=cid_actual
             )
         finally:
             self._guardando = False
@@ -415,8 +418,9 @@ class ModificarChecado(BasePage):
             dialogos.error_guardado(self, mensaje=mensaje or None)
             return
 
-        dialogos.exito_guardado(self)
-        self.actual = self.checados.obtener(self.actual.get("id")) or self.actual
+        self._cancelar_consulta()
+        self.actual = self.checados.obtener(cid_actual) or self.actual
         self._mostrar_editor(self.actual)
-        self.set_msg(f"Checado {self.actual.get('id')} actualizado.")
+        self.set_msg(f"Checado {cid_actual} actualizado.")
         self._recalcular_boton()
+        dialogos.exito_guardado(self)
