@@ -48,6 +48,18 @@ RUTAS_ADMIN = {
     "c_del",
 }
 
+VISTAS_ADMIN = {
+    "menu": MenuPrincipal,
+    "ayuda": CentroAyuda,
+    "p_reg": RegistrarPersonal,
+    "p_act": ActualizarPersonal,
+    "p_con": ConsultarPersonal,
+    "c_reg": RegistrarChecado,
+    "c_act": ModificarChecado,
+    "c_hist": HistorialChecados,
+    "c_del": EliminarChecado,
+}
+
 
 class App(ctk.CTk):
     """Ventana única: arranca en el Checador y abre la admin tras login."""
@@ -92,7 +104,7 @@ class App(ctk.CTk):
         except ErrorBD as exc:
             # Si MySQL está apagado la app sigue abierta y muestra el aviso en
             # la pantalla de inicio de sesión, sin cerrar ni lanzar traceback.
-            self.bd_error = str(exc)
+            self.bd_error = exc.mensaje or str(exc)
             print(self.bd_error, file=sys.stderr)
         self._controllers = {
             "empleados": self.empleados,
@@ -107,6 +119,10 @@ class App(ctk.CTk):
         self._vista_actual = None
         self.pantalla_actual = "checador"
         self._tipo_actual = "entrada"
+        self._shell_admin = None
+        self._layout_admin = None
+        self._pantalla_completa_admin = None
+        self._vistas_cache = {}
         self.page_area = None
         self.sidebar = None
         self.show_checador()
@@ -132,24 +148,37 @@ class App(ctk.CTk):
         self.clear()
         self.destroy()
 
-    def clear(self):
-        """Destruye la pantalla actual; si hay cámara, la libera siempre."""
-        for w in self.raiz.winfo_children():
-            w.destroy()
-        self._vista_actual = None
+    def _limpiar_cache_admin(self):
+        for vista in self._vistas_cache.values():
+            try:
+                if vista.winfo_exists():
+                    vista.destroy()
+            except Exception:
+                pass
+        self._vistas_cache.clear()
+        self._shell_admin = None
+        self._layout_admin = None
+        self._pantalla_completa_admin = None
         self.page_area = None
         self.sidebar = None
 
+    def clear(self):
+        """Destruye la pantalla actual; si hay cámara, la libera siempre."""
+        self._limpiar_cache_admin()
+        for w in self.raiz.winfo_children():
+            w.destroy()
+        self._vista_actual = None
+
     def _poner(self, vista, pantalla):
         # La vista se crea antes de entrar aquí; no debe destruirse a sí misma.
+        self._limpiar_cache_admin()
         for w in list(self.raiz.winfo_children()):
             if w is not vista:
                 w.destroy()
         self._vista_actual = vista
         self.pantalla_actual = pantalla
-        self.page_area = None
-        self.sidebar = None
         vista.pack(fill="both", expand=True)
+        self.raiz.update_idletasks()
         return vista
 
     # -------------------------------------------------------------- Checador
@@ -242,61 +271,82 @@ class App(ctk.CTk):
 
     def crear_vista(self, clave, master=None):
         """Único punto donde se instancian las vistas y se inyecta el controlador."""
-        pages = {
-            "menu": MenuPrincipal,
-            "ayuda": CentroAyuda,
-            "p_reg": RegistrarPersonal,
-            "p_act": ActualizarPersonal,
-            "p_con": ConsultarPersonal,
-            "c_reg": RegistrarChecado,
-            "c_act": ModificarChecado,
-            "c_hist": HistorialChecados,
-            "c_del": EliminarChecado,
-        }
         if master is None:
             master = self.page_area
-        vista = pages.get(clave, RegistrarChecado)
-        return vista(master, self, **self._controllers)
+        vista_cls = VISTAS_ADMIN.get(clave, RegistrarChecado)
+        return vista_cls(master, self, **self._controllers)
+
+    def _asegurar_shell_admin(self):
+        if self._shell_admin is not None and self._shell_admin.winfo_exists():
+            return
+        for w in list(self.raiz.winfo_children()):
+            w.destroy()
+        self._shell_admin = ctk.CTkFrame(self.raiz, fg_color=COLORES["fondo"])
+        self._shell_admin.pack(fill="both", expand=True)
+
+        self._pantalla_completa_admin = ctk.CTkFrame(
+            self._shell_admin, fg_color=COLORES["fondo"]
+        )
+        self._layout_admin = ctk.CTkFrame(
+            self._shell_admin, fg_color=COLORES["fondo"]
+        )
+        self.sidebar = BarraLateral(
+            self._layout_admin, self.show_page, self.logout
+        )
+        self.sidebar.pack(side="left", fill="y")
+        self.page_area = ctk.CTkFrame(
+            self._layout_admin, fg_color=COLORES["fondo"]
+        )
+        self.page_area.pack(side="left", fill="both", expand=True)
+
+    def _obtener_o_crear_vista(self, key, contenedor):
+        vista = self._vistas_cache.get(key)
+        if vista is None or not vista.winfo_exists():
+            vista = self.crear_vista(key, contenedor)
+            self._vistas_cache[key] = vista
+        return vista
+
+    def _refrescar_vista_si_aplica(self, key, vista):
+        if key == "c_reg" and hasattr(vista, "refresh_list"):
+            vista.refresh_list()
+        elif key == "c_hist" and hasattr(vista, "cargar"):
+            vista.cargar()
 
     def show_main_shell(self, page_key):
         if not self._proteger_ruta_admin(page_key):
             return
         self.title("Sistema CADI - Control de asistencia")
-        self.clear()
-        shell = ctk.CTkFrame(self.raiz, fg_color=COLORES["fondo"])
-        shell.pack(fill="both", expand=True)
-        if page_key in ("menu", "ayuda"):
-            vista = self.crear_vista(page_key, shell)
-            self._vista_actual = vista
-            self.pantalla_actual = page_key
-            vista.pack(fill="both", expand=True)
-            return
+        self._asegurar_shell_admin()
 
-        layout = ctk.CTkFrame(shell, fg_color=COLORES["fondo"])
-        layout.pack(fill="both", expand=True)
-        self.sidebar = BarraLateral(layout, self.show_page, self.logout)
-        self.sidebar.pack(side="left", fill="y")
-        self.page_area = ctk.CTkFrame(layout, fg_color=COLORES["fondo"])
-        self.page_area.pack(side="left", fill="both", expand=True)
-        self.render_page(page_key)
+        if self._vista_actual is not None and self._vista_actual.winfo_exists():
+            self._vista_actual.pack_forget()
+
+        if page_key in ("menu", "ayuda"):
+            self._layout_admin.pack_forget()
+            self._pantalla_completa_admin.pack(fill="both", expand=True)
+            vista = self._obtener_o_crear_vista(
+                page_key, self._pantalla_completa_admin
+            )
+            vista.pack(fill="both", expand=True)
+        else:
+            self._pantalla_completa_admin.pack_forget()
+            self._layout_admin.pack(fill="both", expand=True)
+            self.sidebar.set_active(page_key)
+            vista = self._obtener_o_crear_vista(page_key, self.page_area)
+            self._refrescar_vista_si_aplica(page_key, vista)
+            vista.pack(fill="both", expand=True)
+
+        self._vista_actual = vista
+        self.pantalla_actual = page_key
+        self._shell_admin.update_idletasks()
 
     def render_page(self, key):
-        for w in self.page_area.winfo_children():
-            w.destroy()
-        self.sidebar.set_active(key)
-        self._vista_actual = self.crear_vista(key)
-        self.pantalla_actual = key
-        self._vista_actual.pack(fill="both", expand=True)
+        self.show_main_shell(key)
 
     def show_page(self, key):
         if not self._proteger_ruta_admin(key):
             return
-        if key in ("menu", "ayuda"):
-            self.show_main_shell(key)
-        elif not self.page_area or not self.page_area.winfo_exists():
-            self.show_main_shell(key)
-        else:
-            self.render_page(key)
+        self.show_main_shell(key)
 
     def logout(self):
         """Cierra la sesión y devuelve al Checador (nunca deja rutas admin)."""

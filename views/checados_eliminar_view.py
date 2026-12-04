@@ -8,20 +8,21 @@ from views.components import dialogos
 from views.components.campo_validado import CampoValidado
 from views.components.helpers import (
     BasePage,
-    _nombre_completo,
     _fecha_mostrar,
     _hora_am_pm,
+    _nombre_completo,
 )
 from views.components.ui import (
+    boton_con_icono,
+    boton_secundario,
     campo_con_icono,
     chip,
     encabezado_pagina,
+    encabezado_seccion,
     entrada,
     icono,
     tarjeta,
     tarjeta_filtros,
-    boton_con_icono,
-    boton_secundario,
 )
 from views.theme import COLORES, FUENTES
 
@@ -80,9 +81,15 @@ class EliminarChecado(BasePage):
         for i in range(6):
             d.grid_columnconfigure(i, weight=1, uniform="col")
 
-        # ── ENCABEZADO DINÁMICO DE ESTADO ────────────────────────────────
+        # ── ENCABEZADO DE SECCIÓN Y ESTADO DINÁMICO ───────────────────────
+        encabezado_seccion(
+            d,
+            "Detalle del checado",
+            "Verifica los datos del registro antes de darlo de baja",
+        ).grid(row=0, column=0, columnspan=6, sticky="ew", pady=(0, 12))
+
         fila_estado = ctk.CTkFrame(d, fg_color="transparent")
-        fila_estado.grid(row=0, column=0, columnspan=6, sticky="ew", pady=(0, 14))
+        fila_estado.grid(row=1, column=0, columnspan=6, sticky="ew", pady=(0, 14))
         self.pill_estado = ctk.CTkFrame(
             fila_estado,
             fg_color="#F3F4F6",
@@ -107,22 +114,22 @@ class EliminarChecado(BasePage):
         self.lbl_subestado.pack(side="left", padx=(12, 0))
 
         self._solo(
-            d, "Número de empleado", "numero", 1, 0, colspan=2, icono_nombre="user"
+            d, "Número de empleado", "numero", 2, 0, colspan=2, icono_nombre="user"
         )
         self._solo(
-            d, "Nombre del empleado", "nombre", 1, 2, colspan=4, sin_margen=True
+            d, "Nombre del empleado", "nombre", 2, 2, colspan=4, sin_margen=True
         )
-        self._solo(d, "Fecha", "fecha", 3, 0, colspan=2, icono_nombre="calendar")
-        self._solo(d, "Hora", "hora", 3, 2, colspan=2, icono_nombre="timer")
+        self._solo(d, "Fecha", "fecha", 4, 0, colspan=2, icono_nombre="calendar")
+        self._solo(d, "Hora", "hora", 4, 2, colspan=2, icono_nombre="timer")
         ctk.CTkLabel(
             d,
             text="Tipo de registro",
             font=FUENTES["label_bold"],
             text_color="#111827",
             anchor="w",
-        ).grid(row=3, column=4, columnspan=2, sticky="w", pady=(0, 6))
+        ).grid(row=4, column=4, columnspan=2, sticky="w", pady=(0, 6))
         self.tipo_box = ctk.CTkFrame(d, fg_color="transparent")
-        self.tipo_box.grid(row=4, column=4, columnspan=2, sticky="w", pady=(0, 12))
+        self.tipo_box.grid(row=5, column=4, columnspan=2, sticky="w", pady=(0, 12))
         self._poner_tipo("—")
 
         aviso = ctk.CTkFrame(
@@ -140,12 +147,11 @@ class EliminarChecado(BasePage):
         )
         textos = ctk.CTkFrame(fila_aviso, fg_color="transparent")
         textos.pack(side="left", fill="x", expand=True)
-        ctk.CTkLabel(
+        encabezado_seccion(
             textos,
-            text="Antes de continuar",
-            font=FUENTES["aviso_titulo"],
-            text_color="#111827",
-        ).pack(anchor="w")
+            "Antes de continuar",
+            "Acción reversible en historial",
+        ).pack(fill="x", pady=(0, 6))
         ctk.CTkLabel(
             textos,
             text=(
@@ -157,7 +163,7 @@ class EliminarChecado(BasePage):
             anchor="w",
             justify="left",
             wraplength=850,
-        ).pack(anchor="w", pady=(4, 0))
+        ).pack(anchor="w", pady=(2, 0))
 
         acciones = ctk.CTkFrame(wrap, fg_color="transparent")
         acciones.pack(fill="x", padx=32, pady=(0, 28))

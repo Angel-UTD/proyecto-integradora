@@ -1,15 +1,15 @@
 """Pantalla 05: Consultar personal."""
 
-import customtkinter as ctk
 from datetime import datetime
+import customtkinter as ctk
 
 from conexionBD import ErrorBD
 from views.components.campo_validado import CampoValidado
 from views.components.helpers import (
     BasePage,
+    _fecha_mostrar,
     _limpio,
     _nombre_completo,
-    _fecha_mostrar,
     exportar_excel,
     exportar_pdf,
 )
@@ -26,7 +26,7 @@ from views.theme import COLORES, FUENTES
 
 
 class ConsultarPersonal(BasePage):
-    """PERSONAL > Consultar: búsqueda por número, tabla y tarjeta de detalle."""
+    """PERSONAL > Consultar: búsqueda por número o nombre, tabla y tarjeta de detalle."""
 
     def __init__(
         self,
@@ -45,7 +45,7 @@ class ConsultarPersonal(BasePage):
             wrap,
             app,
             "Consultar personal",
-            "Busca por número de empleado y consulta sus datos",
+            "Busca por número de empleado o nombre y consulta sus datos",
         )
 
         busqueda = tarjeta_filtros(wrap)
@@ -198,9 +198,36 @@ class ConsultarPersonal(BasePage):
             self.cuerpo.grid_columnconfigure(1, weight=0, minsize=0)
             self.col_izq.grid_configure(padx=(0, 0))
 
+    def _obtener_filtrados(self, consulta=""):
+        texto = str(consulta or "").strip().lower()
+        try:
+            todos = self.empleados.listar(texto)
+        except TypeError:
+            todos = self.empleados.listar()
+        if not texto:
+            return sorted(list(todos or []), key=self._num)
+
+        filtrados = []
+        for p in todos or []:
+            campos_busqueda = (
+                p.get("numero_empleado", ""),
+                _nombre_completo(p),
+                p.get("nombre1", ""),
+                p.get("nombre2", ""),
+                p.get("apellido1", ""),
+                p.get("apellido2", ""),
+                p.get("puesto", ""),
+                p.get("tipo", ""),
+                p.get("area", ""),
+                p.get("correo", ""),
+            )
+            if any(texto in str(v or "").lower() for v in campos_busqueda):
+                filtrados.append(p)
+        return sorted(filtrados, key=self._num)
+
     def cargar_todos(self):
         try:
-            self.lista_empleados = sorted(self.empleados.listar(), key=self._num)
+            self.lista_empleados = self._obtener_filtrados("")
         except ErrorBD as exc:
             self.lista_empleados = []
             self.busqueda.marcar_error_externo(str(exc))
@@ -218,7 +245,7 @@ class ConsultarPersonal(BasePage):
             (
                 p.get("numero_empleado", ""),
                 _limpio(_nombre_completo(p)),
-                _limpio(p.get("puesto") or p.get("area")),
+                _limpio(p.get("puesto") or p.get("tipo") or p.get("area")),
             )
             for p in self.lista_empleados
         ]
@@ -239,9 +266,7 @@ class ConsultarPersonal(BasePage):
             self.cargar_todos()
             return
         try:
-            self.lista_empleados = sorted(
-                self.empleados.listar(consulta), key=self._num
-            )
+            self.lista_empleados = self._obtener_filtrados(consulta)
         except ErrorBD as exc:
             self.busqueda.marcar_error_externo(str(exc))
             return
@@ -251,17 +276,19 @@ class ConsultarPersonal(BasePage):
             self._limpiar_detalle("Sin resultados")
 
     def mostrar_detalle(self, indice, fila=None):
-        if indice is None or indice >= len(self.lista_empleados):
+        if indice is None or indice < 0 or indice >= len(self.lista_empleados):
             return
         p = self.lista_empleados[indice]
         self.actual = p
-        turno = p.get("estatus") or "—"
+        estatus = str(p.get("estatus") or "").strip()
+        puesto = p.get("puesto") or p.get("tipo")
+        cp = p.get("cp") or p.get("CP")
         self.d_nombre.configure(text=_limpio(_nombre_completo(p)) or "—")
         self.d_numero.configure(text=f"Núm. de empleado {p.get('numero_empleado', '')}")
-        self.d_vals["puesto"].configure(text=_limpio(p.get("puesto")) or "—")
+        self.d_vals["puesto"].configure(text=_limpio(puesto) or "—")
         self.d_vals["area"].configure(text=_limpio(p.get("area")) or "—")
         self.d_vals["estatus"].configure(
-            text="Inactivo" if str(turno).lower() == "inactivo" else "Activo"
+            text="Inactivo" if estatus.lower() == "inactivo" else (estatus.capitalize() or "Activo")
         )
         self.d_vals["correo"].configure(text=_limpio(p.get("correo")) or "—")
         self.d_vals["telefono"].configure(text=_limpio(p.get("telefono")) or "—")
@@ -286,8 +313,8 @@ class ConsultarPersonal(BasePage):
                         else None
                     ),
                     (
-                        f"C.P. {str(p.get('cp') or '').strip()}".strip() or None
-                        if p.get("cp")
+                        f"C.P. {str(cp).strip()}".strip() or None
+                        if cp
                         else None
                     ),
                 ),
@@ -299,16 +326,44 @@ class ConsultarPersonal(BasePage):
         persona = getattr(self, "actual", None)
         if not persona:
             return
-        numero = str(persona.get("numero_empleado", ""))
+        numero = str(persona.get("numero_empleado", "")).strip()
+        if not numero:
+            return
+
         self.app.show_page("p_act")
-        try:
-            vista = self.app.page_area.winfo_children()[0]
-            campo = getattr(vista, "busqueda", None)
-            if campo is not None:
-                campo.set(numero)
-                vista.cargar()
-        except Exception:
-            pass
+
+        def _cargar_en_actualizar():
+            candidatos = []
+            page_area = getattr(self.app, "page_area", None)
+            if page_area is not None:
+                try:
+                    candidatos.extend(reversed(page_area.winfo_children()))
+                except Exception:
+                    pass
+            for attr in ("pages", "vistas", "views", "_pages"):
+                mapa = getattr(self.app, attr, None)
+                if isinstance(mapa, dict):
+                    candidatos.extend(mapa.values())
+
+            for vista in candidatos:
+                if vista is None or vista is self:
+                    continue
+                es_actualizar = (
+                    vista.__class__.__name__ == "ActualizarPersonal"
+                    or hasattr(vista, "busqueda")
+                )
+                if not es_actualizar:
+                    continue
+                campo = getattr(vista, "busqueda", None)
+                if campo is not None and hasattr(campo, "set"):
+                    campo.set(numero)
+                for metodo in ("cargar", "buscar_empleado", "buscar"):
+                    fn = getattr(vista, metodo, None)
+                    if callable(fn):
+                        fn()
+                        return
+
+        self.after(50, _cargar_en_actualizar)
 
     def _filas_exportacion(self):
         return [tuple(fila) for fila in self.tabla.filas]

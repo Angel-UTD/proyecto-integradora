@@ -132,7 +132,15 @@ class ChecadorCamaraView(ctk.CTkFrame):
                 pass
             self._after_pintar = None
         self._apagar()
-        self.on_fin(motivo, numero, error)
+
+        numero_limpio = "" if numero is None else str(numero).strip()
+        if motivo == "reconocido" and not numero_limpio:
+            motivo = "fallos"
+            numero_final = None
+        else:
+            numero_final = numero_limpio or None
+
+        self.on_fin(motivo, numero_final, error)
 
     def _cancelar(self):
         self._finalizar("cancelado", None, None)

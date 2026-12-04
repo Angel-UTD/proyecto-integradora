@@ -1,16 +1,16 @@
 """Pantalla 08: Historial de checados."""
 
-import customtkinter as ctk
 from datetime import datetime
+import customtkinter as ctk
 
 from conexionBD import ErrorBD
 from controllers import validaciones as val
 from views.components.campo_validado import CampoValidado
 from views.components.helpers import (
     BasePage,
-    _limpio,
     _fecha_mostrar,
     _hora_mostrar,
+    _limpio,
     exportar_excel,
     exportar_pdf,
 )
@@ -25,7 +25,7 @@ from views.components.ui import (
 
 
 class HistorialChecados(BasePage):
-    """CHECADOS > Historial: filtros, tabla con píldoras, paginación y Excel."""
+    """CHECADOS > Historial: filtros, tabla con píldoras, paginación y exportación."""
 
     PAGE_SIZE = 8
 
@@ -148,7 +148,7 @@ class HistorialChecados(BasePage):
     @staticmethod
     def _id(registro):
         try:
-            return int(registro.get("id"))
+            return int(registro.get("id") or registro.get("id_checado") or 0)
         except Exception:
             return 0
 
@@ -156,28 +156,42 @@ class HistorialChecados(BasePage):
         for campo in self.campos.values():
             campo.limpiar_error()
 
+    def _obtener_registros(self):
+        if self.checados is None:
+            return []
+        try:
+            return self.checados.listar(limit=10000, include_deleted=True) or []
+        except TypeError:
+            return self.checados.listar() or []
+
     def cargar(self):
         try:
-            registros = self.checados.listar(limit=10000, include_deleted=True)
+            registros = self._obtener_registros()
         except ErrorBD as exc:
             registros = []
             self.campos["busqueda"].marcar_error_externo(exc.mensaje or str(exc))
+
         self.todos = []
         for r in registros:
+            nombre_raw = r.get("nombre") or " ".join(
+                str(r.get(k) or "").strip()
+                for k in ("nombre1", "nombre2", "apellido1", "apellido2")
+                if str(r.get(k) or "").strip()
+            )
+            tipo_raw = str(r.get("tipo") or "").strip().lower()
+            tipo_fmt = "Entrada" if tipo_raw.startswith("e") else "Salida"
+            num_emp = r.get("numero_empleado") or r.get("empleado_id") or ""
             self.todos.append(
                 {
-                    "id": r.get("id", ""),
-                    "numero": r.get("numero_empleado", ""),
-                    "nombre": _limpio(r.get("nombre")),
+                    "id": r.get("id") or r.get("id_checado") or "",
+                    "numero": str(num_emp),
+                    "nombre": _limpio(nombre_raw),
                     "fecha": _fecha_mostrar(r.get("fecha")),
                     "hora": _hora_mostrar(r.get("hora")),
-                    "tipo": (
-                        "Entrada"
-                        if str(r.get("tipo", "")).lower().startswith("e")
-                        else "Salida"
-                    ),
+                    "tipo": tipo_fmt,
                 }
             )
+
         self.todos.sort(key=self._id)
         fechas = [
             datetime.strptime(r["fecha"], "%d/%m/%Y") for r in self.todos if r["fecha"]
@@ -190,6 +204,7 @@ class HistorialChecados(BasePage):
         else:
             self._fecha_min_str = ""
             self._fecha_max_str = ""
+
         self.filtrados = list(self.todos)
         self._dibujar(seleccion=None)
 
@@ -215,13 +230,13 @@ class HistorialChecados(BasePage):
             return
         self._limpiar_errores()
 
-        numero = str(datos["busqueda"]).strip().lower()
+        criterio = str(datos["busqueda"]).strip().lower()
         tipo = self.campos["tipo"].get().strip().lower()
         desde = self._fecha_filtro(datos["fecha_desde"])
         hasta = self._fecha_filtro(datos["fecha_hasta"])
 
         filtro_activo = bool(
-            numero
+            criterio
             or tipo in ("entrada", "salida")
             or (
                 self._fecha_min_str
@@ -236,9 +251,9 @@ class HistorialChecados(BasePage):
         salida = []
         for r in self.todos:
             if (
-                numero
-                and numero not in str(r["numero"])
-                and numero not in str(r["nombre"]).lower()
+                criterio
+                and criterio not in str(r["numero"]).lower()
+                and criterio not in str(r["nombre"]).lower()
             ):
                 continue
             if tipo in ("entrada", "salida") and str(r["tipo"]).lower() != tipo:

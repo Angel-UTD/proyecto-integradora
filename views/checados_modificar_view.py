@@ -12,10 +12,10 @@ from views.components.ui import (
     boton_con_icono,
     boton_secundario,
     encabezado_pagina,
+    encabezado_seccion,
     tarjeta,
     tarjeta_filtros,
 )
-from views.personal_registrar_view import _encabezado_seccion
 from views.theme import COLORES, FUENTES
 
 
@@ -84,7 +84,7 @@ class ModificarChecado(BasePage):
             g.grid_columnconfigure(i, weight=1, uniform="col")
 
         # ── SECCIÓN 1: EMPLEADO ──────────────────────────────────────────
-        _encabezado_seccion(
+        encabezado_seccion(
             g, "Datos del empleado", "Colaborador asociado al registro seleccionado"
         ).grid(row=0, column=0, columnspan=6, sticky="ew", pady=(0, 12))
 
@@ -115,7 +115,7 @@ class ModificarChecado(BasePage):
         )
 
         # ── SECCIÓN 2: DETALLE DEL REGISTRO ──────────────────────────────
-        _encabezado_seccion(
+        encabezado_seccion(
             g, "Detalle del registro", "Fecha, hora y tipo de movimiento"
         ).grid(row=2, column=0, columnspan=6, sticky="ew", pady=(4, 12))
 
@@ -424,3 +424,7 @@ class ModificarChecado(BasePage):
         self.set_msg(f"Checado {cid_actual} actualizado.")
         self._recalcular_boton()
         dialogos.exito_guardado(self)
+
+    def destroy(self):
+        self._cancelar_consulta()
+        super().destroy()

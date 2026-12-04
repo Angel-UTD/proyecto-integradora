@@ -1,7 +1,7 @@
 """Pantalla 06: Registrar checado."""
 
-import customtkinter as ctk
 from datetime import datetime
+import customtkinter as ctk
 
 from conexionBD import ErrorBD
 from controllers import validaciones as val
@@ -9,12 +9,12 @@ from views.components import dialogos
 from views.components.campo_validado import CampoValidado
 from views.components.helpers import (
     BasePage,
+    _hora_mostrar,
+    _nombre_checado,
+    _nombre_completo,
+    _recortar,
     fecha_es,
     hora_12h,
-    _nombre_completo,
-    _nombre_checado,
-    _recortar,
-    _hora_mostrar,
 )
 from views.components.ui import (
     SelectorTipo,
@@ -22,9 +22,9 @@ from views.components.ui import (
     boton_secundario,
     chip_tipo_fijo,
     encabezado_pagina,
+    encabezado_seccion,
     tarjeta,
 )
-from views.personal_registrar_view import _encabezado_seccion
 from views.theme import COLORES, FUENTES
 
 
@@ -73,8 +73,7 @@ class RegistrarChecado(BasePage):
         self.campos = {}
         self.orden = []
 
-        # ── SECCIÓN 1: EMPLEADO ──────────────────────────────────────────
-        _encabezado_seccion(
+        encabezado_seccion(
             lf, "Datos del empleado", "Identificación del colaborador que registra"
         ).pack(fill="x", pady=(0, 12))
 
@@ -105,8 +104,7 @@ class RegistrarChecado(BasePage):
         )
         self.campos["nombre"].grid(row=0, column=1, sticky="ew")
 
-        # ── SECCIÓN 2: DETALLE DEL REGISTRO ──────────────────────────────
-        _encabezado_seccion(
+        encabezado_seccion(
             lf, "Detalle del registro", "Fecha, hora, movimiento y observaciones"
         ).pack(fill="x", pady=(4, 12))
 
@@ -206,7 +204,6 @@ class RegistrarChecado(BasePage):
         self.after(100, self.campos["numero_empleado"].enfocar)
         self.tick()
 
-    # ------------------------------------------------------------------ panel
     def _construir_panel_derecho(self, right):
         rf = ctk.CTkFrame(right, fg_color="transparent")
         rf.pack(fill="both", expand=True, padx=20, pady=20)
@@ -244,7 +241,6 @@ class RegistrarChecado(BasePage):
         self.list_frame.grid_columnconfigure(0, weight=1)
         self.refresh_list()
 
-    # ---------------------------------------------------------------- helpers
     def set_msg(self, texto, ok=True):
         if not texto:
             self.msg.pack_forget()
@@ -391,7 +387,6 @@ class RegistrarChecado(BasePage):
                 anchor="e",
             ).grid(row=0, column=2, sticky="e", padx=(0, 4))
 
-    # ---------------------------------------------------------------- acciones
     def limpiar(self):
         self._cancelar_consulta()
         for campo in self.campos.values():

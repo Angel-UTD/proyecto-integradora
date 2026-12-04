@@ -277,6 +277,7 @@ def barra_superior(parent, app, texto="Control de asistencia"):
     ).pack(side="right", padx=40, pady=15)
     return top
 
+
 def boton_excel(parent, command=None, text="Generar Archivo EXCEL", width=216):
     return boton_con_icono(parent, text, "file_excel", command, height=40, width=width)
 
@@ -551,6 +552,44 @@ def encabezado_pagina(parent, app, titulo, subtitulo):
 
 def separador(parent, **kwargs):
     return ctk.CTkFrame(parent, height=1, fg_color=COLORES["separador"], **kwargs)
+
+
+def encabezado_seccion(parent, titulo, subtitulo=None, **kwargs):
+    """Encabezado tipo franja azul tenue sin borde, título y nota juntos con leve separación."""
+    letrero_params = dict(
+        fg_color="#EFF6FF",
+        border_width=0,
+        corner_radius=6,
+    )
+    letrero_params.update(kwargs)
+    contenedor = ctk.CTkFrame(parent, **letrero_params)
+
+    fila = ctk.CTkFrame(contenedor, fg_color="transparent")
+    fila.pack(fill="x", padx=14, pady=(8, 8))
+
+    fuente_titulo = FUENTES.get("label_bold") or f(13, "bold")
+    color_titulo = COLORES.get("texto_fuerte") or COLORES["texto"]
+    fuente_sub = FUENTES.get("texto") or f(12, "regular")
+    color_sub = COLORES.get("aux") or COLORES["texto_secundario"]
+
+    ctk.CTkLabel(
+        fila,
+        text=titulo,
+        font=fuente_titulo,
+        text_color=color_titulo,
+        anchor="w",
+    ).pack(side="left")
+
+    if subtitulo:
+        ctk.CTkLabel(
+            fila,
+            text=subtitulo,
+            font=fuente_sub,
+            text_color=color_sub,
+            anchor="w",
+        ).pack(side="left", padx=(12, 0))
+
+    return contenedor
 
 
 def _ancho_chip(parent, text):

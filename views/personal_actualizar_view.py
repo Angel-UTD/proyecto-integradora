@@ -11,15 +11,15 @@ from views.components.ui import (
     boton_con_icono,
     boton_secundario,
     encabezado_pagina,
+    encabezado_seccion,
     tarjeta,
     tarjeta_filtros,
 )
-from views.personal_registrar_view import _encabezado_seccion
 from views.theme import COLORES, FUENTES
 
 
 class ActualizarPersonal(BasePage):
-    """PERSONAL > Actualizar: busca por número y edita en una tarjeta."""
+    """PERSONAL > Actualizar: busca por número y habilita la edición solo tras cargar."""
 
     def __init__(
         self,
@@ -52,7 +52,7 @@ class ActualizarPersonal(BasePage):
             f,
             "numero_empleado",
             "Número de empleado",
-            placeholder="Ej. 1001",
+            placeholder="Ej. 2",
             tipo="icono",
             icono="user",
             ancho=260,
@@ -76,10 +76,21 @@ class ActualizarPersonal(BasePage):
         self.campos = {}
         self.orden = []
         self._construir_formulario()
+        self._establecer_campos_editables(False)
         self._recalcular_boton()
         self.after(100, self.busqueda.enfocar)
 
     # ------------------------------------------------------------------ form
+    def _obtener_areas(self):
+        if self.empleados is not None and hasattr(self.empleados, "listar_areas"):
+            try:
+                areas = self.empleados.listar_areas() or []
+                if areas:
+                    return [str(a) for a in areas]
+            except Exception:
+                pass
+        return ["Académica", "Administración", "Dirección", "Servicios generales"]
+
     def _construir_formulario(self):
         form = tarjeta(self.edit_zone)
         form.pack(fill="x", padx=(32, 9), pady=(0, 0))
@@ -124,7 +135,7 @@ class ActualizarPersonal(BasePage):
             return campo
 
         # ── DATOS PERSONALES ─────────────────────────────────────────────
-        _encabezado_seccion(
+        encabezado_seccion(
             g, "Datos personales", "Identificación, contacto y domicilio del empleado"
         ).grid(row=0, column=0, columnspan=6, sticky="ew", padx=(0, 16), pady=(0, 10))
 
@@ -132,8 +143,7 @@ class ActualizarPersonal(BasePage):
         add(
             "Segundo nombre (opcional)",
             "nombre2",
-            1,
-            3,
+            1, 3,
             "Segundo nombre",
             colspan=3,
         )
@@ -145,7 +155,7 @@ class ActualizarPersonal(BasePage):
         add("Colonia", "colonia", 3, 4, "Colonia", colspan=2)
 
         # ── DATOS LABORALES ──────────────────────────────────────────────
-        _encabezado_seccion(
+        encabezado_seccion(
             g, "Datos laborales", "Asignación institucional y cuenta de acceso"
         ).grid(row=4, column=0, columnspan=6, sticky="ew", padx=(0, 16), pady=(4, 10))
 
@@ -156,7 +166,14 @@ class ActualizarPersonal(BasePage):
             0,
             colspan=3,
             tipo="combo",
-            values=["Selecciona un puesto", "Docente", "Administrativo"],
+            values=[
+                "Selecciona un puesto",
+                "Docente",
+                "Administrativo",
+                "Directivo",
+                "Intendencia",
+                "Otro",
+            ],
         )
         add(
             "Correo electrónico",
@@ -175,7 +192,15 @@ class ActualizarPersonal(BasePage):
             tipo="combo",
             values=["Selecciona un estatus", "Activo", "Inactivo"],
         )
-        add("Área", "area", 6, 2, "Área", colspan=2)
+        add(
+            "Área",
+            "area",
+            6,
+            2,
+            colspan=2,
+            tipo="combo",
+            values=["Selecciona un área"] + self._obtener_areas(),
+        )
         add(
             "Fecha de ingreso",
             "fecha_ingreso",
@@ -191,15 +216,44 @@ class ActualizarPersonal(BasePage):
         acciones.pack(fill="x", padx=24, pady=(4, 16))
         btns = ctk.CTkFrame(acciones, fg_color="transparent")
         btns.pack(side="right")
-        boton_secundario(btns, "Cancelar", command=self.limpiar, width=120).pack(
-            side="left", padx=(0, 12)
+        self.btn_limpiar = boton_secundario(
+            btns, "Cancelar", command=self.limpiar, width=120
         )
+        self.btn_limpiar.pack(side="left", padx=(0, 12))
         self.btn_guardar = boton_con_icono(
             btns, "Guardar empleado", "check", command=self.guardar, width=190
         )
         self.btn_guardar.pack(side="left")
 
     # ------------------------------------------------------------------ estado
+    def _establecer_campos_editables(self, editable: bool):
+        """Bloquea o habilita los campos de edición según haya empleado cargado."""
+        estado = "normal" if editable else "disabled"
+        for campo in self.campos.values():
+            try:
+                if hasattr(campo, "set_readonly"):
+                    campo.set_readonly(not editable)
+            except Exception:
+                pass
+            for widget in (campo, getattr(campo, "entrada", None), getattr(campo, "_entry", None), getattr(campo, "combo", None)):
+                if widget is not None and hasattr(widget, "configure"):
+                    try:
+                        widget.configure(state=estado)
+                    except Exception:
+                        pass
+            for hijo in campo.winfo_children():
+                if hasattr(hijo, "configure"):
+                    try:
+                        hijo.configure(state=estado)
+                    except Exception:
+                        pass
+                for nieto in hijo.winfo_children():
+                    if hasattr(nieto, "configure"):
+                        try:
+                            nieto.configure(state=estado)
+                        except Exception:
+                            pass
+
     def _recalcular_boton(self):
         if not hasattr(self, "btn_guardar"):
             return
@@ -243,7 +297,7 @@ class ActualizarPersonal(BasePage):
         if not self.busqueda.marcar_si_invalido():
             self.limpiar(False)
             if self.busqueda.es_vacio():
-                self.set_msg("Escribe el número de empleado.", ok=False)
+                self.set_msg("Escribe el número de empleado para buscar.", ok=False)
             self.busqueda.enfocar()
             return
         numero = self.busqueda.get()
@@ -260,13 +314,18 @@ class ActualizarPersonal(BasePage):
             return
         self.busqueda.limpiar_error()
         self.actual = persona
+        self._establecer_campos_editables(True)
         self._mostrar_editor(persona)
-        self.set_msg(f"Empleado {numero} cargado.")
+        self.set_msg(f"Empleado {numero} cargado. Ya puedes editar sus datos.")
         self._recalcular_boton()
 
     def _mostrar_editor(self, persona):
         for clave, campo in self.campos.items():
-            campo.set(str(persona.get(clave) or ""))
+            valor = str(persona.get(clave) or "")
+            if clave == "area" and not valor:
+                valor = "Selecciona un área"
+            campo.set(valor)
+            campo.limpiar_error()
         self._recalcular_boton()
 
     def limpiar(self, borrar_busqueda=True):
@@ -274,7 +333,14 @@ class ActualizarPersonal(BasePage):
         for campo in self.campos.values():
             campo.set("")
             campo.limpiar_error()
+        if "puesto" in self.campos:
+            self.campos["puesto"].set("Selecciona un puesto")
+        if "estatus" in self.campos:
+            self.campos["estatus"].set("Selecciona un estatus")
+        if "area" in self.campos:
+            self.campos["area"].set("Selecciona un área")
         self.actual = None
+        self._establecer_campos_editables(False)
         if borrar_busqueda:
             self.busqueda.set("")
             self.busqueda.limpiar_error()
@@ -383,3 +449,7 @@ class ActualizarPersonal(BasePage):
         self._cancelar_consulta()
         self.limpiar()
         dialogos.exito_guardado(self)
+
+    def destroy(self):
+        self._cancelar_consulta()
+        super().destroy()
