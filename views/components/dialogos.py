@@ -13,9 +13,6 @@ import customtkinter as ctk
 from views.theme import COLORES, f
 from views.components.ui import icono
 
-# ---------------------------------------------------------------------------
-# Textos del Figma (únicos puntos a editar)
-# ---------------------------------------------------------------------------
 TEXTOS = {
     "comun": {
         "aceptar": "Aceptar",
@@ -151,6 +148,7 @@ class VentanaModal(ctk.CTkToplevel):
         color_aceptar=None,
         icono_aceptar=None,
         texto_color_aceptar=None,
+        boton_extra=None,
     ):
         self._raiz = parent.winfo_toplevel()
         self._velo = _FondoOscuro(self._raiz)
@@ -176,6 +174,7 @@ class VentanaModal(ctk.CTkToplevel):
             color_aceptar=color_aceptar or _AMARILLO,
             icono_aceptar=icono_aceptar,
             texto_color_aceptar=texto_color_aceptar or COLORES["chip_texto"],
+            boton_extra=boton_extra,
         )
 
         self.protocol("WM_DELETE_WINDOW", lambda: self._cerrar(False))
@@ -196,7 +195,6 @@ class VentanaModal(ctk.CTkToplevel):
         self.after(100, self._activar_grab)
         self.after(160, self._enfocar_principal)
 
-    # ---------------------------------------------------------------- build
     def _construir(
         self,
         *,
@@ -210,6 +208,7 @@ class VentanaModal(ctk.CTkToplevel):
         color_aceptar,
         icono_aceptar,
         texto_color_aceptar,
+        boton_extra,
     ):
         contenido = ctk.CTkFrame(self.tarjeta, fg_color="transparent")
         contenido.pack(fill="both", expand=True, padx=24, pady=24)
@@ -239,6 +238,32 @@ class VentanaModal(ctk.CTkToplevel):
         fila_botones = ctk.CTkFrame(contenido, fg_color="transparent")
         fila_botones.grid(row=2, column=0, columnspan=2, sticky="e", pady=(24, 0))
 
+        tiene_izquierdo = False
+
+        if boton_extra:
+            texto_extra, accion_extra = boton_extra
+
+            def _ejecutar_extra():
+                self._cerrar(False)
+                if callable(accion_extra):
+                    accion_extra()
+
+            ctk.CTkButton(
+                fila_botones,
+                text=texto_extra,
+                command=_ejecutar_extra,
+                width=185,
+                height=32,
+                corner_radius=4,
+                fg_color=COLORES["blanco"],
+                hover_color=COLORES["fila_hover"],
+                text_color=_COLOR_TITULO,
+                border_width=1,
+                border_color=_COLOR_CANCELAR_BORDE,
+                font=f(13, "semibold"),
+            ).pack(side="left")
+            tiene_izquierdo = True
+
         if es_confirmacion:
             ctk.CTkButton(
                 fila_botones,
@@ -253,7 +278,8 @@ class VentanaModal(ctk.CTkToplevel):
                 border_width=1,
                 border_color=_COLOR_CANCELAR_BORDE,
                 font=f(13, "semibold"),
-            ).pack(side="left")
+            ).pack(side="left", padx=(12, 0) if tiene_izquierdo else 0)
+            tiene_izquierdo = True
             imagen = icono(icono_aceptar, 16) if icono_aceptar else None
             self.boton_principal = ctk.CTkButton(
                 fila_botones,
@@ -284,7 +310,7 @@ class VentanaModal(ctk.CTkToplevel):
                 border_width=0,
                 font=f(13, "semibold"),
             )
-        self.boton_principal.pack(side="left", padx=(12, 0) if es_confirmacion else 0)
+        self.boton_principal.pack(side="left", padx=(12, 0) if tiene_izquierdo else 0)
 
         ctk.CTkButton(
             self.tarjeta,
@@ -300,7 +326,6 @@ class VentanaModal(ctk.CTkToplevel):
             corner_radius=4,
         ).place(relx=1.0, x=-12, y=8, anchor="ne")
 
-    # ------------------------------------------------------------- geometría
     @staticmethod
     def _x_centrada(parent, ancho):
         try:
@@ -346,14 +371,12 @@ class VentanaModal(ctk.CTkToplevel):
             except Exception:
                 pass
 
-    # ----------------------------------------------------------------- ciclo
     def _cerrar(self, valor):
         if self._cerrada:
             return
         self._cerrada = True
         self.resultado = bool(valor)
 
-        # 1. Liberar cualquier grab activo en Tk/Windows
         try:
             self.grab_release()
         except Exception:
@@ -365,7 +388,6 @@ class VentanaModal(ctk.CTkToplevel):
         except Exception:
             pass
 
-        # 2. Destruir primero el velo oscuro
         if getattr(self, "_velo", None) is not None:
             try:
                 if self._velo.winfo_exists():
@@ -374,7 +396,6 @@ class VentanaModal(ctk.CTkToplevel):
                 pass
             self._velo = None
 
-        # 3. Destruir la modal y devolver el foco a la ventana principal
         self.destroy()
         try:
             if self._raiz.winfo_exists():
@@ -392,9 +413,6 @@ class VentanaModal(ctk.CTkToplevel):
         return self.resultado
 
 
-# ---------------------------------------------------------------------------
-# API pública: todas bloqueantes
-# ---------------------------------------------------------------------------
 def confirmar_eliminar(parent):
     cfg = TEXTOS["confirmar_eliminar"]
     return VentanaModal(
@@ -480,6 +498,7 @@ def exito_documento(parent):
 def error_documento(parent):
     cfg = TEXTOS["error_documento"]
     return aviso_error(parent, cfg["titulo"], cfg["mensaje"])
+
 
 def confirmar_salir(parent):
     cfg = TEXTOS["confirmar_salir"]

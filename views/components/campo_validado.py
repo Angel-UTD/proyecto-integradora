@@ -1,4 +1,9 @@
-"""Campo de formulario con captura validada, borde rojo y mensaje en línea."""
+"""Campo de formulario con captura validada, borde rojo y mensaje en línea.
+
+Une una regla de ``controllers.validaciones`` con un control de
+CustomTkinter. La vista no repite reglas: solo crea el campo y el formulario
+recibe avisos para habilitar o deshabilitar su botón.
+"""
 
 import re
 import tkinter
@@ -7,7 +12,7 @@ import customtkinter as ctk
 
 from controllers import validaciones as val
 from views.components.calendario import Calendario
-from views.components.ui import campo_con_icono, combo, entrada, etiqueta
+from views.components.ui import campo_con_icono, combo, entrada
 from views.theme import COLORES, FUENTES, f
 
 ROJO = COLORES["obligatorio"]
@@ -71,9 +76,11 @@ class CampoValidado(ctk.CTkFrame):
         self.formulario = formulario
         self.tipo = tipo
         self.solo_lectura = bool(solo_lectura)
+        self._password = bool(password)
         self._al_enter_cb = al_enter
         self._placeholder = str(placeholder or "")
         self._con_placeholder = tipo == "texto_largo" and bool(self._placeholder)
+        self._entry_placeholder_activo = False
         self._contador_lbl = None
         regla = val.REGLAS.get(campo, {})
         self.obligatorio = (
@@ -100,14 +107,25 @@ class CampoValidado(ctk.CTkFrame):
         fila.grid_columnconfigure(0, weight=0)
         fila.grid_columnconfigure(1, weight=1)
         if mostrar_etiqueta:
-            lbl = etiqueta(fila, texto or campo, obligatorio=self.obligatorio)
-            lbl.grid(row=0, column=0, sticky="w")
-            if isinstance(lbl, ctk.CTkLabel):
-                lbl.configure(text_color=TEXTO_ETIQUETA)
-            else:
-                for hijo in lbl.winfo_children():
-                    if isinstance(hijo, ctk.CTkLabel) and hijo.cget("text") != "*":
-                        hijo.configure(text_color=TEXTO_ETIQUETA)
+            etiqueta_box = ctk.CTkFrame(fila, fg_color="transparent")
+            etiqueta_box.grid(row=0, column=0, sticky="w")
+            ctk.CTkLabel(
+                etiqueta_box,
+                text=str(texto or campo),
+                font=FUENTES["label_bold"],
+                text_color=TEXTO_ETIQUETA,
+                anchor="w",
+                height=16,
+            ).pack(side="left")
+            if self.obligatorio:
+                ctk.CTkLabel(
+                    etiqueta_box,
+                    text=" *",
+                    font=FUENTES["label_bold"],
+                    text_color=ROJO,
+                    anchor="w",
+                    height=16,
+                ).pack(side="left")
         self.msg = ctk.CTkLabel(
             fila,
             text="",
@@ -138,6 +156,8 @@ class CampoValidado(ctk.CTkFrame):
         if valor_inicial is not None:
             self.set(valor_inicial)
         else:
+            if self.tipo not in ("combo", "texto_largo") and self._placeholder:
+                self._mostrar_placeholder_entry()
             self._previo = self._texto_actual()
         self._actualizar_contador()
         self._actualizar_estado()
@@ -197,7 +217,7 @@ class CampoValidado(ctk.CTkFrame):
             caja, entry = campo_con_icono(
                 cuerpo,
                 icono or ("calendar" if tipo == "fecha" else "user"),
-                placeholder,
+                "",
                 ancho=ancho,
                 textvariable=self._var,
                 **kwargs,
@@ -211,19 +231,15 @@ class CampoValidado(ctk.CTkFrame):
         else:
             kwargs = {"show": "*"} if password else {}
             self._widget = entrada(
-                cuerpo, placeholder=placeholder, textvariable=self._var, **kwargs
+                cuerpo, placeholder="", textvariable=self._var, **kwargs
             )
             self._widget.pack(fill="x")
             self._borde = self._widget
             self._entry = self._widget
 
-        try:
-            self._entry.configure(placeholder_text_color=TEXTO_PLACEHOLDER)
-        except Exception:
-            pass
-
         self._borde_ancho_normal = int(self._borde.cget("border_width") or 1)
         self._entry.bind("<Return>", self._al_enter)
+        self._entry.bind("<FocusIn>", self._entry_focus_in)
         self._entry.bind("<FocusOut>", self._al_salir)
         self._entry.bind("<<Paste>>", self._marcar_pegado)
         if self.solo_lectura:
@@ -231,6 +247,70 @@ class CampoValidado(ctk.CTkFrame):
                 self._entry.configure(state="readonly")
             except Exception:
                 pass
+
+    # ---------------------------------------------------- placeholder entry
+    def _mostrar_placeholder_entry(self):
+        if not self._placeholder or self._entry is None or self._var is None:
+            return
+        self._ajustando = True
+        try:
+            self._entry_placeholder_activo = True
+            if self._password:
+                try:
+                    self._entry.configure(show="")
+                except Exception:
+                    pass
+            try:
+                self._entry.configure(text_color=TEXTO_PLACEHOLDER)
+            except Exception:
+                pass
+            if self.solo_lectura:
+                try:
+                    self._entry.configure(state="normal")
+                except Exception:
+                    pass
+            self._var.set(self._placeholder)
+            if self.solo_lectura:
+                try:
+                    self._entry.configure(state="readonly")
+                except Exception:
+                    pass
+        finally:
+            self._ajustando = False
+
+    def _ocultar_placeholder_entry(self):
+        if not self._entry_placeholder_activo or self._entry is None or self._var is None:
+            return
+        self._ajustando = True
+        try:
+            self._entry_placeholder_activo = False
+            if self._password:
+                try:
+                    self._entry.configure(show="*")
+                except Exception:
+                    pass
+            try:
+                self._entry.configure(text_color=COLORES["texto"])
+            except Exception:
+                pass
+            if self.solo_lectura:
+                try:
+                    self._entry.configure(state="normal")
+                except Exception:
+                    pass
+            self._var.set("")
+            if self.solo_lectura:
+                try:
+                    self._entry.configure(state="readonly")
+                except Exception:
+                    pass
+        finally:
+            self._ajustando = False
+
+    def _entry_focus_in(self, _evento=None):
+        if not self.solo_lectura and self._entry_placeholder_activo:
+            self._ocultar_placeholder_entry()
+            self._previo = ""
 
     # ------------------------------------------------------------------ valor
     def _texto_actual(self):
@@ -243,6 +323,8 @@ class CampoValidado(ctk.CTkFrame):
             return texto.strip()
         if self._widget is not None and self.tipo == "combo":
             return str(self._widget.get() or "").strip()
+        if self._entry_placeholder_activo:
+            return ""
         return str(self._var.get() if self._var is not None else "").strip()
 
     def get(self):
@@ -275,18 +357,65 @@ class CampoValidado(ctk.CTkFrame):
             elif self.tipo == "combo":
                 if self._widget is not None:
                     self._widget.set(texto or self._inicial)
-            elif self.campo == "telefono":
-                digitos = val.telefono_digitos(texto)
-                self._var.set(val.formatear_telefono(digitos) if digitos else "")
-            elif self.campo in (
-                "fecha",
-                "fecha_ingreso",
-                "fecha_desde",
-                "fecha_hasta",
-            ):
-                self._var.set(val.filtrar(self.campo, texto))
             else:
-                self._var.set(texto)
+                if self.solo_lectura and self._entry is not None:
+                    try:
+                        self._entry.configure(state="normal")
+                    except Exception:
+                        pass
+                if self.campo == "telefono":
+                    digitos = val.telefono_digitos(texto)
+                    valor_final = val.formatear_telefono(digitos) if digitos else ""
+                elif self.campo in (
+                    "fecha",
+                    "fecha_ingreso",
+                    "fecha_desde",
+                    "fecha_hasta",
+                ):
+                    valor_final = val.filtrar(self.campo, texto)
+                else:
+                    valor_final = texto
+
+                if valor_final:
+                    self._entry_placeholder_activo = False
+                    if self._password and self._entry is not None:
+                        try:
+                            self._entry.configure(show="*")
+                        except Exception:
+                            pass
+                    if self._entry is not None:
+                        try:
+                            self._entry.configure(text_color=COLORES["texto"])
+                        except Exception:
+                            pass
+                    self._var.set(valor_final)
+                elif self._placeholder:
+                    self._entry_placeholder_activo = True
+                    if self._password and self._entry is not None:
+                        try:
+                            self._entry.configure(show="")
+                        except Exception:
+                            pass
+                    if self._entry is not None:
+                        try:
+                            self._entry.configure(text_color=TEXTO_PLACEHOLDER)
+                        except Exception:
+                            pass
+                    self._var.set(self._placeholder)
+                else:
+                    self._entry_placeholder_activo = False
+                    if self._entry is not None:
+                        try:
+                            self._entry.configure(text_color=COLORES["texto"])
+                        except Exception:
+                            pass
+                    self._var.set("")
+
+                if self.solo_lectura and self._entry is not None:
+                    try:
+                        self._entry.configure(state="readonly")
+                    except Exception:
+                        pass
             self._previo = self._texto_actual()
         finally:
             self._ajustando = False
@@ -346,7 +475,7 @@ class CampoValidado(ctk.CTkFrame):
 
     # --------------------------------------------------------------- escritura
     def _al_escribir(self, *_evento):
-        if self._ajustando or self._var is None:
+        if self._ajustando or self._var is None or self._entry_placeholder_activo:
             return
         nuevo = self._var.get()
         previo = self._previo
@@ -538,6 +667,8 @@ class CampoValidado(ctk.CTkFrame):
     def _al_salir(self, _evento=None):
         if self._ajustando or self.tipo == "combo":
             return
+        if self._entry_placeholder_activo:
+            return
         self._tocado = True
         texto = self._texto_actual()
         if texto:
@@ -545,6 +676,8 @@ class CampoValidado(ctk.CTkFrame):
             if limpio != texto:
                 self._escribir(limpio)
                 self._previo = self._texto_actual()
+        elif self._placeholder:
+            self._mostrar_placeholder_entry()
         self._actualizar_estado()
         if self.formulario is not None and hasattr(self.formulario, "campo_salio"):
             self.formulario.campo_salio(self)
@@ -671,6 +804,8 @@ class CampoValidado(ctk.CTkFrame):
     def _abrir_calendario(self, _evento=None):
         if self._entry is None:
             return
+        if self._entry_placeholder_activo:
+            self._ocultar_placeholder_entry()
         abierto = getattr(self, "_calendario", None)
         if abierto is not None and abierto.winfo_exists():
             abierto.lift()
@@ -684,6 +819,12 @@ class CampoValidado(ctk.CTkFrame):
         )
 
     def _al_elegir_fecha(self):
+        self._entry_placeholder_activo = False
+        if self._entry is not None:
+            try:
+                self._entry.configure(text_color=COLORES["texto"])
+            except Exception:
+                pass
         self._previo = self._texto_actual()
         self._externo = ""
         self._actualizar_estado()

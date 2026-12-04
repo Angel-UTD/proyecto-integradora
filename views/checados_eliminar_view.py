@@ -17,14 +17,12 @@ from views.components.ui import (
     chip,
     encabezado_pagina,
     entrada,
-    etiqueta,
     icono,
     tarjeta,
     tarjeta_filtros,
     boton_con_icono,
     boton_secundario,
 )
-from views.personal_registrar_view import _encabezado_seccion
 from views.theme import COLORES, FUENTES
 
 
@@ -45,6 +43,7 @@ class EliminarChecado(BasePage):
         self.actual = None
         self._eliminando = False
         self.campos = {}
+        self._marcos = {}
 
         wrap = ctk.CTkFrame(self, fg_color="transparent")
         wrap.pack(fill="both", expand=True)
@@ -65,7 +64,7 @@ class EliminarChecado(BasePage):
             formulario=self,
             tipo="icono",
             icono="clipboard_check",
-            placeholder="Ej. 2051",
+            placeholder="Ej. 2051 (solo números)",
             ancho=260,
             al_enter=self.buscar,
         )
@@ -81,9 +80,31 @@ class EliminarChecado(BasePage):
         for i in range(6):
             d.grid_columnconfigure(i, weight=1, uniform="col")
 
-        _encabezado_seccion(
-            d, "Registro encontrado", "Verifica los datos antes de confirmar la baja"
-        ).grid(row=0, column=0, columnspan=6, sticky="ew", pady=(0, 14))
+        # ── ENCABEZADO DINÁMICO DE ESTADO ────────────────────────────────
+        fila_estado = ctk.CTkFrame(d, fg_color="transparent")
+        fila_estado.grid(row=0, column=0, columnspan=6, sticky="ew", pady=(0, 14))
+        self.pill_estado = ctk.CTkFrame(
+            fila_estado,
+            fg_color="#F3F4F6",
+            border_width=1,
+            border_color="#E5E7EB",
+            corner_radius=6,
+        )
+        self.pill_estado.pack(side="left")
+        self.lbl_pill = ctk.CTkLabel(
+            self.pill_estado,
+            text="SIN REGISTRO SELECCIONADO",
+            font=FUENTES.get("pill", FUENTES["texto"]),
+            text_color="#6B7280",
+        )
+        self.lbl_pill.pack(padx=12, pady=4)
+        self.lbl_subestado = ctk.CTkLabel(
+            fila_estado,
+            text="Busca un ID válido para ver los datos del checado",
+            font=FUENTES["texto"],
+            text_color="#6B7280",
+        )
+        self.lbl_subestado.pack(side="left", padx=(12, 0))
 
         self._solo(
             d, "Número de empleado", "numero", 1, 0, colspan=2, icono_nombre="user"
@@ -93,9 +114,13 @@ class EliminarChecado(BasePage):
         )
         self._solo(d, "Fecha", "fecha", 3, 0, colspan=2, icono_nombre="calendar")
         self._solo(d, "Hora", "hora", 3, 2, colspan=2, icono_nombre="timer")
-        etiqueta(d, "Tipo de registro").grid(
-            row=3, column=4, columnspan=2, sticky="w", pady=(0, 6)
-        )
+        ctk.CTkLabel(
+            d,
+            text="Tipo de registro",
+            font=FUENTES["label_bold"],
+            text_color="#111827",
+            anchor="w",
+        ).grid(row=3, column=4, columnspan=2, sticky="w", pady=(0, 6))
         self.tipo_box = ctk.CTkFrame(d, fg_color="transparent")
         self.tipo_box.grid(row=4, column=4, columnspan=2, sticky="w", pady=(0, 12))
         self._poner_tipo("—")
@@ -119,7 +144,7 @@ class EliminarChecado(BasePage):
             textos,
             text="Antes de continuar",
             font=FUENTES["aviso_titulo"],
-            text_color=COLORES["texto"],
+            text_color="#111827",
         ).pack(anchor="w")
         ctk.CTkLabel(
             textos,
@@ -128,7 +153,7 @@ class EliminarChecado(BasePage):
                 "en los registros vigentes. Podrás consultarlo en el historial."
             ),
             font=FUENTES["aviso_texto"],
-            text_color=COLORES["texto_secundario"],
+            text_color="#4B5563",
             anchor="w",
             justify="left",
             wraplength=850,
@@ -149,6 +174,8 @@ class EliminarChecado(BasePage):
             btns, "Eliminar checado", "trash", command=self.eliminar, width=190
         )
         self.btn_eliminar.pack(side="left")
+
+        self._actualizar_estado_visual(encontrado=False)
         self._recalcular_boton()
         self.after(100, self.busqueda.enfocar)
 
@@ -165,7 +192,13 @@ class EliminarChecado(BasePage):
         sin_margen=False,
     ):
         padx = (0, 0) if sin_margen else (0, 16)
-        etiqueta(padre, texto).grid(
+        ctk.CTkLabel(
+            padre,
+            text=texto,
+            font=FUENTES["label_bold"],
+            text_color="#111827",
+            anchor="w",
+        ).grid(
             row=fila,
             column=columna,
             columnspan=colspan,
@@ -187,6 +220,38 @@ class EliminarChecado(BasePage):
         )
         widget.configure(state="disabled")
         self.campos[clave] = widget
+        self._marcos[clave] = marco
+
+    def _actualizar_estado_visual(self, encontrado):
+        if encontrado:
+            self.pill_estado.configure(fg_color="#ECFDF5", border_color="#6EE7B7")
+            self.lbl_pill.configure(
+                text="✓ REGISTRO ENCONTRADO", text_color="#059669"
+            )
+            self.lbl_subestado.configure(
+                text="Verifica los datos antes de confirmar la baja",
+                text_color="#065F46",
+            )
+            fondo_campo = COLORES.get("blanco", "#FFFFFF")
+        else:
+            self.pill_estado.configure(fg_color="#F3F4F6", border_color="#E5E7EB")
+            self.lbl_pill.configure(
+                text="SIN REGISTRO SELECCIONADO", text_color="#6B7280"
+            )
+            self.lbl_subestado.configure(
+                text="Busca un ID válido para ver los datos del checado",
+                text_color="#6B7280",
+            )
+            fondo_campo = "#F9FAFB"
+
+        for clave, marco in self._marcos.items():
+            widget = self.campos[clave]
+            try:
+                marco.configure(fg_color=fondo_campo)
+                if widget is not marco:
+                    widget.configure(fg_color=fondo_campo)
+            except Exception:
+                pass
 
     def _poner(self, clave, valor):
         widget = self.campos[clave]
@@ -205,6 +270,7 @@ class EliminarChecado(BasePage):
             self._poner(clave, "")
         self._poner_tipo("—")
         self.actual = None
+        self._actualizar_estado_visual(encontrado=False)
         self._recalcular_boton()
 
     # ------------------------------------------------------------------ estado
@@ -247,6 +313,7 @@ class EliminarChecado(BasePage):
         self.busqueda.limpiar_error()
         self.actual = registro
         self._mostrar(registro)
+        self._actualizar_estado_visual(encontrado=True)
         self.set_msg(f"Checado {cid} encontrado.")
         self._recalcular_boton()
 

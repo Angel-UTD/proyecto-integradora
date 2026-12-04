@@ -88,7 +88,7 @@ class LoginView(BasePage):
             formulario=self,
             tipo="icono",
             icono="user",
-            placeholder="Ej. 0001",
+            placeholder="Ej. 1001",
             ancho=314,
             al_enter=self.do_login,
         )

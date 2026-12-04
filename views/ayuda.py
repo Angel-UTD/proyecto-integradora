@@ -43,4 +43,20 @@ TEXTOS = {
         "contacto del administrador.\n"
         "Elige una tarjeta para ver más información."
     ),
+    "ayuda": (
+        "Explora la Guía rápida paso a paso, consulta las Preguntas Frecuentes sobre "
+        "el uso diario del sistema o revisa los datos de contacto de Soporte."
+    ),
+    "ayuda_guia": (
+        "Revisa el flujo completo paso a paso para dar de alta personal, registrar entradas "
+        "y salidas, y generar reportes oficiales en Excel o PDF."
+    ),
+    "ayuda_preguntas": (
+        "Haz clic sobre cualquier pregunta para desplegar la respuesta sobre correcciones "
+        "de horarios, bajas de registros y exportación de listas."
+    ),
+    "ayuda_soporte": (
+        "Consulta el correo, teléfono y horario de atención del administrador del sistema, "
+        "o usa el botón «Copiar correo» para contactarlo rápidamente."
+    ),
 }
