@@ -11,10 +11,10 @@ USE control_asistencias;
 -- Tabla 1: personal
 CREATE TABLE IF NOT EXISTS personal (
     numero_empleado INT AUTO_INCREMENT PRIMARY KEY,
-    nombre1 VARCHAR(25) NOT NULL DEFAULT '',
-    nombre2 VARCHAR(25) NULL,
-    apellido1 VARCHAR(25) NOT NULL DEFAULT '',
-    apellido2 VARCHAR(25) NOT NULL DEFAULT '',
+    nombre1 TEXT(25) NOT NULL DEFAULT '',
+    nombre2 TEXT(25) NULL,
+    apellido1 TEXT(25) NOT NULL DEFAULT '',
+    apellido2 TEXT(25) NOT NULL DEFAULT '',
     CP CHAR(5) NULL,
     calle VARCHAR(40) NULL,
     colonia VARCHAR(40) NULL,
@@ -22,9 +22,9 @@ CREATE TABLE IF NOT EXISTS personal (
     telefono CHAR(10) NOT NULL DEFAULT '',
     correo VARCHAR(60) NOT NULL DEFAULT '',
     tipo ENUM('docente', 'administrativo') NOT NULL DEFAULT 'docente',
-    area VARCHAR(30) NOT NULL DEFAULT '',
+    area TEXT(30) NOT NULL DEFAULT '',
     fecha_ingreso DATE NULL,
-    especialidad VARCHAR(30) NULL
+    especialidad TEXT(30) NULL
 ) ENGINE=InnoDB;
 
 -- Tabla 2: checados (la baja es lógica con estado = 'eliminado')

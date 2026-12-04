@@ -261,6 +261,9 @@ class TestInterfazUnificada(unittest.TestCase):
 
     def setUp(self):
         FakeCamara.instancias.clear()
+        # show_checador pide confirmación si hay sesión activa (prueba anterior),
+        # así que se cierra la sesión antes de volver al Checador.
+        self.app.auth.cerrar_sesion()
         self.app.show_checador()
         self.app.update_idletasks()
         self.app.update()
@@ -331,7 +334,11 @@ class TestInterfazUnificada(unittest.TestCase):
         self.app.update()
         self.assertEqual(self.app.pantalla_actual, "menu")
 
-        self.app.logout()
+        # Logout ahora pide confirmación; se acepta en la prueba.
+        with mock.patch(
+            "views.components.dialogos.confirmar_salir", return_value=True
+        ):
+            self.app.logout()
         self.app.update_idletasks()
         self.app.update()
         self.assertEqual(self.app.pantalla_actual, "checador")
@@ -440,11 +447,17 @@ class TestInterfazUnificada(unittest.TestCase):
         visto = {}
 
         def cerrar():
+            modales = []
+            textos_ventana = []
             for hijo in self.app.winfo_children():
                 if isinstance(hijo, ctk.CTkToplevel):
-                    visto["textos"] = textos(hijo)
-                    hijo.event_generate("<Escape>")
-                    return
+                    textos_ventana.extend(textos(hijo))
+                    if hasattr(hijo, "resultado"):
+                        modales.append(hijo)
+            if modales:
+                visto["textos"] = textos_ventana
+                modales[-1].event_generate("<Escape>")
+                return
             self.app.after(80, cerrar)
 
         # Se espera a que el modal termine de tomar el foco y pueda recibir Esc.
