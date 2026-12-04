@@ -241,6 +241,7 @@ class RegistrarChecado(BasePage):
         ).pack(anchor="w")
         self.list_frame = ctk.CTkFrame(rf, fg_color="transparent")
         self.list_frame.pack(fill="x", pady=(6, 0))
+        self.list_frame.grid_columnconfigure(0, weight=1)
         self.refresh_list()
 
     # ---------------------------------------------------------------- helpers
@@ -323,7 +324,7 @@ class RegistrarChecado(BasePage):
                 campo.marcar_error_externo(val.MSG_NO_EXISTE_EMPLEADO)
         except ErrorBD as exc:
             self.campos["nombre"].set("")
-            campo.marcar_error_externo(str(exc))
+            campo.marcar_error_externo(exc.mensaje or str(exc))
         finally:
             self._consultando = False
         self._recalcular_boton()
@@ -363,7 +364,9 @@ class RegistrarChecado(BasePage):
         for fila, registro in enumerate(rows):
             item = ctk.CTkFrame(self.list_frame, fg_color="transparent")
             item.grid(row=fila, column=0, sticky="ew", pady=(0, 12))
+            item.grid_columnconfigure(0, weight=0)
             item.grid_columnconfigure(1, weight=1)
+            item.grid_columnconfigure(2, weight=0)
             tipo = (
                 "Entrada"
                 if str(registro.get("tipo", "")).lower().startswith("e")
@@ -372,21 +375,21 @@ class RegistrarChecado(BasePage):
             tagbg = (
                 COLORES["activo_menu"] if tipo == "Entrada" else COLORES["chip_tipo"]
             )
-            chip_tipo_fijo(item, tipo, tagbg).grid(row=0, column=0)
+            chip_tipo_fijo(item, tipo, tagbg).grid(row=0, column=0, sticky="w")
             ctk.CTkLabel(
                 item,
-                text=_recortar(_nombre_checado(registro, self.empleados.obtener)),
+                text=_recortar(_nombre_checado(registro, self.empleados.obtener), 18),
                 font=FUENTES["texto"],
                 text_color="#111827",
                 anchor="w",
-            ).grid(row=0, column=1, sticky="w", padx=(12, 0))
+            ).grid(row=0, column=1, sticky="ew", padx=(12, 16))
             ctk.CTkLabel(
                 item,
                 text=_hora_mostrar(registro.get("hora")),
                 font=FUENTES["texto"],
                 text_color="#4B5563",
                 anchor="e",
-            ).grid(row=0, column=2, sticky="e")
+            ).grid(row=0, column=2, sticky="e", padx=(0, 4))
 
     # ---------------------------------------------------------------- acciones
     def limpiar(self):
@@ -437,10 +440,10 @@ class RegistrarChecado(BasePage):
         try:
             persona = self.empleados.obtener(numero)
         except ErrorBD as exc:
-            self.campos["numero_empleado"].marcar_error_externo(str(exc))
+            self.campos["numero_empleado"].marcar_error_externo(exc.mensaje or str(exc))
             self.campos["numero_empleado"].enfocar()
             self._recalcular_boton()
-            dialogos.error_guardado(self, mensaje=str(exc))
+            dialogos.error_guardado(self, mensaje=exc.mensaje or str(exc))
             return
         if not persona:
             campo = self.campos["numero_empleado"]
@@ -494,9 +497,13 @@ class RegistrarChecado(BasePage):
                 self.set_now()
                 self.set_msg("Rostro reconocido: verifica Entrada/Salida y confirma.")
             else:
-                self.set_msg(str(res), ok=False)
-        except Exception as e:
-            self.set_msg(f"No se pudo usar la cámara/OpenCV: {e}", ok=False)
+                texto = str(res or "").strip() or "No se pudo reconocer el rostro."
+                self.set_msg(texto, ok=False)
+        except Exception:
+            self.set_msg(
+                "No se pudo iniciar la cámara. Verifica que esté conectada y disponible.",
+                ok=False,
+            )
         self._recalcular_boton()
 
     def destroy(self):

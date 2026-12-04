@@ -2,7 +2,7 @@
 
 from datetime import date, datetime
 
-from conexionBD import conexion
+from conexionBD import ErrorBD, conexion
 
 CAMPOS = (
     "nombre1",
@@ -192,9 +192,16 @@ class EmpleadoModel:
                 cur.close()
 
     def guardar(self, data, numero=None):
-        datos = _personal_a_bd(data)
-        num = _numero(data, numero)
-        valores = tuple(datos[campo] for campo in CAMPOS)
+        try:
+            datos = _personal_a_bd(data)
+            num = _numero(data, numero)
+            valores = tuple(datos[campo] for campo in CAMPOS)
+        except Exception as exc:
+            raise ErrorBD(
+                "Revisa que los datos del empleado (número, fechas o campos) sean correctos.",
+                str(exc),
+            ) from exc
+
         with conexion() as conn:
             cur = conn.cursor(dictionary=True)
             try:

@@ -121,9 +121,10 @@ class ReporteController:
                 if agregar_firma
                 else "Nombre y firma de conformidad"
             )
-            pdf.cell(210, 5, cls._texto_pdf(etiqueta_firma), align="C", ln=1)
+            pdf.cell(210, 5, cls._texto_pdf(etiqueta_firma), align="C")
 
             if agregar_firma:
+                pdf.set_xy(0, y_firma + 7)
                 pdf.set_font("Helvetica", size=8)
                 pdf.set_text_color(100, 100, 100)
                 pdf.cell(210, 4, cls._texto_pdf("Vo. Bo. Dirección CADI"), align="C")

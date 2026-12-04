@@ -46,6 +46,27 @@ def _ensure():
     os.makedirs(DATA_DIR, exist_ok=True)
 
 
+def _msg_camara_humano(
+    exc=None,
+    por_defecto="No se pudo usar la cámara en este momento. Intenta de nuevo.",
+):
+    """Traduce fallos técnicos de cámara u OpenCV a lenguaje claro."""
+    texto = str(exc or "").lower()
+    if any(k in texto for k in ("cv2", "numpy", "no module", "contrib", "face")):
+        return (
+            "El reconocimiento por cámara no está disponible en este equipo. "
+            "Revisa con soporte técnico que el módulo de cámara esté instalado."
+        )
+    if any(
+        k in texto for k in ("camera", "cámara", "camara", "videocapture", "cap")
+    ):
+        return (
+            "No se pudo encender la cámara. Revisa que esté conectada, "
+            "que tenga permiso y que ninguna otra aplicación la esté usando."
+        )
+    return por_defecto
+
+
 def _load_labels():
     if os.path.exists(LABELS_PATH):
         with open(LABELS_PATH, "r", encoding="utf-8") as f:
@@ -176,20 +197,24 @@ def capture_faces(employee_id, name, num_samples=25):
     except Exception as e:
         return (
             False,
-            f"OpenCV/Numpy no disponible: {e}. Instala: pip install opencv-python numpy opencv-contrib-python",
+            _msg_camara_humano(
+                e,
+                "El reconocimiento por cámara no está disponible en este equipo. "
+                "Revisa con soporte técnico la instalación.",
+            ),
         )
     _ensure()
     face_cascade = _load_face_cascade(cv2)
     if face_cascade is None or face_cascade.empty():
         return (
             False,
-            "No se pudo cargar el detector de rostros. Verifica la instalacion de OpenCV.",
+            "No se pudo activar la detección de rostros. Revisa con soporte técnico la instalación.",
         )
     cap = _open_cam()
     if cap is None:
         return (
             False,
-            "No se pudo abrir la cámara. Revisa: 1) permisos de Cámara en Windows, 2) cierra apps que la usen (Teams/Zoom/navegador), 3) quita cubierta de cámara, 4) prueba conectar otra cámara.",
+            "No se pudo abrir la cámara. Revisa: 1) permisos de Cámara en Windows, 2) cierra otras aplicaciones que la usen, 3) quita la cubierta de la cámara o 4) revisa la conexión.",
         )
     # no forzar resolucion alta (puede fallar en algunas camaras)
     try:
@@ -240,7 +265,7 @@ def capture_faces(employee_id, name, num_samples=25):
                 msg = "Captura cancelada."
                 break
             if warm > 120:
-                msg = "No se recibe imagen de la cámara. Revisa permisos de Windows y que no esté en uso."
+                msg = "No se recibe imagen de la cámara. Revisa los permisos de Windows y que no esté en uso."
                 break
             continue
         if not _valid_frame(frame):
@@ -328,8 +353,11 @@ def capture_faces(employee_id, name, num_samples=25):
     _save_labels(labels)
     try:
         train_model()
-    except Exception as e:
-        return True, f"Se guardaron {count} muestras, pero error al entrenar: {e}"
+    except Exception:
+        return (
+            True,
+            f"Se guardaron {count} muestras, pero no se pudo actualizar el reconocimiento. Intenta de nuevo o avisa a soporte.",
+        )
     return True, msg
 
 
@@ -337,11 +365,15 @@ def train_model():
     try:
         import cv2
         import numpy as np
-    except Exception as e:
-        raise RuntimeError(f"Faltan dependencias: {e}")
+    except Exception:
+        raise RuntimeError(
+            "El reconocimiento por cámara no está disponible en este equipo. "
+            "Revisa con soporte técnico la instalación."
+        )
     if not hasattr(cv2, "face"):
         raise RuntimeError(
-            "Se requiere opencv-contrib-python para reconocimiento (LBPH). Instala: pip install opencv-contrib-python"
+            "Falta el complemento de reconocimiento facial para procesar los rostros. "
+            "Revisa con soporte técnico la instalación."
         )
     _ensure()
     faces, ids = [], []
@@ -385,12 +417,16 @@ def recognize_face():
     except Exception as e:
         return (
             False,
-            f"OpenCV/Numpy no disponible: {e}. Instala: pip install opencv-python numpy opencv-contrib-python",
+            _msg_camara_humano(
+                e,
+                "El reconocimiento por cámara no está disponible en este equipo. "
+                "Revisa con soporte técnico la instalación.",
+            ),
         )
     if not os.path.exists(MODEL_PATH) or not hasattr(cv2, "face"):
         return (
             False,
-            "Modelo no disponible. Primero captura rostros del empleado (Personal > Registrar > Capturar rostro).",
+            "Aún no hay un rostro registrado para reconocer. Captura primero el rostro del empleado.",
         )
     try:
         recognizer = cv2.face.LBPHFaceRecognizer_create()
@@ -399,19 +435,22 @@ def recognize_face():
             m = json.load(f)
             rev = m.get("rev", {})
         labels = _load_labels()
-    except Exception as e:
-        return False, f"No se pudo cargar el modelo: {e}. Vuelve a capturar el rostro."
+    except Exception:
+        return (
+            False,
+            "No se pudieron cargar los datos del rostro registrado. Intenta capturar el rostro de nuevo.",
+        )
     face_cascade = _load_face_cascade(cv2)
     if face_cascade is None or face_cascade.empty():
         return (
             False,
-            "No se pudo cargar el detector de rostros. Verifica la instalacion de OpenCV.",
+            "No se pudo activar la detección de rostros. Revisa con soporte técnico la instalación.",
         )
     cap = _open_cam()
     if cap is None:
         return (
             False,
-            "No se pudo abrir la cámara. Revisa: 1) permisos de Cámara en Windows, 2) cierra apps que la usen (Teams/Zoom/navegador), 3) quita cubierta de cámara, 4) prueba conectar otra cámara.",
+            "No se pudo abrir la cámara. Revisa: 1) permisos de Cámara en Windows, 2) cierra otras aplicaciones que la usen, 3) quita la cubierta de la cámara o 4) revisa la conexión.",
         )
     try:
         cap.set(cv2.CAP_PROP_FRAME_WIDTH, 640)
@@ -622,7 +661,14 @@ class CamaraLBPH:
             import cv2
             import numpy as np
         except Exception as exc:
-            self._set(done=True, motivo="error", error=f"OpenCV no disponible: {exc}")
+            self._set(
+                done=True,
+                motivo="error",
+                error=_msg_camara_humano(
+                    exc,
+                    "El reconocimiento por cámara no está disponible en este equipo.",
+                ),
+            )
             return
 
         try:
@@ -631,11 +677,14 @@ class CamaraLBPH:
             with open(ID_MAP_PATH, "r", encoding="utf-8") as archivo:
                 self._rev = json.load(archivo).get("rev", {})
             self._labels = _load_labels()
-        except Exception as exc:
+        except Exception:
             self._set(
                 done=True,
                 motivo="error",
-                error=f"No se pudo cargar el modelo facial: {exc}",
+                error=(
+                    "No se pudieron cargar los datos de reconocimiento facial. "
+                    "Captura primero el rostro o revisa con soporte técnico."
+                ),
             )
             return
 
@@ -644,7 +693,7 @@ class CamaraLBPH:
             self._set(
                 done=True,
                 motivo="error",
-                error="No se pudo cargar el detector de rostros.",
+                error="No se pudo activar la detección de rostros.",
             )
             return
 
@@ -653,7 +702,7 @@ class CamaraLBPH:
             self._set(
                 done=True,
                 motivo="error",
-                error="No se pudo abrir la cámara. Revisa permisos o cierra otras apps.",
+                error="No se pudo abrir la cámara. Revisa permisos o cierra otras aplicaciones.",
             )
             return
         try:
@@ -826,6 +875,13 @@ class CamaraLBPH:
 
                 time.sleep(0.01)
         except Exception as exc:
-            self._set(done=True, motivo="error", error=str(exc))
+            self._set(
+                done=True,
+                motivo="error",
+                error=_msg_camara_humano(
+                    exc,
+                    "Ocurrió un problema con la cámara durante el registro. Intenta de nuevo.",
+                ),
+            )
         finally:
             self._liberar()

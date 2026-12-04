@@ -42,6 +42,8 @@ class HistorialChecados(BasePage):
         super().__init__(master, app, empleados, checados, reportes, camara, auth)
         self.todos = []
         self.filtrados = []
+        self._fecha_min_str = ""
+        self._fecha_max_str = ""
 
         wrap = ctk.CTkFrame(self, fg_color="transparent")
         wrap.pack(fill="both", expand=True)
@@ -159,7 +161,7 @@ class HistorialChecados(BasePage):
             registros = self.checados.listar(limit=10000, include_deleted=True)
         except ErrorBD as exc:
             registros = []
-            self.campos["busqueda"].marcar_error_externo(str(exc))
+            self.campos["busqueda"].marcar_error_externo(exc.mensaje or str(exc))
         self.todos = []
         for r in registros:
             self.todos.append(
@@ -181,10 +183,15 @@ class HistorialChecados(BasePage):
             datetime.strptime(r["fecha"], "%d/%m/%Y") for r in self.todos if r["fecha"]
         ]
         if fechas:
-            self.campos["fecha_desde"].set(min(fechas).strftime("%Y/%m/%d"))
-            self.campos["fecha_hasta"].set(max(fechas).strftime("%Y/%m/%d"))
+            self._fecha_min_str = min(fechas).strftime("%Y/%m/%d")
+            self._fecha_max_str = max(fechas).strftime("%Y/%m/%d")
+            self.campos["fecha_desde"].set(self._fecha_min_str)
+            self.campos["fecha_hasta"].set(self._fecha_max_str)
+        else:
+            self._fecha_min_str = ""
+            self._fecha_max_str = ""
         self.filtrados = list(self.todos)
-        self._dibujar()
+        self._dibujar(seleccion=None)
 
     def buscar(self):
         for campo in self.campos.values():
@@ -212,6 +219,20 @@ class HistorialChecados(BasePage):
         tipo = self.campos["tipo"].get().strip().lower()
         desde = self._fecha_filtro(datos["fecha_desde"])
         hasta = self._fecha_filtro(datos["fecha_hasta"])
+
+        filtro_activo = bool(
+            numero
+            or tipo in ("entrada", "salida")
+            or (
+                self._fecha_min_str
+                and str(datos["fecha_desde"]).strip() != self._fecha_min_str
+            )
+            or (
+                self._fecha_max_str
+                and str(datos["fecha_hasta"]).strip() != self._fecha_max_str
+            )
+        )
+
         salida = []
         for r in self.todos:
             if (
@@ -228,8 +249,9 @@ class HistorialChecados(BasePage):
             if hasta and (fecha is None or fecha > hasta):
                 continue
             salida.append(r)
+
         self.filtrados = salida
-        self._dibujar()
+        self._dibujar(seleccion=(0 if (filtro_activo and self.filtrados) else None))
 
     @staticmethod
     def _fecha_filtro(texto):
@@ -240,13 +262,13 @@ class HistorialChecados(BasePage):
                 continue
         return None
 
-    def _dibujar(self):
+    def _dibujar(self, seleccion=None):
         filas = [
             (r["id"], r["numero"], r["nombre"], r["fecha"], r["hora"], r["tipo"])
             for r in self.filtrados
         ]
         if filas:
-            self.tabla.set_filas(filas)
+            self.tabla.set_filas(filas, seleccion=seleccion)
         elif not self.todos:
             self.tabla.limpiar("No hay checados registrados", mostrar_boton=True)
         else:

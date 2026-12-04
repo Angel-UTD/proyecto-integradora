@@ -85,40 +85,58 @@ def configuracion():
 
 def mensaje_error(exc):
     """Traduce un error de MySQL a un mensaje entendible para la interfaz."""
+    if isinstance(exc, ErrorBD) and exc.mensaje:
+        return exc.mensaje
+
     errno = getattr(exc, "errno", None)
-    if errno in (2002, 2003, 2005, 2006, 2013):
+    if errno is None:
+        errno = getattr(getattr(exc, "__cause__", None), "errno", None)
+
+    texto = str(exc or "").lower()
+
+    if errno in (2002, 2003, 2005, 2006, 2013, 2055) or any(
+        k in texto
+        for k in (
+            "can't connect",
+            "connection refused",
+            "lost connection",
+            "server has gone away",
+            "timed out",
+        )
+    ):
         return (
             "No se pudo conectar a la base de datos. "
             "Verifica que MySQL esté encendido en XAMPP (puerto 3306)."
         )
-    if errno == 1045:
+    if errno == 1045 or "access denied" in texto:
         return (
             "No se pudo conectar a la base de datos: "
             "revisa DB_USER y DB_PASSWORD en el archivo .env."
         )
-    if errno == 1049:
+    if errno == 1049 or "unknown database" in texto:
         return (
             "La base de datos 'control_asistencias' no existe. "
             "Impórtala con bd.sql desde phpMyAdmin."
         )
-    if errno == 1146:
+    if errno == 1146 or "doesn't exist" in texto:
         return (
             "Faltan tablas en la base de datos. "
             "Importa bd.sql desde phpMyAdmin."
         )
-    if errno == 1062:
+    if errno == 1062 or "duplicate entry" in texto:
         return "Ya existe un registro con esos datos (valor duplicado)."
-    if errno == 1451:
+    if errno == 1451 or "cannot delete or update a parent row" in texto:
         return "No se puede eliminar: el registro tiene datos relacionados."
-    if errno == 1452:
+    if errno == 1452 or "cannot add or update a child row" in texto:
         return "El número de empleado no existe en la tabla personal."
-    if errno == 1406:
+    if errno == 1406 or "data too long" in texto:
         return "Un dato excede el tamaño permitido para su columna."
-    if errno == 1264:
+    if errno == 1264 or "out of range" in texto:
         return "Un valor numérico está fuera del rango permitido."
-    if errno == 1366:
+    if errno == 1366 or "incorrect string value" in texto:
         return "Un dato contiene caracteres que la base de datos no acepta."
-    return "Ocurrió un error al acceder a la base de datos."
+
+    return "No se pudo completar la operación en la base de datos. Intenta de nuevo."
 
 
 def obtener_conexion():

@@ -1,14 +1,20 @@
 """Conversión de los formatos de la interfaz a los tipos de MySQL."""
 
 import re
-from datetime import datetime
+from datetime import date, datetime, time, timedelta
 
 FORMATOS_FECHA = ("%Y/%m/%d", "%d/%m/%Y", "%Y-%m-%d", "%d-%m-%Y")
 
 
 def fecha_bd(texto):
     """Devuelve ``AAAA-MM-DD`` para una fecha escrita en cualquier formato de la app."""
+    if isinstance(texto, datetime):
+        return texto.strftime("%Y-%m-%d")
+    if isinstance(texto, date):
+        return texto.isoformat()
     valor = str(texto or "").strip()
+    if not valor:
+        return ""
     for formato in FORMATOS_FECHA:
         try:
             return datetime.strptime(valor, formato).strftime("%Y-%m-%d")
@@ -19,6 +25,15 @@ def fecha_bd(texto):
 
 def hora_bd(texto):
     """Devuelve ``HH:MM:SS`` para horas como 07:02 a. m., 2:03 p. m. o 14:00."""
+    if isinstance(texto, time):
+        return texto.strftime("%H:%M:%S")
+    if isinstance(texto, timedelta):
+        total = max(0, int(texto.total_seconds()))
+        horas = total // 3600
+        minutos = (total % 3600) // 60
+        segundos = total % 60
+        return f"{horas:02d}:{minutos:02d}:{segundos:02d}"
+
     valor = str(texto or "").strip().lower()
     if not valor:
         return ""
@@ -42,7 +57,7 @@ def hora_bd(texto):
     partes = valor.split(":")
     try:
         horas, minutos = int(partes[0]), int(partes[1])
-        segundos = int(partes[2]) if len(partes) > 2 else 0
+        segundos = int(float(partes[2])) if len(partes) > 2 else 0
     except (TypeError, ValueError, IndexError):
         return str(texto or "").strip()
     if len(partes) > 3:
@@ -61,6 +76,15 @@ def hora_bd(texto):
 
 def hora_texto(valor):
     """Convierte ``datetime.timedelta``/TIME de MySQL a ``HH:MM:SS``."""
+    if isinstance(valor, time):
+        return valor.strftime("%H:%M:%S")
+    if isinstance(valor, timedelta):
+        total = max(0, int(valor.total_seconds()))
+        horas = total // 3600
+        minutos = (total % 3600) // 60
+        segundos = total % 60
+        return f"{horas:02d}:{minutos:02d}:{segundos:02d}"
+
     texto = str(valor or "").strip()
     if not texto:
         return ""

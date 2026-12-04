@@ -4,7 +4,7 @@ import hashlib
 import hmac
 import os
 
-from conexionBD import conexion
+from conexionBD import ErrorBD, conexion
 from models.empleado_model import personal_a_ui
 
 ITERACIONES = 260_000
@@ -88,7 +88,20 @@ class UsuarioModel:
                 cur.close()
 
     def cambiar_contrasena(self, numero, password):
-        valor = hash_contrasena(password)
+        clave = str(password or "")
+        if not clave.strip():
+            raise ErrorBD(
+                "Ingresa una contraseña válida antes de guardar.",
+                "Contraseña vacía en cambiar_contrasena",
+            )
+        try:
+            valor = hash_contrasena(clave)
+        except Exception as exc:
+            raise ErrorBD(
+                "No se pudo procesar la contraseña. Intenta de nuevo.",
+                str(exc),
+            ) from exc
+
         with conexion() as conn:
             cur = conn.cursor()
             try:

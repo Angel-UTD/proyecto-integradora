@@ -1,6 +1,6 @@
 """Modelo de Checados: todo el SQL de la tabla ``checados`` vive aquí."""
 
-from conexionBD import conexion
+from conexionBD import ErrorBD, conexion
 from models.formato import fecha_bd, hora_bd, hora_texto
 
 SELECCION = (
@@ -173,7 +173,10 @@ class ChecadoModel:
     def registrar_tipo(self, numero, fecha, hora, tipo, observacion=None):
         """Registra entrada/salida del checador y devuelve el id insertado."""
         if str(tipo or "").strip().lower() not in TIPOS:
-            raise ValueError("tipo debe ser 'entrada' o 'salida'")
+            raise ErrorBD(
+                "El tipo de registro debe ser entrada o salida.",
+                "Tipo inválido en registrar_tipo",
+            )
         return self.registrar(
             {
                 "numero_empleado": numero,
@@ -189,6 +192,20 @@ class ChecadoModel:
         return self.registrar_tipo(numero, fecha, hora, "entrada", observacion)
 
     def registrar(self, data):
+        try:
+            params = (
+                fecha_bd(data.get("fecha")),
+                hora_bd(data.get("hora")),
+                _tipo_bd(data.get("tipo")),
+                data.get("numero_empleado"),
+                str(data.get("observacion") or "").strip() or None,
+            )
+        except Exception as exc:
+            raise ErrorBD(
+                "Revisa que la fecha, la hora y los datos del checado sean correctos.",
+                str(exc),
+            ) from exc
+
         with conexion() as conn:
             cur = conn.cursor()
             try:
@@ -196,30 +213,31 @@ class ChecadoModel:
                     "INSERT INTO checados "
                     "(fecha, hora, tipo, numero_empleado, observacion, estado) "
                     "VALUES (%s, %s, %s, %s, %s, 'vigente')",
-                    (
-                        fecha_bd(data.get("fecha")),
-                        hora_bd(data.get("hora")),
-                        _tipo_bd(data.get("tipo")),
-                        data.get("numero_empleado"),
-                        str(data.get("observacion") or "").strip() or None,
-                    ),
+                    params,
                 )
                 return cur.lastrowid
             finally:
                 cur.close()
 
     def actualizar(self, cid, data):
-        asignaciones = ["fecha = %s", "hora = %s", "tipo = %s", "observacion = %s"]
-        valores = [
-            fecha_bd(data.get("fecha")),
-            hora_bd(data.get("hora")),
-            _tipo_bd(data.get("tipo")),
-            str(data.get("observacion") or "").strip() or None,
-        ]
-        if data.get("numero_empleado") not in (None, ""):
-            asignaciones.append("numero_empleado = %s")
-            valores.append(data.get("numero_empleado"))
-        valores.append(cid)
+        try:
+            asignaciones = ["fecha = %s", "hora = %s", "tipo = %s", "observacion = %s"]
+            valores = [
+                fecha_bd(data.get("fecha")),
+                hora_bd(data.get("hora")),
+                _tipo_bd(data.get("tipo")),
+                str(data.get("observacion") or "").strip() or None,
+            ]
+            if data.get("numero_empleado") not in (None, ""):
+                asignaciones.append("numero_empleado = %s")
+                valores.append(data.get("numero_empleado"))
+            valores.append(cid)
+        except Exception as exc:
+            raise ErrorBD(
+                "Revisa que la fecha y la hora sean válidas antes de guardar.",
+                str(exc),
+            ) from exc
+
         with conexion() as conn:
             cur = conn.cursor()
             try:
