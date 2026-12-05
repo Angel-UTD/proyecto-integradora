@@ -1,74 +1,211 @@
--- Base de datos única del Sistema CADI (MySQL/MariaDB).
--- Importar con phpMyAdmin o: mysql -u root < bd.sql
--- Es idempotente: se puede volver a ejecutar sin borrar información.
+-- phpMyAdmin SQL Dump
+-- version 5.2.3
+-- https://www.phpmyadmin.net/
+--
+-- Host: 127.0.0.1
+-- Generation Time: Dec 05, 2026 at 01:09 AM
+-- Server version: 10.11.16-MariaDB
+-- PHP Version: 8.5.12
 
-CREATE DATABASE IF NOT EXISTS control_asistencias
-    CHARACTER SET utf8mb4
-    COLLATE utf8mb4_general_ci;
+SET SQL_MODE = "NO_AUTO_VALUE_ON_ZERO";
+START TRANSACTION;
+SET time_zone = "+00:00";
 
-USE control_asistencias;
 
--- Tabla 1: personal
-CREATE TABLE IF NOT EXISTS personal (
-    numero_empleado INT AUTO_INCREMENT PRIMARY KEY,
-    nombre1 TEXT(25) NOT NULL DEFAULT '',
-    nombre2 TEXT(25) NULL,
-    apellido1 TEXT(25) NOT NULL DEFAULT '',
-    apellido2 TEXT(25) NOT NULL DEFAULT '',
-    CP CHAR(5) NULL,
-    calle VARCHAR(40) NULL,
-    colonia VARCHAR(40) NULL,
-    estatus CHAR(10) NOT NULL DEFAULT 'activo',
-    telefono CHAR(10) NOT NULL DEFAULT '',
-    correo VARCHAR(60) NOT NULL DEFAULT '',
-    tipo ENUM('docente', 'administrativo') NOT NULL DEFAULT 'docente',
-    area TEXT(30) NOT NULL DEFAULT '',
-    fecha_ingreso DATE NULL,
-    especialidad TEXT(30) NULL
-) ENGINE=InnoDB;
+/*!40101 SET @OLD_CHARACTER_SET_CLIENT=@@CHARACTER_SET_CLIENT */;
+/*!40101 SET @OLD_CHARACTER_SET_RESULTS=@@CHARACTER_SET_RESULTS */;
+/*!40101 SET @OLD_COLLATION_CONNECTION=@@COLLATION_CONNECTION */;
+/*!40101 SET NAMES utf8mb4 */;
 
--- Tabla 2: checados (la baja es lógica con estado = 'eliminado')
-CREATE TABLE IF NOT EXISTS checados (
-    id_checados INT AUTO_INCREMENT PRIMARY KEY,
-    fecha DATE NOT NULL,
-    hora TIME NOT NULL,
-    tipo ENUM('entrada', 'salida') NOT NULL,
-    numero_empleado INT NOT NULL,
-    registro_facial MEDIUMBLOB NULL,
-    observacion VARCHAR(100) NULL,
-    estado ENUM('vigente', 'eliminado') NOT NULL DEFAULT 'vigente',
-    INDEX idx_checados_fecha (fecha),
-    INDEX idx_checados_estado (estado),
-    CONSTRAINT fk_checados_personal
-        FOREIGN KEY (numero_empleado)
-        REFERENCES personal (numero_empleado)
-        ON UPDATE CASCADE
-        ON DELETE CASCADE
-) ENGINE=InnoDB;
+--
+-- Database: `control_asistencias`
+--
 
--- Tabla 3: usuarios (contraseña PBKDF2-HMAC-SHA256: sal 32 hex + hash 64 hex)
-CREATE TABLE IF NOT EXISTS usuarios (
-    numero_empleado INT PRIMARY KEY,
-    contrasena CHAR(96) NOT NULL,
-    CONSTRAINT fk_usuarios_personal
-        FOREIGN KEY (numero_empleado)
-        REFERENCES personal (numero_empleado)
-        ON UPDATE CASCADE
-        ON DELETE CASCADE
-) ENGINE=InnoDB;
+-- --------------------------------------------------------
 
--- Usuario de prueba: No. 1 / contraseña "admin".
-INSERT INTO personal (
-    numero_empleado, nombre1, apellido1, estatus, telefono, correo, tipo, area
-)
-SELECT 1, 'Admin', 'Sistema', 'activo', '', 'admin@local', 'administrativo', 'General'
-WHERE NOT EXISTS (
-    SELECT 1 FROM personal WHERE numero_empleado = 1
-);
+--
+-- Table structure for table `areas`
+--
 
-INSERT INTO usuarios (numero_empleado, contrasena)
-SELECT 1,
-    '74e6c11a083a4670b09d359db2f5f5f5784177b08d18811bc6341f4bba8988d6968d9803723eb55d69e6575c5ace8cc4'
-WHERE NOT EXISTS (
-    SELECT 1 FROM usuarios WHERE numero_empleado = 1
-);
+CREATE TABLE `areas` (
+  `id` int(11) NOT NULL,
+  `nombre` varchar(100) NOT NULL,
+  `activo` tinyint(1) NOT NULL DEFAULT 1
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data for table `areas`
+--
+
+INSERT INTO `areas` (`id`, `nombre`, `activo`) VALUES
+(1, 'Académica', 1),
+(2, 'Administración', 1),
+(3, 'Dirección', 1),
+(4, 'Servicios generales', 1);
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `checados`
+--
+
+CREATE TABLE `checados` (
+  `id_checados` int(5) NOT NULL,
+  `fecha` date NOT NULL,
+  `hora` time NOT NULL,
+  `tipo` enum('entrada','salida') NOT NULL,
+  `numero_empleado` int(11) NOT NULL,
+  `registro_facial` mediumblob DEFAULT NULL,
+  `observacion` varchar(100) DEFAULT NULL,
+  `estado` enum('vigente','eliminado') NOT NULL DEFAULT 'vigente'
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data for table `checados`
+--
+
+INSERT INTO `checados` (`id_checados`, `fecha`, `hora`, `tipo`, `numero_empleado`, `registro_facial`, `observacion`, `estado`) VALUES
+(1, '2026-12-03', '19:27:00', 'salida', 2, NULL, NULL, 'vigente'),
+(2, '2026-12-03', '21:15:00', 'salida', 4, NULL, NULL, 'vigente'),
+(3, '2026-12-03', '21:31:27', 'entrada', 1, NULL, NULL, 'vigente'),
+(4, '2026-12-04', '08:13:41', 'entrada', 6, NULL, NULL, 'vigente'),
+(5, '2026-12-04', '08:13:54', 'salida', 6, NULL, NULL, 'vigente'),
+(6, '2026-12-04', '13:28:34', 'entrada', 1, NULL, NULL, 'vigente'),
+(7, '2026-12-04', '13:28:55', 'salida', 1, NULL, NULL, 'vigente'),
+(8, '2026-12-04', '13:37:00', 'entrada', 1, NULL, NULL, 'eliminado'),
+(9, '2026-12-04', '13:42:00', 'entrada', 1, NULL, NULL, 'eliminado'),
+(10, '2026-12-04', '16:01:00', 'salida', 1, NULL, NULL, 'vigente'),
+(11, '2026-12-04', '16:31:00', 'entrada', 6, NULL, NULL, 'vigente'),
+(12, '2026-12-04', '16:37:00', 'entrada', 1, NULL, NULL, 'vigente'),
+(13, '2026-12-04', '16:50:00', 'entrada', 10, NULL, NULL, 'vigente');
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `personal`
+--
+
+CREATE TABLE `personal` (
+  `numero_empleado` int(5) NOT NULL,
+  `nombre1` text NOT NULL,
+  `nombre2` text DEFAULT NULL,
+  `apellido1` text NOT NULL,
+  `apellido2` text NOT NULL,
+  `CP` char(5) DEFAULT NULL,
+  `calle` varchar(40) DEFAULT NULL,
+  `colonia` varchar(40) DEFAULT NULL,
+  `estatus` char(10) NOT NULL DEFAULT 'activo',
+  `telefono` char(10) NOT NULL DEFAULT '',
+  `correo` varchar(60) NOT NULL DEFAULT '',
+  `tipo` enum('docente','administrativo') NOT NULL DEFAULT 'docente',
+  `area` enum('Académica','Administración','Dirección','Servicios generales') NOT NULL,
+  `fecha_ingreso` date DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data for table `personal`
+--
+
+INSERT INTO `personal` (`numero_empleado`, `nombre1`, `nombre2`, `apellido1`, `apellido2`, `CP`, `calle`, `colonia`, `estatus`, `telefono`, `correo`, `tipo`, `area`, `fecha_ingreso`) VALUES
+(1, 'Admin', NULL, 'Sistema', '', NULL, NULL, NULL, 'activo', '', 'admin@local', 'administrativo', '', NULL),
+(2, 'Eliza', 'Samantha', 'Simental', 'Muñoz', '34150', 'General', 'Juan', 'activo', '6183022113', 'eliza@cadi.mx', 'docente', '', '2026-12-01'),
+(3, 'Eliza', '', 'Simental', 'Muñoz', '34150', 'General', 'Juan', 'activo', '6183022113', 'emliza@cadi.mx', 'docente', 'Servicios generales', '2026-12-01'),
+(4, 'Mar', 'Ana', 'Corral', 'Perez', '34567', 'Churubusco', 'Juan', 'inactivo', '6183333337', 'ana@cadi.mx', 'docente', 'Dirección', '2026-12-01'),
+(5, 'Dal', 'Sio', 'Moran', 'Parral', '32457', 'Granadas', 'Peces', 'inactivo', '6180221123', 'dial@cadi.mx', 'administrativo', 'Académica', '2026-12-01'),
+(6, 'Carlangas', '', 'Patas', 'Guangas', '12345', 'Siempre Viva Xd', 'Jajajan\'t', 'activo', '1234569270', 'xarlos_xd@xd.com', 'administrativo', 'Administración', '2026-12-04'),
+(8, 'Alid', '', 'Trejo', 'Ramos', '30101', 'Emma', 'Cesar', 'inactivo', '6183456787', 'max@gmail.com', 'docente', 'Servicios generales', '2026-12-02'),
+(9, 'Alondra', 'Mariela', 'Tomillo', 'Muñoz', '34150', 'General Leon', '5 de Febrero', 'Activo', '6181004154', 'alondra@gmail.com', 'docente', 'Dirección', '2026-12-02'),
+(10, 'Erick', 'Sebastian', 'Gallegos', 'Meza', '34139', 'Aldama', 'Barrio Tierra Blanca', 'Inactivo', '6182618386', 'sebas16518@gmail.com', 'administrativo', 'Dirección', '2026-11-02');
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `usuarios`
+--
+
+CREATE TABLE `usuarios` (
+  `numero_empleado` int(5) NOT NULL,
+  `contrasena` char(96) NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data for table `usuarios`
+--
+
+INSERT INTO `usuarios` (`numero_empleado`, `contrasena`) VALUES
+(1, '74e6c11a083a4670b09d359db2f5f5f5784177b08d18811bc6341f4bba8988d6968d9803723eb55d69e6575c5ace8cc4');
+
+--
+-- Indexes for dumped tables
+--
+
+--
+-- Indexes for table `areas`
+--
+ALTER TABLE `areas`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `nombre` (`nombre`);
+
+--
+-- Indexes for table `checados`
+--
+ALTER TABLE `checados`
+  ADD PRIMARY KEY (`id_checados`),
+  ADD KEY `idx_checados_fecha` (`fecha`),
+  ADD KEY `idx_checados_estado` (`estado`),
+  ADD KEY `fk_checados_personal` (`numero_empleado`);
+
+--
+-- Indexes for table `personal`
+--
+ALTER TABLE `personal`
+  ADD PRIMARY KEY (`numero_empleado`);
+
+--
+-- Indexes for table `usuarios`
+--
+ALTER TABLE `usuarios`
+  ADD PRIMARY KEY (`numero_empleado`);
+
+--
+-- AUTO_INCREMENT for dumped tables
+--
+
+--
+-- AUTO_INCREMENT for table `areas`
+--
+ALTER TABLE `areas`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=5;
+
+--
+-- AUTO_INCREMENT for table `checados`
+--
+ALTER TABLE `checados`
+  MODIFY `id_checados` int(5) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=14;
+
+--
+-- AUTO_INCREMENT for table `personal`
+--
+ALTER TABLE `personal`
+  MODIFY `numero_empleado` int(5) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=11;
+
+--
+-- Constraints for dumped tables
+--
+
+--
+-- Constraints for table `checados`
+--
+ALTER TABLE `checados`
+  ADD CONSTRAINT `fk_checados_personal` FOREIGN KEY (`numero_empleado`) REFERENCES `personal` (`numero_empleado`) ON DELETE CASCADE ON UPDATE CASCADE;
+
+--
+-- Constraints for table `usuarios`
+--
+ALTER TABLE `usuarios`
+  ADD CONSTRAINT `fk_usuarios_personal` FOREIGN KEY (`numero_empleado`) REFERENCES `personal` (`numero_empleado`) ON DELETE CASCADE ON UPDATE CASCADE;
+COMMIT;
+
+/*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;
+/*!40101 SET CHARACTER_SET_RESULTS=@OLD_CHARACTER_SET_RESULTS */;
+/*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
