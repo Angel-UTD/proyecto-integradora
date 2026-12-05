@@ -50,7 +50,6 @@ class TablaDatos(ctk.CTkFrame):
         self._indices = []
         self._fila_frames = []
 
-        # Contenedor principal de la tabla con borde continuo
         self.caja = ctk.CTkFrame(
             self,
             fg_color=COLORES["blanco"],
@@ -83,22 +82,19 @@ class TablaDatos(ctk.CTkFrame):
             self.caja,
             fg_color=COLORES["blanco"],
             corner_radius=0,
-            height=self._por_pagina_efectiva * self.fila_alto,
         )
         self.body.pack(fill="x", padx=2, pady=(0, 2))
-        self.body.pack_propagate(False)
         self.body.grid_columnconfigure(0, weight=1)
 
-        # Estado vacío dentro del cuerpo de la tabla (ícono + texto + botón amarillo apagado)
         self._vacio_box = ctk.CTkFrame(
-            self.body, fg_color=COLORES["blanco"], corner_radius=0
+            self.body, fg_color=COLORES["blanco"], corner_radius=0, height=160
         )
         ctk.CTkLabel(
             self._vacio_box,
             text="",
             image=icono("search", 32),
             fg_color="transparent",
-        ).pack(anchor="center", pady=(0, 10))
+        ).pack(anchor="center", pady=(20, 10))
         self._vacio = ctk.CTkLabel(
             self._vacio_box,
             text="No hay registros para mostrar",
@@ -123,11 +119,10 @@ class TablaDatos(ctk.CTkFrame):
                 border_width=1,
                 border_color="#D1C166",
             )
-            self._btn_vacio.pack(anchor="center", pady=(16, 0))
+            self._btn_vacio.pack(anchor="center", pady=(16, 20))
 
         self._crear_filas()
 
-        # Paginación por fuera, debajo del borde de la tabla
         self.pie = None
         self._botones_pagina = []
         if por_pagina is not None:
@@ -147,12 +142,12 @@ class TablaDatos(ctk.CTkFrame):
                 frame.grid_columnconfigure(i, minsize=ancho, weight=peso)
 
     def _crear_filas(self):
+        pad_v = max(4, (self.fila_alto - 24) // 2)
         for pos in range(self._por_pagina_efectiva):
             contenedor = ctk.CTkFrame(
                 self.body,
                 fg_color=COLORES["blanco"],
                 corner_radius=0,
-                height=self.fila_alto,
             )
             contenedor.grid_columnconfigure(0, weight=1)
             contenedor.grid_rowconfigure(0, weight=1)
@@ -171,7 +166,13 @@ class TablaDatos(ctk.CTkFrame):
                     text_color=COLORES["texto"],
                     fg_color="transparent",
                 )
-                celda.grid(row=0, column=j, sticky="w", padx=(16 if j == 0 else 10, 8))
+                celda.grid(
+                    row=0,
+                    column=j,
+                    sticky="w",
+                    padx=(16 if j == 0 else 10, 8),
+                    pady=pad_v,
+                )
                 etiquetas.append(celda)
 
             separador = ctk.CTkFrame(
@@ -236,13 +237,13 @@ class TablaDatos(ctk.CTkFrame):
         visibles = self.filas[inicio : inicio + self._por_pagina_efectiva]
         self._indices = list(range(inicio, inicio + len(visibles)))
         if not visibles:
-            self._vacio_box.pack(expand=True)
+            self._vacio_box.pack(fill="x", expand=True)
         else:
             for pos, datos in enumerate(visibles):
                 registro = self._fila_frames[pos]
                 self._actualizar_fila(registro, datos)
                 registro["contenedor"].pack(fill="x")
-                if pos == len(visibles) - 1 and len(visibles) == self._por_pagina_efectiva:
+                if pos == len(visibles) - 1:
                     registro["separador"].grid_remove()
                 else:
                     registro["separador"].grid(
@@ -387,10 +388,10 @@ class TablaDatos(ctk.CTkFrame):
         self._vacio.configure(text=mensaje)
         if self._btn_vacio is not None:
             if mostrar_boton:
-                self._btn_vacio.pack(anchor="center", pady=(16, 0))
+                self._btn_vacio.pack(anchor="center", pady=(16, 20))
             else:
                 self._btn_vacio.pack_forget()
-        self._vacio_box.pack(expand=True)
+        self._vacio_box.pack(fill="x", expand=True)
         if self.pie is not None:
             self._dibujar_paginacion()
 

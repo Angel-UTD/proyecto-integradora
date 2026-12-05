@@ -170,9 +170,6 @@ class ActualizarPersonal(BasePage):
                 "Selecciona un puesto",
                 "Docente",
                 "Administrativo",
-                "Directivo",
-                "Intendencia",
-                "Otro",
             ],
         )
         add(

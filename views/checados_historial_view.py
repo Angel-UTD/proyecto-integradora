@@ -27,7 +27,7 @@ from views.components.ui import (
 class HistorialChecados(BasePage):
     """CHECADOS > Historial: filtros, tabla con píldoras, paginación y exportación."""
 
-    PAGE_SIZE = 8
+    PAGE_SIZE = 12
 
     def __init__(
         self,
@@ -55,12 +55,13 @@ class HistorialChecados(BasePage):
         )
 
         filtros = tarjeta_filtros(wrap)
-        filtros.pack(fill="x", padx=32, pady=(24, 24))
+        filtros.pack(fill="x", padx=32, pady=(20, 20))
         f = ctk.CTkFrame(filtros, fg_color="transparent")
-        f.pack(fill="x", padx=20, pady=20)
+        f.pack(fill="x", padx=20, pady=16)
         for i in range(4):
-            f.grid_columnconfigure(i, weight=1, minsize=145)
+            f.grid_columnconfigure(i, weight=1, minsize=140)
         f.grid_columnconfigure(4, weight=0)
+        f.grid_columnconfigure(5, weight=0)
 
         self.campos = {}
         self.campos["busqueda"] = CampoValidado(
@@ -75,7 +76,7 @@ class HistorialChecados(BasePage):
             obligatorio=False,
             al_enter=self.buscar,
         )
-        self.campos["busqueda"].grid(row=0, column=0, sticky="ew", padx=(0, 16))
+        self.campos["busqueda"].grid(row=0, column=0, sticky="ew", padx=(0, 14))
 
         self.campos["fecha_desde"] = CampoValidado(
             f,
@@ -88,7 +89,7 @@ class HistorialChecados(BasePage):
             obligatorio=True,
             al_enter=self.buscar,
         )
-        self.campos["fecha_desde"].grid(row=0, column=1, sticky="ew", padx=(0, 16))
+        self.campos["fecha_desde"].grid(row=0, column=1, sticky="ew", padx=(0, 14))
 
         self.campos["fecha_hasta"] = CampoValidado(
             f,
@@ -101,7 +102,7 @@ class HistorialChecados(BasePage):
             obligatorio=True,
             al_enter=self.buscar,
         )
-        self.campos["fecha_hasta"].grid(row=0, column=2, sticky="ew", padx=(0, 16))
+        self.campos["fecha_hasta"].grid(row=0, column=2, sticky="ew", padx=(0, 14))
 
         self.campos["tipo"] = CampoValidado(
             f,
@@ -112,12 +113,15 @@ class HistorialChecados(BasePage):
             valores=["Todos", "Entrada", "Salida"],
             ancho=180,
         )
-        self.campos["tipo"].grid(row=0, column=3, sticky="ew", padx=(0, 16))
+        self.campos["tipo"].grid(row=0, column=3, sticky="ew", padx=(0, 14))
         self.campos["tipo"].set("Todos")
 
         boton_con_icono(
-            f, "Buscar", "search", command=self.buscar, width=130, height=40
+            f, "Buscar", "search", command=self.buscar, width=115, height=40
         ).grid(row=0, column=4, sticky="s")
+        boton_con_icono(
+            f, "Refrescar", "refresh", command=self.refrescar, width=120, height=40
+        ).grid(row=0, column=5, sticky="s", padx=(10, 0))
 
         cuerpo = ctk.CTkFrame(wrap, fg_color="transparent")
         cuerpo.pack(fill="x", padx=32)
@@ -127,7 +131,7 @@ class HistorialChecados(BasePage):
             anchos=[80, 195, 220, 130, 110, 120],
             columna_pill=5,
             distribucion_uniforme=True,
-            por_pagina=10,
+            por_pagina=self.PAGE_SIZE,
             paginas_visibles=3,
             fila_alto=42,
             corner_radius=10,
@@ -138,7 +142,7 @@ class HistorialChecados(BasePage):
         self.tabla.pack(fill="x")
 
         pie = ctk.CTkFrame(wrap, fg_color="transparent")
-        pie.pack(fill="x", padx=32, pady=(14, 32))
+        pie.pack(fill="x", padx=32, pady=(14, 24))
         boton_excel(pie, command=self.exportar).pack(side="left")
         boton_pdf(pie, command=self.exportar_pdf).pack(side="left", padx=(16, 0))
 
@@ -314,3 +318,13 @@ class HistorialChecados(BasePage):
         return exportar_pdf(
             self, filas, encabezados, nombre, guardar=self.reportes.guardar_pdf
         )
+
+    def on_show(self):
+        self._limpiar_errores()
+        self.cargar()
+
+    def refrescar(self):
+        self._limpiar_errores()
+        self.campos["busqueda"].set("")
+        self.campos["tipo"].set("Todos")
+        self.cargar()

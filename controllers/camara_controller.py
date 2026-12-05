@@ -34,7 +34,7 @@ LABELS_PATH = os.path.join(DATA_DIR, "labels.json")
 ID_MAP_PATH = os.path.join(DATA_DIR, "id_map.json")
 
 # Mismos valores que ya usa el reconocimiento del sistema actual.
-UMBRAL = 95.0          # confianza máxima para aceptar una identidad
+UMBRAL = 75.0          # confianza máxima para aceptar una identidad
 ESTABLES = 5           # lecturas seguidas con la misma identidad
 SEG_SIN_ROSTRO = 15.0  # regresa si no se detecta rostro
 MAX_FALLOS = 3         # intentos fallidos con rostro presente

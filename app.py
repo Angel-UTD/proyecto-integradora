@@ -309,8 +309,13 @@ class App(ctk.CTk):
     def _refrescar_vista_si_aplica(self, key, vista):
         if key == "c_reg" and hasattr(vista, "refresh_list"):
             vista.refresh_list()
-        elif key == "c_hist" and hasattr(vista, "cargar"):
-            vista.cargar()
+        elif key == "c_hist":
+            if hasattr(vista, "on_show"):
+                vista.on_show()
+            elif hasattr(vista, "cargar"):
+                vista.cargar()
+        elif key == "p_con" and hasattr(vista, "on_show"):
+            vista.on_show()
 
     def show_main_shell(self, page_key):
         if not self._proteger_ruta_admin(page_key):

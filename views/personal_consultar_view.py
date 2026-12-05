@@ -69,6 +69,9 @@ class ConsultarPersonal(BasePage):
         boton_con_icono(
             bf, "Buscar", "search", command=self.buscar, width=130, height=40
         ).grid(row=0, column=1, sticky="s", padx=(16, 0))
+        boton_con_icono(
+            bf, "Mostrar todos", "refresh", command=self.limpiar_filtro, width=140, height=40
+        ).grid(row=0, column=2, sticky="s", padx=(10, 0))
 
         self.cuerpo = ctk.CTkFrame(wrap, fg_color="transparent")
         self.cuerpo.pack(fill="x", padx=32)
@@ -232,6 +235,14 @@ class ConsultarPersonal(BasePage):
             self.lista_empleados = []
             self.busqueda.marcar_error_externo(str(exc))
         self._dibujar()
+    def on_show(self):
+        self.cargar_todos()
+
+    def limpiar_filtro(self):
+        self.busqueda.set("")
+        self.busqueda.limpiar_error()
+        self.cargar_todos()
+        self.busqueda.enfocar()
 
     def _limpiar_detalle(self, texto="—"):
         self.actual = None
@@ -239,6 +250,15 @@ class ConsultarPersonal(BasePage):
         self.d_numero.configure(text="Núm. de empleado —")
         for valor in self.d_vals.values():
             valor.configure(text="—")
+
+    def _buscar_indice_actual(self):
+        if not self.actual:
+            return 0 if self.lista_empleados else None
+        num_buscado = str(self.actual.get("numero_empleado") or "").strip()
+        for i, persona in enumerate(self.lista_empleados):
+            if str(persona.get("numero_empleado") or "").strip() == num_buscado:
+                return i
+        return 0 if self.lista_empleados else None
 
     def _dibujar(self, seleccion=None):
         filas = [
@@ -251,7 +271,12 @@ class ConsultarPersonal(BasePage):
         ]
         if filas:
             self._alternar_detalle(True)
-            self.tabla.set_filas(filas, seleccion=seleccion)
+            idx = self._buscar_indice_actual() if seleccion is None else seleccion
+            if idx is not None and (idx < 0 or idx >= len(filas)):
+                idx = 0
+            self.tabla.set_filas(filas, seleccion=idx)
+            if idx is not None:
+                self.mostrar_detalle(idx, filas[idx])
         else:
             self._alternar_detalle(False)
             self.tabla.limpiar("No hay personal registrado", mostrar_boton=True)
