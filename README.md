@@ -14,8 +14,8 @@ CustomTkinter y MySQL (XAMPP/phpMyAdmin).
 1. Abre el Panel de control de XAMPP y enciende **MySQL**.
 2. Entra a phpMyAdmin (`http://localhost/phpmyadmin`).
 3. Importa `code_integradora/bd.sql` desde la pestaña **Importar**.
-   - Crea la base `control_asistencias` y las tablas `personal`, `checados`
-     y `usuarios`. Es idempotente: se puede volver a importar sin borrar datos.
+   - - Crea la base `control_asistencias` y las tablas `personal`, `checados`, `usuarios` y `areas`.
+       Es idempotente: se puede volver a importar sin borrar datos.
    - También crea el usuario de prueba **No. 1 / contraseña `admin`**.
 4. Si ya tenías una base con el esquema anterior, importa además
    `docs/migracion_varchar.sql`. Ajusta las columnas a los límites nuevos y
