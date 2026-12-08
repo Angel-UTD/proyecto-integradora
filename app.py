@@ -12,6 +12,7 @@ from controllers.checador_controller import ChecadorController
 from controllers.empleado_controller import EmpleadoController
 from controllers.reporte_controller import ReporteController
 from conexionBD import ErrorBD
+from inicializar_bd import inicializar_base
 from views.ayuda_view import CentroAyuda
 from views.checados_eliminar_view import EliminarChecado
 from views.checados_historial_view import HistorialChecados
@@ -100,6 +101,10 @@ class App(ctk.CTk):
         self.checador = ChecadorController(self.empleados, self.checados)
         self.bd_error = ""
         try:
+            # Crea/migra la base y carga los datos del repositorio si faltan.
+            # Así cualquier compañero ve el mismo personal y los mismos checados
+            # sin importar bd.sql a mano.
+            inicializar_base()
             self.empleados.inicializar()
         except ErrorBD as exc:
             # Si MySQL está apagado la app sigue abierta y muestra el aviso en

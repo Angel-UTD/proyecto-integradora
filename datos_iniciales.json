@@ -1,0 +1,313 @@
+{
+  "areas": [
+    {
+      "id": 1,
+      "nombre": "Académica",
+      "activo": 1
+    },
+    {
+      "id": 2,
+      "nombre": "Administración",
+      "activo": 1
+    },
+    {
+      "id": 3,
+      "nombre": "Dirección",
+      "activo": 1
+    },
+    {
+      "id": 4,
+      "nombre": "Servicios generales",
+      "activo": 1
+    }
+  ],
+  "personal": [
+    {
+      "numero_empleado": 1,
+      "nombre1": "Admin",
+      "nombre2": null,
+      "apellido1": "Sistema",
+      "apellido2": "",
+      "CP": null,
+      "calle": null,
+      "colonia": null,
+      "estatus": "activo",
+      "telefono": "",
+      "correo": "emp1795647622246@local",
+      "tipo": "administrativo",
+      "area": "General",
+      "fecha_ingreso": null
+    },
+    {
+      "numero_empleado": 2,
+      "nombre1": "Ruth",
+      "nombre2": null,
+      "apellido1": "Rosales",
+      "apellido2": "Meraz",
+      "CP": "34180",
+      "calle": "34180",
+      "colonia": "Felix Duron",
+      "estatus": "activo",
+      "telefono": "6181003456",
+      "correo": "ola@gmail.com",
+      "tipo": "docente",
+      "area": "Administrativa",
+      "fecha_ingreso": "2026-12-01"
+    },
+    {
+      "numero_empleado": 3,
+      "nombre1": "Eliza",
+      "nombre2": "",
+      "apellido1": "Simental",
+      "apellido2": "Muñoz",
+      "CP": "34150",
+      "calle": "General",
+      "colonia": "Juan",
+      "estatus": "activo",
+      "telefono": "6183022113",
+      "correo": "emliza@cadi.mx",
+      "tipo": "docente",
+      "area": "Servicios generales",
+      "fecha_ingreso": "2026-12-01"
+    },
+    {
+      "numero_empleado": 4,
+      "nombre1": "Mar",
+      "nombre2": "Ana",
+      "apellido1": "Corral",
+      "apellido2": "Perez",
+      "CP": "34567",
+      "calle": "Churubusco",
+      "colonia": "Juan",
+      "estatus": "inactivo",
+      "telefono": "6183333337",
+      "correo": "ana@cadi.mx",
+      "tipo": "docente",
+      "area": "Dirección",
+      "fecha_ingreso": "2026-12-01"
+    },
+    {
+      "numero_empleado": 5,
+      "nombre1": "Dal",
+      "nombre2": "Sio",
+      "apellido1": "Moran",
+      "apellido2": "Parral",
+      "CP": "32457",
+      "calle": "Granadas",
+      "colonia": "Peces",
+      "estatus": "inactivo",
+      "telefono": "6180221123",
+      "correo": "dial@cadi.mx",
+      "tipo": "administrativo",
+      "area": "Académica",
+      "fecha_ingreso": "2026-12-01"
+    },
+    {
+      "numero_empleado": 6,
+      "nombre1": "Carlangas",
+      "nombre2": "",
+      "apellido1": "Patas",
+      "apellido2": "Guangas",
+      "CP": "12345",
+      "calle": "Siempre Viva Xd",
+      "colonia": "Jajajan't",
+      "estatus": "activo",
+      "telefono": "1234569270",
+      "correo": "xarlos_xd@xd.com",
+      "tipo": "administrativo",
+      "area": "Administración",
+      "fecha_ingreso": "2026-12-04"
+    },
+    {
+      "numero_empleado": 8,
+      "nombre1": "Alid",
+      "nombre2": "",
+      "apellido1": "Trejo",
+      "apellido2": "Ramos",
+      "CP": "30101",
+      "calle": "Emma",
+      "colonia": "Cesar",
+      "estatus": "inactivo",
+      "telefono": "6183456787",
+      "correo": "max@gmail.com",
+      "tipo": "docente",
+      "area": "Servicios generales",
+      "fecha_ingreso": "2026-12-02"
+    },
+    {
+      "numero_empleado": 9,
+      "nombre1": "Paols",
+      "nombre2": "Paola",
+      "apellido1": "Rosales",
+      "apellido2": "Meraze",
+      "CP": "34180",
+      "calle": "6 de Mayi",
+      "colonia": "9 de Mayo",
+      "estatus": "activo",
+      "telefono": "6187868581",
+      "correo": "ola2@gmail.com",
+      "tipo": "docente",
+      "area": "Analogica",
+      "fecha_ingreso": "2026-12-03"
+    },
+    {
+      "numero_empleado": 10,
+      "nombre1": "Erick",
+      "nombre2": "Sebastian",
+      "apellido1": "Gallegos",
+      "apellido2": "Meza",
+      "CP": "34139",
+      "calle": "Aldama",
+      "colonia": "Barrio Tierra Blanca",
+      "estatus": "Inactivo",
+      "telefono": "6182618386",
+      "correo": "sebas16518@gmail.com",
+      "tipo": "administrativo",
+      "area": "Dirección",
+      "fecha_ingreso": "2026-11-02"
+    }
+  ],
+  "checados": [
+    {
+      "id_checados": 11,
+      "fecha": "2026-12-01",
+      "hora": "19:22:00",
+      "tipo": "salida",
+      "numero_empleado": 1,
+      "observacion": null,
+      "estado": "eliminado"
+    },
+    {
+      "id_checados": 12,
+      "fecha": "2026-12-01",
+      "hora": "19:23:00",
+      "tipo": "entrada",
+      "numero_empleado": 1,
+      "observacion": null,
+      "estado": "vigente"
+    },
+    {
+      "id_checados": 43,
+      "fecha": "2026-12-03",
+      "hora": "19:27:00",
+      "tipo": "salida",
+      "numero_empleado": 2,
+      "observacion": null,
+      "estado": "vigente"
+    },
+    {
+      "id_checados": 44,
+      "fecha": "2026-12-03",
+      "hora": "21:15:00",
+      "tipo": "salida",
+      "numero_empleado": 4,
+      "observacion": null,
+      "estado": "vigente"
+    },
+    {
+      "id_checados": 45,
+      "fecha": "2026-12-03",
+      "hora": "21:31:27",
+      "tipo": "entrada",
+      "numero_empleado": 1,
+      "observacion": null,
+      "estado": "vigente"
+    },
+    {
+      "id_checados": 46,
+      "fecha": "2026-12-04",
+      "hora": "8:13:41",
+      "tipo": "entrada",
+      "numero_empleado": 6,
+      "observacion": null,
+      "estado": "vigente"
+    },
+    {
+      "id_checados": 47,
+      "fecha": "2026-12-04",
+      "hora": "8:13:54",
+      "tipo": "salida",
+      "numero_empleado": 6,
+      "observacion": null,
+      "estado": "vigente"
+    },
+    {
+      "id_checados": 48,
+      "fecha": "2026-12-04",
+      "hora": "13:28:34",
+      "tipo": "entrada",
+      "numero_empleado": 1,
+      "observacion": null,
+      "estado": "vigente"
+    },
+    {
+      "id_checados": 49,
+      "fecha": "2026-12-04",
+      "hora": "13:28:55",
+      "tipo": "salida",
+      "numero_empleado": 1,
+      "observacion": null,
+      "estado": "vigente"
+    },
+    {
+      "id_checados": 50,
+      "fecha": "2026-12-04",
+      "hora": "13:37:00",
+      "tipo": "entrada",
+      "numero_empleado": 1,
+      "observacion": null,
+      "estado": "eliminado"
+    },
+    {
+      "id_checados": 51,
+      "fecha": "2026-12-04",
+      "hora": "13:42:00",
+      "tipo": "entrada",
+      "numero_empleado": 1,
+      "observacion": null,
+      "estado": "eliminado"
+    },
+    {
+      "id_checados": 52,
+      "fecha": "2026-12-04",
+      "hora": "16:01:00",
+      "tipo": "salida",
+      "numero_empleado": 1,
+      "observacion": null,
+      "estado": "vigente"
+    },
+    {
+      "id_checados": 53,
+      "fecha": "2026-12-04",
+      "hora": "16:31:00",
+      "tipo": "entrada",
+      "numero_empleado": 6,
+      "observacion": null,
+      "estado": "vigente"
+    },
+    {
+      "id_checados": 54,
+      "fecha": "2026-12-04",
+      "hora": "16:37:00",
+      "tipo": "entrada",
+      "numero_empleado": 1,
+      "observacion": null,
+      "estado": "vigente"
+    },
+    {
+      "id_checados": 55,
+      "fecha": "2026-12-04",
+      "hora": "16:50:00",
+      "tipo": "entrada",
+      "numero_empleado": 10,
+      "observacion": null,
+      "estado": "vigente"
+    }
+  ],
+  "usuarios": [
+    {
+      "numero_empleado": 1,
+      "contrasena": "74e6c11a083a4670b09d359db2f5f5f5784177b08d18811bc6341f4bba8988d6968d9803723eb55d69e6575c5ace8cc4"
+    }
+  ]
+}

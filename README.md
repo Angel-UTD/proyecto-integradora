@@ -12,14 +12,22 @@ Checador y permite entrar a la administración con usuario y contraseña.
 
 ## 1. Preparar la base de datos
 
-1. Abre el Panel de control de XAMPP y enciende **MySQL**.
-2. Entra a phpMyAdmin (`http://localhost/phpmyadmin`).
-3. Importa `bd.sql` desde la pestaña **Importar**.
-   - Crea la base `control_asistencias` y las tablas `personal`, `checados`
-     y `usuarios`. Es idempotente: se puede volver a importar sin borrar datos.
-   - También crea el usuario de prueba **No. 1 / contraseña `admin`**.
-4. Si ya tenías una base con el esquema anterior, importa además
-   `docs/migracion_varchar.sql` y `docs/migracion_fecha_ingreso.sql`.
+**Ya no hace falta importar nada a mano.** Al abrir la aplicación se revisa la
+base de datos y se prepara sola:
+
+- Crea `control_asistencias` y sus tablas (`personal`, `checados`, `usuarios`
+  y `areas`) si no existen.
+- Agrega las columnas que falten en bases viejas (por ejemplo
+  `personal.fecha_ingreso`).
+- Carga el personal y los checados registrados del repositorio
+  (`datos_iniciales.json`) cuando todavía no están. Nunca borra ni sobrescribe
+  lo que cada quien haya capturado.
+
+Solo asegúrate de tener **MySQL encendido** (XAMPP). Si prefieres hacerlo a
+mano, también puedes importar `bd.sql` desde phpMyAdmin; el arranque no
+duplicará los datos que ya existan.
+
+Usuario de prueba: **No. 1 / contraseña `admin`**.
 
 ## 2. Configurar la conexión
 
