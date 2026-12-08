@@ -186,8 +186,24 @@ class RegistrarPersonal(BasePage):
         acciones = ctk.CTkFrame(card, fg_color="transparent")
         acciones.pack(fill="x", padx=24, pady=(4, 18))
 
+        self.btn_rostro = boton_con_icono(
+            acciones,
+            "Capturar rostro (opcional)",
+            "user",
+            command=self.capturar_rostro,
+            primario=False,
+            width=224,
+            height=40,
+        )
+        self.btn_rostro.pack(side="left", padx=(0, 14))
+
         self.msg = ctk.CTkLabel(
-            acciones, text="", font=FUENTES["texto"], text_color="#059669"
+            acciones,
+            text="",
+            font=FUENTES["texto"],
+            text_color="#059669",
+            wraplength=250,
+            justify="left",
         )
         self.msg.pack(side="left")
 
@@ -331,6 +347,32 @@ class RegistrarPersonal(BasePage):
         self._recalcular_boton()
         if "nombre1" in self.campos:
             self.campos["nombre1"].enfocar()
+
+    def capturar_rostro(self):
+        numero = self.val("numero_empleado").strip()
+        nombre = (
+            self.val("nombre1") + " " + self.val("apellido1")
+        ).strip() or "Empleado"
+        if not numero:
+            self.set_msg(
+                "Ingresa o guarda el número de empleado antes de capturar el rostro.",
+                ok=False,
+            )
+            return
+        if self.camara is None or not hasattr(self.camara, "capturar_rostro"):
+            self.set_msg(
+                "La captura de rostro no está disponible en este equipo. "
+                "Revisa con soporte técnico la instalación.",
+                ok=False,
+            )
+            return
+        self.set_msg("Abriendo la cámara...", ok=True)
+        self.update_idletasks()
+        try:
+            ok, mensaje = self.camara.capturar_rostro(numero, nombre)
+            self.set_msg(mensaje, ok=ok)
+        except Exception as exc:
+            self.set_msg(f"No se pudo abrir cámara/OpenCV: {exc}", ok=False)
 
     def registrar(self):
         if self._guardando:
