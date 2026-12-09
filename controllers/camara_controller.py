@@ -34,8 +34,8 @@ LABELS_PATH = os.path.join(DATA_DIR, "labels.json")
 ID_MAP_PATH = os.path.join(DATA_DIR, "id_map.json")
 
 # Mismos valores que ya usa el reconocimiento del sistema actual.
-UMBRAL = 75.0          # confianza máxima para aceptar una identidad
-ESTABLES = 5           # lecturas seguidas con la misma identidad
+UMBRAL = 60.0          # confianza máxima para aceptar una identidad
+ESTABLES = 7           # lecturas seguidas con la misma identidad
 SEG_SIN_ROSTRO = 15.0  # regresa si no se detecta rostro
 MAX_FALLOS = 3         # intentos fallidos con rostro presente
 SEG_POR_FALLO = 2.0    # tiempo para contar un intento fallido
@@ -468,7 +468,7 @@ def recognize_face():
     start = time.time()
     last_status = "Buscando rostro..."
     stable = {"key": None, "count": 0}
-    THRESH = 95.0
+    THRESH = 60.0
     warm = 0
     while time.time() - start < 30:
         ret, frame = cap.read()
@@ -549,19 +549,19 @@ def recognize_face():
                             name = nombre_db
                 except Exception:
                     pass
-                progress = min(stable["count"], 5)
+                progress = min(stable["count"], ESTABLES)
                 cv2.rectangle(display, (x, y), (x + w, y + h), (0, 200, 0), 3)
                 cv2.putText(
                     display,
-                    f"{name} ({progress}/5)",
+                    f"{name} ({progress}/{ESTABLES})",
                     (x, max(30, y - 12)),
                     cv2.FONT_HERSHEY_SIMPLEX,
                     0.8,
                     (0, 200, 0),
                     2,
                 )
-                last_status = f"Verificando identidad... NO TE MUEVAS ({progress}/5)"
-                if stable["count"] >= 5:
+                last_status = f"Verificando identidad... NO TE MUEVAS ({progress}/{ESTABLES})"
+                if stable["count"] >= ESTABLES:
                     result = {"numero_empleado": emp_num, "nombre": name}
                     last_status = f"IDENTIFICADO: {name}"
                     matched = True

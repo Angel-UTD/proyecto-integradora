@@ -357,12 +357,14 @@ class RegistrarChecado(BasePage):
                 text_color=COLORES["aux"],
             ).grid(row=0, column=0, sticky="w")
             return
+
         for fila, registro in enumerate(rows):
             item = ctk.CTkFrame(self.list_frame, fg_color="transparent")
             item.grid(row=fila, column=0, sticky="ew", pady=(0, 12))
             item.grid_columnconfigure(0, weight=0)
             item.grid_columnconfigure(1, weight=1)
             item.grid_columnconfigure(2, weight=0)
+
             tipo = (
                 "Entrada"
                 if str(registro.get("tipo", "")).lower().startswith("e")
@@ -372,9 +374,15 @@ class RegistrarChecado(BasePage):
                 COLORES["activo_menu"] if tipo == "Entrada" else COLORES["chip_tipo"]
             )
             chip_tipo_fijo(item, tipo, tagbg).grid(row=0, column=0, sticky="w")
+
+            nombre_raw = _nombre_checado(registro, self.empleados.obtener)
+            if not nombre_raw or not str(nombre_raw).strip().strip("."):
+                num = str(registro.get("numero_empleado") or "").strip()
+                nombre_raw = f"Empleado #{num}" if num else "Sin nombre"
+
             ctk.CTkLabel(
                 item,
-                text=_recortar(_nombre_checado(registro, self.empleados.obtener), 18),
+                text=_recortar(nombre_raw),
                 font=FUENTES["texto"],
                 text_color="#111827",
                 anchor="w",
@@ -386,6 +394,7 @@ class RegistrarChecado(BasePage):
                 text_color="#4B5563",
                 anchor="e",
             ).grid(row=0, column=2, sticky="e", padx=(0, 4))
+
 
     def limpiar(self):
         self._cancelar_consulta()

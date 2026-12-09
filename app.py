@@ -219,10 +219,11 @@ class App(ctk.CTk):
         self._poner(
             ChecadorMensajeView(
                 self.raiz,
-                texto,
-                on_fin=self.show_checador,
-                segundos=segundos,
+                self,
+                texto=texto,
                 tipo=tipo,
+                segundos=segundos,
+                on_fin=self.show_checador,
             ),
             "mensaje",
         )
@@ -239,7 +240,8 @@ class App(ctk.CTk):
                     "gracias",
                 )
                 return
-            self._mostrar_aviso(datos, tipo="error", segundos=3.0)
+            tipo_aviso = "duplicado" if estado == "duplicado" else "error"
+            self._mostrar_aviso(datos, tipo=tipo_aviso, segundos=3.0)
             return
 
         if motivo == "cancelado":
@@ -254,7 +256,7 @@ class App(ctk.CTk):
 
         # sin_rostro / fallos
         self._mostrar_aviso(
-            "No te reconocimos, intenta de nuevo.", tipo="info", segundos=2.2
+            "No te reconocimos, intenta de nuevo.", tipo="error", segundos=2.2
         )
 
     # --------------------------------------------------------- Administración

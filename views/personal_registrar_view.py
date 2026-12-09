@@ -349,30 +349,34 @@ class RegistrarPersonal(BasePage):
             self.campos["nombre1"].enfocar()
 
     def capturar_rostro(self):
+        self._asignar_numero_autoincrementable()
         numero = self.val("numero_empleado").strip()
         nombre = (
             self.val("nombre1") + " " + self.val("apellido1")
         ).strip() or "Empleado"
         if not numero:
             self.set_msg(
-                "Ingresa o guarda el número de empleado antes de capturar el rostro.",
+                "No fue posible asignar el número de empleado antes de capturar el rostro.",
                 ok=False,
             )
             return
         if self.camara is None or not hasattr(self.camara, "capturar_rostro"):
             self.set_msg(
                 "La captura de rostro no está disponible en este equipo. "
-                "Revisa con soporte técnico la instalación.",
+                "Por favor revisa la instalación con soporte técnico.",
                 ok=False,
             )
             return
-        self.set_msg("Abriendo la cámara...", ok=True)
+        self.set_msg("Abriendo la cámara, por favor espera un momento.", ok=True)
         self.update_idletasks()
         try:
             ok, mensaje = self.camara.capturar_rostro(numero, nombre)
             self.set_msg(mensaje, ok=ok)
         except Exception as exc:
-            self.set_msg(f"No se pudo abrir cámara/OpenCV: {exc}", ok=False)
+            self.set_msg(
+                f"No fue posible abrir la cámara en este momento: {exc}",
+                ok=False,
+            )
 
     def registrar(self):
         if self._guardando:

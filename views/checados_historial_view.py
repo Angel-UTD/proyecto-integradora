@@ -127,8 +127,16 @@ class HistorialChecados(BasePage):
         cuerpo.pack(fill="x", padx=32)
         self.tabla = TablaDatos(
             cuerpo,
-            columnas=["ID", "NÚMERO DE EMPLEADO", "NOMBRE", "FECHA", "HORA", "TIPO"],
-            anchos=[80, 195, 220, 130, 110, 120],
+            columnas=[
+                "ID",
+                "NÚMERO DE EMPLEADO",
+                "NOMBRE",
+                "FECHA",
+                "HORA",
+                "TIPO",
+                "ESTATUS",
+            ],
+            anchos=[70, 175, 200, 120, 100, 105, 110],
             columna_pill=5,
             distribucion_uniforme=True,
             por_pagina=self.PAGE_SIZE,
@@ -156,6 +164,16 @@ class HistorialChecados(BasePage):
         except Exception:
             return 0
 
+    @staticmethod
+    def _estatus_registro(registro):
+        for campo in ("estatus", "estado"):
+            valor = str(registro.get(campo) or "").strip().lower()
+            if valor in ("eliminado", "eliminada", "baja", "0", "false"):
+                return "Eliminado"
+        if registro.get("eliminado") is True:
+            return "Eliminado"
+        return "Vigente"
+
     def _limpiar_errores(self):
         for campo in self.campos.values():
             campo.limpiar_error()
@@ -179,7 +197,7 @@ class HistorialChecados(BasePage):
         for r in registros:
             nombre_raw = r.get("nombre") or " ".join(
                 str(r.get(k) or "").strip()
-                for k in ("nombre1", "nombre2", "apellido1", "apellido2")
+                for k in ("nombre1", "apellido1")
                 if str(r.get(k) or "").strip()
             )
             tipo_raw = str(r.get("tipo") or "").strip().lower()
@@ -193,6 +211,7 @@ class HistorialChecados(BasePage):
                     "fecha": _fecha_mostrar(r.get("fecha")),
                     "hora": _hora_mostrar(r.get("hora")),
                     "tipo": tipo_fmt,
+                    "estatus": self._estatus_registro(r),
                 }
             )
 
@@ -254,12 +273,15 @@ class HistorialChecados(BasePage):
 
         salida = []
         for r in self.todos:
-            if (
-                criterio
-                and criterio not in str(r["numero"]).lower()
-                and criterio not in str(r["nombre"]).lower()
-            ):
-                continue
+            if criterio:
+                num_reg = str(r["numero"]).strip()
+                nom_reg = str(r["nombre"]).strip().lower()
+                if criterio.isdigit():
+                    if not (num_reg.isdigit() and int(num_reg) == int(criterio)):
+                        continue
+                else:
+                    if criterio not in nom_reg:
+                        continue
             if tipo in ("entrada", "salida") and str(r["tipo"]).lower() != tipo:
                 continue
             fecha = self._fecha_filtro(r["fecha"])
@@ -283,7 +305,15 @@ class HistorialChecados(BasePage):
 
     def _dibujar(self, seleccion=None):
         filas = [
-            (r["id"], r["numero"], r["nombre"], r["fecha"], r["hora"], r["tipo"])
+            (
+                r["id"],
+                r["numero"],
+                r["nombre"],
+                r["fecha"],
+                r["hora"],
+                r["tipo"],
+                r["estatus"],
+            )
             for r in self.filtrados
         ]
         if filas:
@@ -294,9 +324,25 @@ class HistorialChecados(BasePage):
             self.tabla.limpiar("No hay checados con esos filtros", mostrar_boton=False)
 
     def exportar(self):
-        encabezados = ["ID", "NÚMERO DE EMPLEADO", "NOMBRE", "FECHA", "HORA", "TIPO"]
+        encabezados = [
+            "ID",
+            "NÚMERO DE EMPLEADO",
+            "NOMBRE",
+            "FECHA",
+            "HORA",
+            "TIPO",
+            "ESTATUS",
+        ]
         filas = [
-            (r["id"], r["numero"], r["nombre"], r["fecha"], r["hora"], r["tipo"])
+            (
+                r["id"],
+                r["numero"],
+                r["nombre"],
+                r["fecha"],
+                r["hora"],
+                r["tipo"],
+                r["estatus"],
+            )
             for r in self.filtrados
         ]
         return exportar_excel(
@@ -309,9 +355,25 @@ class HistorialChecados(BasePage):
         )
 
     def exportar_pdf(self):
-        encabezados = ["ID", "NÚMERO DE EMPLEADO", "NOMBRE", "FECHA", "HORA", "TIPO"]
+        encabezados = [
+            "ID",
+            "NÚMERO DE EMPLEADO",
+            "NOMBRE",
+            "FECHA",
+            "HORA",
+            "TIPO",
+            "ESTATUS",
+        ]
         filas = [
-            (r["id"], r["numero"], r["nombre"], r["fecha"], r["hora"], r["tipo"])
+            (
+                r["id"],
+                r["numero"],
+                r["nombre"],
+                r["fecha"],
+                r["hora"],
+                r["tipo"],
+                r["estatus"],
+            )
             for r in self.filtrados
         ]
         nombre = f"historial_checados_{datetime.now().strftime('%Y-%m-%d')}.pdf"

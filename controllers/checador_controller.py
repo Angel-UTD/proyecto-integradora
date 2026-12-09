@@ -56,7 +56,18 @@ def _activo(empleado):
         "1",
         "true",
     )
+def _primer_nombre(empleado):
+    nombre_completo = _nombre_empleado(empleado)
+    if not nombre_completo:
+        return ""
+    return nombre_completo.split()[0]
 
+def _mensaje_duplicado(empleado, tipo):
+    nombre = _primer_nombre(empleado)
+    saludo = f"¡Hola {nombre}! " if nombre else "¡Hola! "
+    if tipo == "entrada":
+        return f"{saludo}Ya registraste tu entrada hoy, no es necesario volver a checarla."
+    return f"{saludo}Ya registraste tu salida hoy, no es necesario volver a checarla."
 
 class ChecadorController:
     """Registra una entrada o salida si el empleado existe y está activo."""
@@ -93,9 +104,12 @@ class ChecadorController:
             if tipo == "salida" and not self.checados.existe_tipo_en_fecha(
                 num, fecha, "entrada"
             ):
-                return "sin_entrada", MSG_SIN_ENTRADA
+                nombre = _primer_nombre(empleado)
+                prefijo = f"¡Hola {nombre}! " if nombre else "¡Hola! "
+                return "sin_entrada", f"{prefijo}aún no tienes una entrada registrada hoy."
+
             if self.checados.existe_tipo_en_fecha(num, fecha, tipo):
-                return "duplicado", MENSAJES_DUPLICADO[tipo]
+                return "duplicado", _mensaje_duplicado(empleado, tipo)
 
             nuevo_id = self.checados.registrar_tipo(num, fecha, hora, tipo)
             return "ok", {

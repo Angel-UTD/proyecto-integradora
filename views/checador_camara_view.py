@@ -125,12 +125,14 @@ class ChecadorCamaraView(ctk.CTkFrame):
         if self._terminado:
             return
         self._terminado = True
-        if self._after_pintar is not None:
-            try:
-                self.after_cancel(self._after_pintar)
-            except Exception:
-                pass
-            self._after_pintar = None
+        for identificador in (self._after_pintar, self._after_inicio):
+            if identificador is not None:
+                try:
+                    self.after_cancel(identificador)
+                except Exception:
+                    pass
+        self._after_pintar = None
+        self._after_inicio = None
         self._apagar()
 
         numero_limpio = "" if numero is None else str(numero).strip()
@@ -140,14 +142,20 @@ class ChecadorCamaraView(ctk.CTkFrame):
         else:
             numero_final = numero_limpio or None
 
-        self.on_fin(motivo, numero_final, error)
+        if callable(self.on_fin):
+            self.on_fin(motivo, numero_final, error)
 
     def _cancelar(self):
         self._finalizar("cancelado", None, None)
 
     def _apagar(self):
-        if self.camara is not None:
-            self.camara.detener()
+        camara_actual = self.camara
+        self.camara = None
+        if camara_actual is not None:
+            try:
+                camara_actual.detener()
+            except Exception:
+                pass
 
     def destroy(self):
         self._terminado = True

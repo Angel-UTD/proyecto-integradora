@@ -19,7 +19,7 @@ from views.theme import COLORES, FUENTES
 
 
 class ActualizarPersonal(BasePage):
-    """PERSONAL > Actualizar: busca por número y habilita la edición solo tras cargar."""
+    """PERSONAL > Actualizar: busca por número, permite capturar rostro o editar datos."""
 
     def __init__(
         self,
@@ -38,7 +38,7 @@ class ActualizarPersonal(BasePage):
             wrap,
             app,
             "Actualizar personal",
-            "Busca al empleado por su número y modifica sus datos",
+            "Busca al empleado por su número, captura su rostro o modifica sus datos",
         )
 
         filtros = tarjeta_filtros(wrap)
@@ -143,7 +143,8 @@ class ActualizarPersonal(BasePage):
         add(
             "Segundo nombre (opcional)",
             "nombre2",
-            1, 3,
+            1,
+            3,
             "Segundo nombre",
             colspan=3,
         )
@@ -211,6 +212,18 @@ class ActualizarPersonal(BasePage):
 
         acciones = ctk.CTkFrame(form, fg_color="transparent")
         acciones.pack(fill="x", padx=24, pady=(4, 16))
+
+        self.btn_rostro = boton_con_icono(
+            acciones,
+            "Capturar rostro",
+            "user",
+            command=self.capturar_rostro,
+            primario=False,
+            width=200,
+            height=40,
+        )
+        self.btn_rostro.pack(side="left")
+
         btns = ctk.CTkFrame(acciones, fg_color="transparent")
         btns.pack(side="right")
         self.btn_limpiar = boton_secundario(
@@ -223,6 +236,13 @@ class ActualizarPersonal(BasePage):
         self.btn_guardar.pack(side="left")
 
     # ------------------------------------------------------------------ estado
+    def _es_admin(self):
+        if self.actual is None:
+            return False
+        num = str(self.actual.get("numero_empleado") or "").strip()
+        user = str(self.actual.get("usuario") or "").strip().lower()
+        return num == "1" or user == "admin"
+
     def _establecer_campos_editables(self, editable: bool):
         """Bloquea o habilita los campos de edición según haya empleado cargado."""
         estado = "normal" if editable else "disabled"
@@ -232,7 +252,12 @@ class ActualizarPersonal(BasePage):
                     campo.set_readonly(not editable)
             except Exception:
                 pass
-            for widget in (campo, getattr(campo, "entrada", None), getattr(campo, "_entry", None), getattr(campo, "combo", None)):
+            for widget in (
+                campo,
+                getattr(campo, "entrada", None),
+                getattr(campo, "_entry", None),
+                getattr(campo, "combo", None),
+            ):
                 if widget is not None and hasattr(widget, "configure"):
                     try:
                         widget.configure(state=estado)
@@ -252,10 +277,16 @@ class ActualizarPersonal(BasePage):
                             pass
 
     def _recalcular_boton(self):
+        if hasattr(self, "btn_rostro"):
+            puede_rostro = (not self._guardando) and (self.actual is not None)
+            self.btn_rostro.configure(state="normal" if puede_rostro else "disabled")
         if not hasattr(self, "btn_guardar"):
             return
         if self._guardando or self.actual is None:
             self.btn_guardar.configure(state="disabled")
+            return
+        if self._es_admin():
+            self.btn_guardar.configure(state="normal")
             return
         valido = all(campo.valido_para_boton() for campo in self.campos.values())
         self.btn_guardar.configure(state="normal" if valido else "disabled")
@@ -264,8 +295,10 @@ class ActualizarPersonal(BasePage):
         if not texto:
             self.msg.pack_forget()
             return
+        texto_limpio = str(texto).replace("!", "").replace("¡", "").strip()
         self.msg.configure(
-            text=texto, text_color=("#059669" if ok else COLORES["pill_rojo_texto"])
+            text=texto_limpio,
+            text_color=("#059669" if ok else COLORES["pill_rojo_texto"]),
         )
         self.msg.pack(anchor="w", padx=32, pady=(0, 4), after=self.filtros)
 
@@ -313,7 +346,9 @@ class ActualizarPersonal(BasePage):
         self.actual = persona
         self._establecer_campos_editables(True)
         self._mostrar_editor(persona)
-        self.set_msg(f"Empleado {numero} cargado. Ya puedes editar sus datos.")
+        self.set_msg(
+            f"Empleado {numero} cargado. Puedes capturar su rostro o editar sus datos."
+        )
         self._recalcular_boton()
 
     def _mostrar_editor(self, persona):
@@ -391,6 +426,55 @@ class ActualizarPersonal(BasePage):
             pass
         self._recalcular_boton()
 
+    # ------------------------------------------------------------------ rostro
+    def _resolver_datos_rostro(self):
+        """Obtiene número y nombre del empleado cargado para su carpeta en Faces."""
+        if self.actual is None:
+            return "", ""
+        numero = str(self.actual.get("numero_empleado") or "").strip()
+        nombre_campo = f"{self.val('nombre1')} {self.val('apellido1')}".strip()
+        nombre_actual = (
+            f"{self.actual.get('nombre1') or ''} {self.actual.get('apellido1') or ''}"
+        ).strip()
+        nombre = nombre_campo or nombre_actual or "Empleado"
+        return numero, nombre
+
+    def capturar_rostro(self):
+        """Captura el rostro del empleado cargado sin exigir guardar el formulario."""
+        if self.actual is None:
+            self.set_msg(
+                "Primero busca y carga un empleado para capturar su rostro.",
+                ok=False,
+            )
+            return
+        numero, nombre = self._resolver_datos_rostro()
+        if not numero:
+            self.set_msg(
+                "No se encontró el número de empleado para capturar el rostro.",
+                ok=False,
+            )
+            return
+        if self.camara is None or not hasattr(self.camara, "capturar_rostro"):
+            self.set_msg(
+                "La captura de rostro no está disponible en este equipo. "
+                "Por favor revisa la instalación con soporte técnico.",
+                ok=False,
+            )
+            return
+
+        self.set_msg("Abriendo la cámara, por favor espera un momento.", ok=True)
+        self.update_idletasks()
+        try:
+            ok, mensaje = self.camara.capturar_rostro(numero, nombre)
+            self.set_msg(mensaje, ok=ok)
+        except Exception as exc:
+            self.set_msg(
+                f"No fue posible abrir la cámara en este momento: {exc}",
+                ok=False,
+            )
+        finally:
+            self._recalcular_boton()
+
     # ------------------------------------------------------------------ guardar
     def guardar(self):
         if self._guardando:
@@ -404,19 +488,20 @@ class ActualizarPersonal(BasePage):
         for campo in self.campos.values():
             campo.normalizar()
 
-        primero = None
-        hay_errores = False
-        for campo in self.orden:
-            if not campo.marcar_si_invalido():
-                hay_errores = True
-                if primero is None:
-                    primero = campo
-        if hay_errores:
-            if primero is not None:
-                primero.enfocar()
-            self._recalcular_boton()
-            dialogos.error_guardado(self)
-            return
+        if not self._es_admin():
+            primero = None
+            hay_errores = False
+            for campo in self.orden:
+                if not campo.marcar_si_invalido():
+                    hay_errores = True
+                    if primero is None:
+                        primero = campo
+            if hay_errores:
+                if primero is not None:
+                    primero.enfocar()
+                self._recalcular_boton()
+                dialogos.error_guardado(self)
+                return
 
         if not dialogos.confirmar_modificar(self):
             return

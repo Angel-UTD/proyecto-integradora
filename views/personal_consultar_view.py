@@ -204,16 +204,23 @@ class ConsultarPersonal(BasePage):
     def _obtener_filtrados(self, consulta=""):
         texto = str(consulta or "").strip().lower()
         try:
-            todos = self.empleados.listar(texto)
-        except TypeError:
             todos = self.empleados.listar()
+        except TypeError:
+            todos = self.empleados.listar("")
         if not texto:
             return sorted(list(todos or []), key=self._num)
 
         filtrados = []
         for p in todos or []:
-            campos_busqueda = (
-                p.get("numero_empleado", ""),
+            num_emp = str(p.get("numero_empleado") or "").strip()
+
+            if texto.isdigit():
+                if num_emp.isdigit() and int(num_emp) == int(texto):
+                    filtrados.append(p)
+                continue
+
+            campos_texto = (
+                num_emp,
                 _nombre_completo(p),
                 p.get("nombre1", ""),
                 p.get("nombre2", ""),
@@ -224,7 +231,32 @@ class ConsultarPersonal(BasePage):
                 p.get("area", ""),
                 p.get("correo", ""),
             )
-            if any(texto in str(v or "").lower() for v in campos_busqueda):
+            if any(texto in str(v or "").lower() for v in campos_texto):
+                filtrados.append(p)
+        return sorted(filtrados, key=self._num)
+
+        filtrados = []
+        for p in todos or []:
+            num_emp = str(p.get("numero_empleado") or "").strip()
+            if texto.isdigit():
+                coincide_numero = num_emp.isdigit() and int(num_emp) == int(texto)
+            else:
+                coincide_numero = texto in num_emp.lower()
+
+            campos_texto = (
+                _nombre_completo(p),
+                p.get("nombre1", ""),
+                p.get("nombre2", ""),
+                p.get("apellido1", ""),
+                p.get("apellido2", ""),
+                p.get("puesto", ""),
+                p.get("tipo", ""),
+                p.get("area", ""),
+                p.get("correo", ""),
+            )
+            coincide_texto = any(texto in str(v or "").lower() for v in campos_texto)
+
+            if coincide_numero or coincide_texto:
                 filtrados.append(p)
         return sorted(filtrados, key=self._num)
 

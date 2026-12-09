@@ -103,16 +103,24 @@ def _nombre_completo(persona):
 
 def _nombre_checado(registro, obtener_persona=None):
     """Nombre + primer apellido del checado, con fallback al nombre guardado."""
+    if not isinstance(registro, dict):
+        return ""
     numero = registro.get("numero_empleado")
-    if numero and obtener_persona is not None:
+    if numero not in (None, "") and obtener_persona is not None:
         try:
             persona = obtener_persona(numero)
         except Exception:
             persona = None
-        completo = _nombre_completo(persona)
+        if isinstance(persona, dict):
+            n1 = str(persona.get("nombre1") or "").strip()
+            a1 = str(persona.get("apellido1") or "").strip()
+            if n1 or a1:
+                return " ".join(p for p in (n1, a1) if p)
+        completo = str(_nombre_completo(persona) or "").strip()
         if completo:
             return " ".join(completo.split()[:2])
-    return " ".join(str(registro.get("nombre") or "").split()[:2])
+    nombre_guardado = str(registro.get("nombre") or "").strip()
+    return " ".join(nombre_guardado.split()[:2])
 
 
 def _recortar(texto, ancho_maximo=170):
